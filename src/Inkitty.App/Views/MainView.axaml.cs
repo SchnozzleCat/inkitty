@@ -192,7 +192,17 @@ public partial class MainView : UserControl, IModalHost
         {
             vm.SettingsRequested += (_, _) => _ = ShowSettingsAsync();
             vm.KeyboardShortcutsRequested += (_, _) => _ = ShowKeyboardShortcutsAsync();
+            vm.OpenUrlRequested += (_, url) => _ = OpenUrlAsync(url);
             RegisterShortcuts(vm);
+        }
+    }
+
+    /// <summary>Opens a web page in the system browser (a new tab in the browser build).</summary>
+    private async Task OpenUrlAsync(Uri url)
+    {
+        if (_topLevel?.Launcher is not { } launcher || !await launcher.LaunchUriAsync(url))
+        {
+            ViewModel?.ShowStatus($"Couldn't open {url}");
         }
     }
 

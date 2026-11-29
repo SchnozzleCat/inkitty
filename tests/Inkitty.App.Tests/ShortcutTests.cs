@@ -242,6 +242,23 @@ public class ShortcutTests
     }
 
     [Test]
+    public async Task Help_menu_opens_writing_with_ink() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            Uri? opened = null;
+            app.Shell.OpenUrlRequested += (_, url) => opened = url;
+            var help = app.Window.MainView.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Header as string == "_Help");
+            var item = help.Items.OfType<MenuItem>().Single(m => m.Header as string == "_Writing with Ink");
+
+            await Assert.That(item.InputGesture).IsEqualTo(new KeyGesture(Key.F1));
+
+            app.Window.KeyPress(Key.F1, RawInputModifiers.None, PhysicalKey.F1, null);
+            await UiTestHelpers.WaitUntil(() => opened is not null, 2000);
+            await Assert.That(opened).IsEqualTo(new Uri("https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md"));
+        });
+
+    [Test]
     public async Task A_changed_shortcut_runs_its_command_and_relabels_the_menu() =>
         await HeadlessSession.Run(async () =>
         {

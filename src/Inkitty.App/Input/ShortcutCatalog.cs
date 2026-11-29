@@ -77,6 +77,7 @@ public static class ShortcutCatalog
         new("view.issues", "View", "Show issues", vm => vm.ShowIssuesCommand),
         new("view.variables", "View", "Show variables", vm => vm.ShowVariablesCommand),
         new("view.resetLayout", "View", "Reset layout", vm => vm.ResetLayoutCommand),
+        new("help.writingWithInk", "Help", "Writing with Ink", vm => vm.OpenWritingWithInkCommand, "F1"),
     ];
 
     public static ShortcutCommand? Find(string id) => Commands.FirstOrDefault(c => c.Id == id);

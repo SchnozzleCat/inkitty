@@ -159,6 +159,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     /// <summary>Raised when the view should show the keyboard shortcuts editor.</summary>
     public event EventHandler? KeyboardShortcutsRequested;
 
+    /// <summary>Raised when the view should open a web page (help) in the browser.</summary>
+    public event EventHandler<Uri>? OpenUrlRequested;
+
+    /// <summary>The ink language guide, by inkle.</summary>
+    public static Uri WritingWithInkUrl { get; } = new("https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md");
+
     /// <summary>Raised when the view should quit the application.</summary>
     public event EventHandler? ExitRequested;
 
@@ -569,6 +575,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     private void OpenKeyboardShortcuts() => KeyboardShortcutsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
+    private void OpenWritingWithInk() => OpenUrlRequested?.Invoke(this, WritingWithInkUrl);
+
+    [RelayCommand]
     private void Exit() => ExitRequested?.Invoke(this, EventArgs.Empty);
 
     private bool HasProject() => Project is not null;
@@ -749,7 +758,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     private void UpdateTitle() =>
         WindowTitle = Project is { } p ? $"{p.Project.MainFile} — {p.Project.RootDirectory} — Inkitty" : "Inkitty";
 
-    private void ShowStatus(string text)
+    internal void ShowStatus(string text)
     {
         StatusText = text;
         _statusTimer?.Dispose();

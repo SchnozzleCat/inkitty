@@ -63,6 +63,11 @@
           <NativeMenuItem Header="Reset Layout" Command="{Binding ResetLayoutCommand}" input:Shortcut.Id="view.resetLayout" />
         </NativeMenu>
       </NativeMenuItem>
+      <NativeMenuItem Header="Help">
+        <NativeMenu>
+          <NativeMenuItem Header="Writing with Ink" Command="{Binding OpenWritingWithInkCommand}" input:Shortcut.Id="help.writingWithInk" />
+        </NativeMenu>
+      </NativeMenuItem>
     </NativeMenu>
   </NativeMenu.Menu>
 
