@@ -76,15 +76,18 @@
 
       <!-- Status bar -->
       <Border DockPanel.Dock="Bottom" Classes="statusbar">
-        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+        <!-- Left: versions, then messages. Right: the caret, the last compile, then the issue counts. -->
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto">
           <TextBlock Grid.Column="0" x:Name="VersionText" Classes="version" Text="{x:Static app:AppVersion.Display}"
                      ToolTip.Tip="Inkitty version" />
-          <ProgressBar Grid.Column="1" IsIndeterminate="True" Width="40" Height="4" Margin="0,0,8,0"
+          <TextBlock Grid.Column="1" x:Name="CompilerVersionText" Classes="version" Text="{x:Static app:AppVersion.Compiler}"
+                     ToolTip.Tip="Version of inkle's ink compiler in use" />
+          <TextBlock Grid.Column="2" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="3" Text="{Binding CaretText}" Margin="16,0" />
+          <ProgressBar Grid.Column="4" IsIndeterminate="True" Width="40" Height="4" Margin="0,0,8,0"
                        IsVisible="{Binding IsCompiling}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="2" Text="{Binding CompileStatus}" Margin="0,0,16,0" />
-          <TextBlock Grid.Column="3" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
-          <TextBlock Grid.Column="4" Text="{Binding CaretText}" Margin="16,0" />
-          <Button Grid.Column="5" Classes="counts" Command="{Binding ShowIssuesCommand}" ToolTip.Tip="Show issues">
+          <TextBlock Grid.Column="5" x:Name="CompileStatusText" Text="{Binding CompileStatus}" Margin="0,0,8,0" />
+          <Button Grid.Column="6" Classes="counts" Command="{Binding ShowIssuesCommand}" ToolTip.Tip="Show issues">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <TextBlock Classes="count error" Text="{Binding ErrorCount, StringFormat='● {0}'}" />
               <TextBlock Classes="count warning" Text="{Binding WarningCount, StringFormat='▲ {0}'}" />
