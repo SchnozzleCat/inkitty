@@ -20,9 +20,16 @@ public sealed record MapBezier(Point Start, Point Control1, Point Control2, Poin
 /// <param name="ArrowTip">Where the arrowhead points (the route stops short of it).</param>
 /// <param name="LabelCenter">Centre of the label (condition and/or choice text), if the edge has one.</param>
 /// <param name="Condition">The condition guarding the edge as written, e.g. <c>{has_torch}</c>.</param>
-public sealed record MapEdge(string From, string To, StoryEdgeKind Kind, string? Label, IReadOnlyList<MapSegment> Route, Point ArrowTip, Point? LabelCenter, string? Condition = null)
+/// <param name="Via">The tunnels a later part of a tunnel chain goes through first (see <see cref="StoryEdge.Via"/>).</param>
+public sealed record MapEdge(string From, string To, StoryEdgeKind Kind, string? Label, IReadOnlyList<MapSegment> Route, Point ArrowTip, Point? LabelCenter, string? Condition = null, IReadOnlyList<string>? Via = null)
 {
     public bool IsConditional => Condition is not null;
+
+    /// <summary><see cref="Via"/> as one string (null if there's none), as in <see cref="StoryEdge.ViaKey"/>.</summary>
+    public string? ViaKey => StoryEdge.KeyOf(Via);
+
+    /// <summary>The tunnels this edge goes into or through, as in <see cref="StoryEdge.Tunnels"/>.</summary>
+    public IEnumerable<string> Tunnels => StoryEdge.TunnelsOf(Kind, To, Via);
 }
 
 /// <summary>A laid-out <see cref="StoryGraph"/>: top-to-bottom, origin at the top left.</summary>
@@ -139,7 +146,7 @@ public static class StoryMapLayoutEngine
             AddCurve(route, msagl.Curve, Map);
             var tip = msagl.EdgeGeometry.TargetArrowhead?.TipPosition is { } t ? Map(t) : route.LastOrDefault()?.End ?? default;
             Point? label = msagl.Label is { } l ? Map(l.Center) : null;
-            mapEdges.Add(new MapEdge(story.From, story.To, story.Kind, story.Label, route, tip, label, story.Condition));
+            mapEdges.Add(new MapEdge(story.From, story.To, story.Kind, story.Label, route, tip, label, story.Condition, story.Via));
         }
 
         return new StoryMapLayout(graph.StructureKey, mapNodes, mapEdges, new Size(box.Width + 2 * StoryMapLayout.Padding, box.Height + 2 * StoryMapLayout.Padding));

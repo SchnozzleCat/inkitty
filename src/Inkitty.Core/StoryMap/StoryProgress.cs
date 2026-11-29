@@ -9,10 +9,15 @@ namespace Inkitty.Core.StoryMap;
 /// </summary>
 public sealed class StoryProgress
 {
-    private readonly HashSet<(string From, string To)> _pathEdges;
+    /// <summary>Edges the playthrough took, by (from, to, <see cref="StoryEdge.ViaKey"/>).</summary>
+    private readonly HashSet<(string From, string To, string? Via)> _takenEdges;
+
+    /// <summary>The same, ignoring which tunnel chain an edge belongs to.</summary>
+    private readonly HashSet<(string From, string To)> _takenSteps;
 
     private StoryProgress(
         IReadOnlyList<string> path,
+        HashSet<(string From, string To, string? Via)> takenEdges,
         IReadOnlyDictionary<string, int> visitCounts,
         StoryLocation? current,
         IReadOnlyList<StoryLocation> trail,
@@ -25,10 +30,11 @@ public sealed class StoryProgress
         Trail = trail;
         OfferedChoices = offeredChoices;
         HasEnded = hasEnded;
-        _pathEdges = [.. path.Zip(path.Skip(1))];
+        _takenEdges = takenEdges;
+        _takenSteps = [.. takenEdges.Select(e => (e.From, e.To))];
     }
 
-    public static StoryProgress Empty { get; } = new([], new Dictionary<string, int>(), null, [], [], hasEnded: false);
+    public static StoryProgress Empty { get; } = new([], [], new Dictionary<string, int>(), null, [], [], hasEnded: false);
 
     /// <summary>Knots/stitches in the order the playthrough entered them (repeats kept, consecutive duplicates collapsed).</summary>
     public IReadOnlyList<string> Path { get; }
@@ -54,8 +60,11 @@ public sealed class StoryProgress
 
     public int VisitCount(string nodeId) => VisitCounts.GetValueOrDefault(nodeId);
 
-    /// <summary>True if the playthrough went directly from <paramref name="from"/> to <paramref name="to"/>.</summary>
-    public bool TookEdge(string from, string to) => _pathEdges.Contains((from, to));
+    /// <summary>True if the playthrough went directly from <paramref name="from"/> to <paramref name="to"/> (by any edge).</summary>
+    public bool TookEdge(string from, string to) => _takenSteps.Contains((from, to));
+
+    /// <summary>True if the playthrough took this edge (<paramref name="via"/> is its <see cref="StoryEdge.ViaKey"/>).</summary>
+    public bool TookEdge(string from, string to, string? via) => _takenEdges.Contains((from, to, via));
 
     /// <param name="graph">The graph of the story being played.</param>
     /// <param name="events">Everything the player has shown, in order.</param>
@@ -126,43 +135,152 @@ public sealed class StoryProgress
             }
         }
 
-        path = FillGaps(graph, path, counts);
-        if (ended && graph.Find(StoryGraph.EndId) is not null && path.Count > 0 && graph.HasEdge(path[^1], StoryGraph.EndId))
+        var (filled, takenEdges) = Trace(graph, path, counts, ended && graph.Find(StoryGraph.EndId) is not null);
+        if (filled.Count > 0 && filled[^1] == StoryGraph.EndId)
         {
-            path.Add(StoryGraph.EndId);
             counts[StoryGraph.EndId] = 1;
         }
 
-        return new StoryProgress(path, counts, current, trail, offered, ended);
+        return new StoryProgress(filled, takenEdges, counts, current, trail, offered, ended);
+    }
+
+    /// <summary>A tunnel call in progress: who called, and the tunnels of the chain entered so far.</summary>
+    private sealed record Frame(string Caller, List<string> Tunnels)
+    {
+        public string? ViaKey => StoryEdge.KeyOf(Tunnels);
     }
 
     /// <summary>
+    /// Works out which edges the path took. Tunnels come back to their caller without an edge of their
+    /// own (the map draws what follows a tunnel from the caller), so this keeps a stack of tunnel calls
+    /// to match a step out of a tunnel to its caller's edge. A plain divert inside a tunnel doesn't leave
+    /// it (its <c>->-></c> still returns to the caller), so only returning pops the stack.
     /// Knots that only divert (e.g. <c>=== town === -> square</c>) produce no output, so they're missing
-    /// between the nodes we saw. Where two consecutive nodes aren't directly connected, insert the
-    /// shortest chain of visited nodes that connects them.
+    /// between the nodes we saw: where two consecutive nodes aren't otherwise connected, the shortest
+    /// chain of visited nodes that connects them is inserted.
     /// </summary>
-    private static List<string> FillGaps(StoryGraph graph, List<string> path, Dictionary<string, int> counts)
+    /// <param name="ended">The story ended: add the edge to END from wherever it's written.</param>
+    private static (List<string> Path, HashSet<(string, string, string?)> Taken) Trace(
+        StoryGraph graph, List<string> path, Dictionary<string, int> counts, bool ended)
     {
-        if (path.Count < 2)
+        HashSet<(string, string, string?)> taken = [];
+        Stack<Frame> stack = [];
+        if (path.Count == 0)
         {
-            return path;
+            return (path, taken);
         }
 
-        var outgoing = graph.Edges.ToLookup(e => e.From, e => e.To);
+        var outgoing = graph.Edges.Where(e => e.Via is null).ToLookup(e => e.From, e => e.To);
         List<string> filled = [path[0]];
+
+        void Take(StoryEdge edge)
+        {
+            taken.Add((edge.From, edge.To, edge.ViaKey));
+            if (edge.Kind == StoryEdgeKind.Tunnel)
+            {
+                if (edge.Via is null)
+                {
+                    stack.Push(new Frame(edge.From, [edge.To]));
+                }
+                else if (stack.TryPeek(out var frame) && frame.Caller == edge.From)
+                {
+                    frame.Tunnels.Add(edge.To); // the next tunnel of the same chain
+                }
+            }
+            else if (edge.Kind is StoryEdgeKind.AfterTunnel or StoryEdgeKind.TunnelOnwards)
+            {
+                stack.TryPop(out _);
+            }
+        }
+
+        // Back out of one or more tunnels (an inner one can return into an outer one that then returns
+        // without output of its own), to the first caller that goes on to `to`.
+        bool Return(string to)
+        {
+            var depth = 0;
+            foreach (var frame in stack)
+            {
+                depth++;
+                var after = FindAfter(graph, frame, to);
+                var onwards = after is null ? DirectEdge(graph, frame.Caller, to) : null;
+                if (after is null && onwards is null && to != frame.Caller)
+                {
+                    continue;
+                }
+
+                for (var i = after is null ? depth : depth - 1; i > 0; i--)
+                {
+                    stack.Pop();
+                }
+
+                if ((after ?? onwards) is { } edge)
+                {
+                    Take(edge);
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
         for (var i = 1; i < path.Count; i++)
         {
             var (from, to) = (path[i - 1], path[i]);
-            if (!graph.HasEdge(from, to) && ShortestVisitedChain(outgoing, from, to, counts) is { } chain)
+            var frame = stack.Count > 0 ? stack.Peek() : null;
+
+            if (frame is not null && FindAfter(graph, frame, to) is { } next)
             {
+                Take(next); // out of a tunnel, on to the next part of the caller's line
+            }
+            else if (DirectEdge(graph, from, to) is { } direct)
+            {
+                Take(direct);
+            }
+            else if (Return(to))
+            {
+                // back from the tunnel(s), maybe then straight on somewhere without output
+            }
+            else if (ShortestVisitedChain(outgoing, from, to, counts) is { } chain)
+            {
+                foreach (var (a, b) in ((IEnumerable<string>)[from, .. chain]).Zip([.. chain, to]))
+                {
+                    if (DirectEdge(graph, a, b) is { } link)
+                    {
+                        Take(link);
+                    }
+                }
+
                 filled.AddRange(chain);
             }
 
             filled.Add(to);
         }
 
-        return filled;
+        // Ending inside a tunnel is drawn from wherever the END is written: the tunnel, or a caller's line.
+        if (ended && filled[^1] != StoryGraph.EndId)
+        {
+            if (DirectEdge(graph, filled[^1], StoryGraph.EndId) is { } end)
+            {
+                Take(end);
+                filled.Add(StoryGraph.EndId);
+            }
+            else if (Return(StoryGraph.EndId))
+            {
+                filled.Add(StoryGraph.EndId);
+            }
+        }
+
+        return (filled, taken);
     }
+
+    /// <summary>An edge from the caller that carries on after the tunnels in <paramref name="frame"/>.</summary>
+    private static StoryEdge? FindAfter(StoryGraph graph, Frame frame, string to) =>
+        graph.Edges.FirstOrDefault(e => e.From == frame.Caller && e.To == to && e.ViaKey == frame.ViaKey);
+
+    /// <summary>An edge straight from one node to another, not part of a tunnel chain.</summary>
+    private static StoryEdge? DirectEdge(StoryGraph graph, string from, string to) =>
+        graph.Edges.FirstOrDefault(e => e.From == from && e.To == to && e.Via is null);
 
     private static List<string>? ShortestVisitedChain(ILookup<string, string> outgoing, string from, string to, Dictionary<string, int> counts)
     {

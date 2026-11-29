@@ -770,6 +770,10 @@
     <Setter Property="Height" Value="10" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
+  <Style Selector="Line.swatch-line.faint">
+    <Setter Property="Opacity" Value="0.4" />
+    <Setter Property="StrokeThickness" Value="1.1" />
+  </Style>
   <Style Selector="Border.swatch.unvisited">
     <Setter Property="BorderBrush" Value="{DynamicResource InkittyMuted}" />
     <Setter Property="BorderThickness" Value="1" />

@@ -10,7 +10,7 @@ public class StoryGraphBuilderTests
         new InkCompilerService().Compile(InMemoryProject.Snapshot(files)).Graph;
 
     private static string[] EdgeList(StoryGraph graph) =>
-        [.. graph.Edges.Select(e => e.Label is null ? $"{e.From}->{e.To}:{e.Kind}" : $"{e.From}->{e.To}:{e.Kind}:{e.Label}").Order()];
+        [.. graph.Edges.Select(e => $"{e.From}->{e.To}:{e.Kind}" + (e.Label is null ? "" : $":{e.Label}") + (e.ViaKey is null ? "" : $" via {e.ViaKey}")).Order()];
 
     [Test]
     public async Task Knots_stitches_and_diverts_become_nodes_and_edges()
@@ -75,8 +75,129 @@ public class StoryGraphBuilderTests
             """));
 
         await Assert.That(EdgeList(graph)).Contains("a->b:Tunnel");
+        await Assert.That(EdgeList(graph).Where(e => e.StartsWith("b->", StringComparison.Ordinal))).IsEmpty(); // returning has no edge
         await Assert.That(EdgeList(graph)).Contains("a->c:Thread");
         await Assert.That(graph.Nodes.Select(n => n.Id)).DoesNotContain("f");
+    }
+
+    [Test]
+    public async Task Tunnel_then_divert_goes_through_the_tunnel()
+    {
+        var graph = Graph(("main.ink", """
+            VAR yarn = 3
+            -> cat
+            === cat ===
+            + {yarn > 0} [Throw]
+                -> yarnthrow -> cat
+            * [Leave] -> END
+            = yarnthrow
+            ~ yarn--
+            ->->
+            """));
+
+        var cat = graph.Edges.Where(e => e.From == "cat" || e.To == "cat").Select(e => $"{e.From}->{e.To}:{e.Kind}:{e.Label}:{e.Condition}").Order();
+        await Assert.That(cat).IsEquivalentTo([
+            "(start)->cat:Divert::",
+            "cat->(end):Choice:Leave:",
+            "cat->cat.yarnthrow:Tunnel:Throw:{yarn > 0}",
+        ]);
+    }
+
+    [Test]
+    public async Task Tunnel_chains_are_drawn_from_the_caller()
+    {
+        var graph = Graph(("main.ink", """
+            -> hub
+            === hub ===
+            -> a -> b -> after
+            -> a -> b ->
+            -> END
+            === a ===
+            ->->
+            === b ===
+            ->-> elsewhere
+            === after ===
+            -> END
+            === elsewhere ===
+            -> END
+            """));
+
+        await Assert.That(EdgeList(graph)).IsEquivalentTo([
+            "(start)->hub:Divert",
+            "after->(end):Divert",
+            "b->elsewhere:TunnelOnwards",
+            "elsewhere->(end):Divert",
+            "hub->(end):Divert",
+            "hub->a:Tunnel",
+            "hub->after:AfterTunnel via a, b",
+            "hub->b:Tunnel via a",
+        ]);
+    }
+
+    [Test]
+    public async Task Each_caller_of_a_tunnel_carries_on_from_itself()
+    {
+        var graph = Graph(("main.ink", """
+            -> one
+            === one ===
+            -> shared -> two
+            === two ===
+            -> shared -> END
+            === shared ===
+            ->->
+            """));
+
+        await Assert.That(EdgeList(graph)).IsEquivalentTo([
+            "(start)->one:Divert",
+            "one->shared:Tunnel",
+            "one->two:AfterTunnel via shared",
+            "two->(end):AfterTunnel via shared",
+            "two->shared:Tunnel",
+        ]);
+    }
+
+    [Test]
+    public async Task Tunnels_into_the_callers_own_knot_have_no_edge()
+    {
+        var graph = Graph(("main.ink", """
+            -> hub
+            === hub ===
+            -> a -> loop -> b -> after
+            - (loop)
+            ->->
+            === a ===
+            ->->
+            === b ===
+            ->->
+            === after ===
+            -> END
+            """));
+
+        await Assert.That(EdgeList(graph)).IsEquivalentTo([
+            "(start)->hub:Divert",
+            "after->(end):Divert",
+            "hub->a:Tunnel",
+            "hub->after:AfterTunnel via a, b",
+            "hub->b:Tunnel via a",
+        ]);
+    }
+
+    [Test]
+    public async Task A_chain_through_a_variable_tunnel_is_drawn_from_the_caller()
+    {
+        var graph = Graph(("main.ink", """
+            VAR t = -> a
+            -> hub
+            === hub ===
+            -> t -> after
+            === a ===
+            ->->
+            === after ===
+            -> END
+            """));
+
+        await Assert.That(EdgeList(graph)).Contains("hub->after:Divert");
+        await Assert.That(graph.Edges.Any(e => e.Via is not null)).IsFalse();
     }
 
     [Test]

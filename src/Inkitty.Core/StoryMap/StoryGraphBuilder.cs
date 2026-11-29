@@ -52,33 +52,40 @@ public static class StoryGraphBuilder
                 continue;
             }
 
-            var from = owner is Story ? StoryGraph.StartId : IdOf(owner);
-            string? to;
-            if (divert.isEnd || divert.isDone)
-            {
-                to = StoryGraph.EndId;
-            }
-            else if (divert.targetContent is FlowBase { isFunction: false } targetFlow)
-            {
-                to = targetFlow is Story ? StoryGraph.StartId : IdOf(targetFlow);
-            }
-            else if (divert.targetContent is Choice or Gather)
-            {
-                // A label: draw it as going to the label's knot/stitch, unless it's a loop within the same one.
-                var labelOwner = divert.targetContent.ClosestFlowBase();
-                to = labelOwner is Story ? StoryGraph.StartId : IdOf(labelOwner);
-                if (to == from)
-                {
-                    continue;
-                }
-            }
-            else
+            var ownerId = NodeOf(owner);
+            if (TargetOf(divert) is not { } to || ownerId is null)
             {
                 continue; // variable divert target, or unresolved (compile error)
             }
 
-            if (from is null || to is null)
+            if (divert.parent is TunnelOnwards)
             {
+                // "->-> target": leave the tunnel for somewhere other than the caller.
+                edges.Add(new StoryEdge(ownerId, to, StoryEdgeKind.TunnelOnwards, Range: RangeOf(divert)));
+                continue;
+            }
+
+            // A tunnel into the caller's own knot/stitch (or a label in it) comes straight back: there's
+            // nothing to draw. Likewise a divert to a label in the same knot/stitch is a loop within it.
+            if (to == ownerId && (divert.isTunnel || divert.targetContent is Choice or Gather))
+            {
+                continue;
+            }
+
+            // Tunnels come back to their caller, so there's no edge out of a tunnel for that: what follows
+            // them on the line ("-> a -> b -> c") happens in the caller, and is drawn from it. The choice and
+            // conditions that led into the chain are on its first edge.
+            if (TunnelsBefore(divert, ownerId) is { Count: > 0 } via)
+            {
+                if (divert.isTunnel)
+                {
+                    edges.Add(new StoryEdge(ownerId, to, StoryEdgeKind.Tunnel, Range: RangeOf(divert), Via: via));
+                }
+                else if (to != ownerId) // "-> a -> here" is just coming back
+                {
+                    edges.Add(new StoryEdge(ownerId, to, StoryEdgeKind.AfterTunnel, Range: RangeOf(divert), Via: via));
+                }
+
                 continue;
             }
 
@@ -87,7 +94,7 @@ public static class StoryGraphBuilder
                 : divert.isThread ? StoryEdgeKind.Thread
                 : choice is not null ? StoryEdgeKind.Choice
                 : StoryEdgeKind.Divert;
-            edges.Add(new StoryEdge(from, to, kind, choice is null ? null : LabelOf(choice), RangeOf(choice ?? (Ink.Parsed.Object)divert), conditions.For(divert, choice)));
+            edges.Add(new StoryEdge(ownerId, to, kind, choice is null ? null : LabelOf(choice), RangeOf(choice ?? (Ink.Parsed.Object)divert), conditions.For(divert, choice)));
         }
 
         // A knot that starts straight with a stitch flows into it (ink's auto-enter rule).
@@ -106,6 +113,59 @@ public static class StoryGraphBuilder
 
         return new StoryGraph(nodes, edges);
     }
+
+    /// <summary>The graph node for a knot, stitch or the top level of the story.</summary>
+    private static string? NodeOf(FlowBase? flow) => flow is Story ? StoryGraph.StartId : IdOf(flow);
+
+    /// <summary>The node a divert leads to, or null for variable or unresolved targets.</summary>
+    private static string? TargetOf(Divert divert) => divert switch
+    {
+        { isEnd: true } or { isDone: true } => StoryGraph.EndId,
+        { targetContent: FlowBase { isFunction: false } flow } => NodeOf(flow),
+        { targetContent: Choice or Gather } => NodeOf(divert.targetContent.ClosestFlowBase()),
+        _ => null,
+    };
+
+    /// <summary>
+    /// The tunnels before this divert in a chain like <c>-> a -> b -> c</c>, in order (ink parses a chain as
+    /// sibling diverts on one line). Empty if it starts its line; tunnels into the caller itself are left
+    /// out, as they have no edge. If one of them has a variable target the chain can't be followed, so
+    /// this is empty too: the divert is drawn as an ordinary way out of the caller.
+    /// </summary>
+    private static List<string> TunnelsBefore(Divert divert, string ownerId)
+    {
+        List<string> via = [];
+        if (divert.isThread || divert.parent?.content is not { } siblings)
+        {
+            return via;
+        }
+
+        var current = divert;
+        for (var i = siblings.IndexOf(divert) - 1; i >= 0; i--)
+        {
+            if (siblings[i] is not Divert { isTunnel: true } previous || !OnSameLine(previous, current))
+            {
+                break;
+            }
+
+            switch (TargetOf(previous))
+            {
+                case null:
+                    return [];
+                case var target when target != StoryGraph.EndId && target != ownerId:
+                    via.Insert(0, target);
+                    break;
+            }
+
+            current = previous;
+        }
+
+        return via;
+    }
+
+    private static bool OnSameLine(Ink.Parsed.Object a, Ink.Parsed.Object b) =>
+        a.debugMetadata is { } first && b.debugMetadata is { } second
+        && first.fileName == second.fileName && first.endLineNumber == second.startLineNumber;
 
     private static string? IdOf(FlowBase? flow) => flow switch
     {

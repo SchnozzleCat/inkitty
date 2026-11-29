@@ -52,6 +52,10 @@ public sealed class StoryMapControl : Control
     private Vector _dragOffset;
     private bool _dragged;
     private string? _hover;
+    private MapEdge? _hoverEdge;
+
+    /// <summary>The highlight for the current hover and layout; recomputed only when either changes.</summary>
+    private (string? Node, MapEdge? Edge, StoryMapLayout Layout, IReadOnlySet<MapEdge>? Edges, HashSet<string> Nodes)? _highlight;
     private readonly MapLayer _map;
 
     /// <summary>
@@ -353,6 +357,10 @@ public sealed class StoryMapControl : Control
         IPen NodeBorder,
         IPen Edge,
         IPen PathEdge,
+        IPen HighlightEdge,
+        IPen HighlightPathEdge,
+        IPen FaintEdge,
+        IPen FaintPathEdge,
         IBrush LabelBackground,
         IBrush Condition);
 
@@ -370,6 +378,8 @@ public sealed class StoryMapControl : Control
         var accent = Find("SystemAccentColor", Color.FromRgb(0x00, 0x78, 0xD4));
         var dark = ColorMath.Luminance(background) < 0.5;
         var muted = ColorMath.Mix(text, background, 0.55);
+        var edge = new Pen(new SolidColorBrush(ColorMath.Mix(text, background, 0.6)), 1.1);
+        var pathEdge = new Pen(new SolidColorBrush(accent), 2.4);
         return new Palette(
             new SolidColorBrush(background),
             new SolidColorBrush(text),
@@ -377,11 +387,22 @@ public sealed class StoryMapControl : Control
             accent,
             new SolidColorBrush(ColorMath.Mix(background, dark ? Colors.White : Colors.Black, 0.05)),
             new Pen(new SolidColorBrush(ColorMath.Mix(text, background, 0.7)), 1),
-            new Pen(new SolidColorBrush(ColorMath.Mix(text, background, 0.6)), 1.1),
-            new Pen(new SolidColorBrush(accent), 2.4),
+            edge,
+            pathEdge,
+            new Pen(new SolidColorBrush(text), edge.Thickness + HighlightExtraThickness),
+            new Pen(pathEdge.Brush, pathEdge.Thickness + HighlightExtraThickness),
+            Faint(edge),
+            Faint(pathEdge),
             new SolidColorBrush(background, 0.85),
             new SolidColorBrush(Find("InkittyValueKeyword", accent)));
     }
+
+    private const double HighlightExtraThickness = 0.8;
+
+    // Auto-entered stitches: thinner, and translucent on top of whatever opacity the colour already has.
+    private static Pen Faint(Pen pen) => new(
+        pen.Brush is ISolidColorBrush solid ? new SolidColorBrush(solid.Color, solid.Opacity * FaintOpacity) : pen.Brush,
+        pen.Thickness * 0.75);
 
     /// <summary>How many times the map's nodes and edges have been drawn (exposed for tests).</summary>
     internal int MapDrawCount { get; private set; }
@@ -402,36 +423,123 @@ public sealed class StoryMapControl : Control
         var palette = CurrentPalette();
         var progress = Progress ?? StoryProgress.Empty;
 
-        // Edges the story didn't take first, then the path on top.
-        foreach (var edge in _layout.Edges.OrderBy(e => progress.TookEdge(e.From, e.To)))
+        // Hovering a tunnel (or one of its edges) picks out its calls and where each caller carries on.
+        var (highlight, highlightedNodes) = Highlight();
+
+        // Edges the story didn't take first, then the path on top, then the highlight.
+        foreach (var edge in _layout.Edges.OrderBy(e => highlight?.Contains(e) == true).ThenBy(e => progress.TookEdge(e.From, e.To, e.ViaKey)))
         {
-            DrawEdge(context, edge, progress.TookEdge(edge.From, edge.To), palette);
+            var lit = highlight?.Contains(edge) == true;
+            using (PushDimmed(context, highlight is not null && !lit))
+            {
+                DrawEdge(context, edge, progress.TookEdge(edge.From, edge.To, edge.ViaKey), palette, lit);
+            }
         }
 
         foreach (var node in _layout.Nodes)
         {
-            DrawNode(context, node, progress, palette);
+            using (PushDimmed(context, highlight is not null && !highlightedNodes.Contains(node.Id)))
+            {
+                DrawNode(context, node, progress, palette);
+            }
         }
     }
 
-    // Conditional ways out are dashed; tunnels/threads (which return) dash-dot; auto-entered stitches dotted.
+    private const double DimmedOpacity = 0.25;
+
+    /// <summary>Fades what's drawn until disposed, if <paramref name="dimmed"/>; otherwise does nothing.</summary>
+    private static DrawingContext.PushedState? PushDimmed(DrawingContext context, bool dimmed) =>
+        dimmed ? context.PushOpacity(DimmedOpacity) : null;
+
+    /// <summary>The edges picked out by what's under the pointer, or null for no highlight; exposed for tests.</summary>
+    internal IReadOnlySet<MapEdge>? HighlightedEdges() => Highlight().Edges;
+
+    /// <summary>The highlighted edges and the nodes they touch, cached until the hover or layout changes.</summary>
+    private (IReadOnlySet<MapEdge>? Edges, HashSet<string> Nodes) Highlight()
+    {
+        if (_highlight is not { } cached || cached.Node != _hover || cached.Edge != _hoverEdge || cached.Layout != _layout)
+        {
+            var edges = _hoverEdge is { } edge ? TunnelGroup(_layout.Edges, edge)
+                : _hover is { } node ? TunnelEdges(_layout.Edges, node)
+                : null;
+            HashSet<string> nodes = edges is null ? [] : [.. edges.SelectMany(e => (string[])[e.From, e.To, .. e.Via ?? []])];
+            cached = (_hover, _hoverEdge, _layout, edges, nodes);
+            _highlight = cached;
+        }
+
+        return (cached.Edges, cached.Nodes);
+    }
+
+    /// <summary>Every call into a tunnel, what each caller does after it, and its <c>->-></c> exits; null if it isn't one.</summary>
+    internal static IReadOnlySet<MapEdge>? TunnelEdges(IEnumerable<MapEdge> edges, string tunnel)
+    {
+        HashSet<MapEdge> set = [.. edges.Where(e => e.Tunnels.Contains(tunnel) || e.Kind == StoryEdgeKind.TunnelOnwards && e.From == tunnel)];
+        return set.Any(e => e.Tunnels.Contains(tunnel)) ? set : null;
+    }
+
+    /// <summary>
+    /// The edges written on the same tunnel chain as <paramref name="edge"/> (<c>-> a -> b -> c</c>: the calls to
+    /// a and b and the way on to c), or null if it isn't part of one. A <c>->-> target</c> picks out its tunnel's calls.
+    /// </summary>
+    /// <remarks>
+    /// Edges don't record which line they were written on (and identical ones are merged), so a chain is
+    /// recognised by its tunnels: chains from the same caller that start with the same tunnels, like
+    /// <c>-> a -> b -> c</c> and <c>-> a -> d</c>, light up together, through the call to <c>a</c> they share.
+    /// </remarks>
+    internal static IReadOnlySet<MapEdge>? TunnelGroup(IReadOnlyList<MapEdge> edges, MapEdge edge)
+    {
+        if (edge.Kind == StoryEdgeKind.TunnelOnwards)
+        {
+            return TunnelEdges(edges, edge.From) ?? new HashSet<MapEdge> { edge };
+        }
+
+        var chain = edge.Tunnels.ToList();
+        if (chain.Count == 0)
+        {
+            return null;
+        }
+
+        bool IsPrefix(List<string> shorter, List<string> longer) => shorter.Count <= longer.Count && shorter.SequenceEqual(longer.Take(shorter.Count));
+        return edges.Where(e => e.From == edge.From && e.Tunnels.ToList() is { Count: > 0 } other && (IsPrefix(other, chain) || IsPrefix(chain, other)))
+            .ToHashSet();
+    }
+
+    // Tunnel calls (and ->-> exits) are dotted, threads dash-dot, other conditional ways out dashed.
+    // Auto-entered stitches aren't written by the author, so they're a faint solid line.
+    // Dash lengths are in multiples of the pen's thickness.
     private static readonly IDashStyle Dashed = new Avalonia.Media.Immutable.ImmutableDashStyle([4, 3], 0);
     private static readonly IDashStyle DashDot = new Avalonia.Media.Immutable.ImmutableDashStyle([6, 3, 1, 3], 0);
-    private static readonly IDashStyle Dotted = new Avalonia.Media.Immutable.ImmutableDashStyle([1, 3], 0);
+    private static readonly IDashStyle Dotted = new Avalonia.Media.Immutable.ImmutableDashStyle([0, 2.5], 0);
+
+    private const double FaintOpacity = 0.4;
 
     /// <summary>The dash pattern for an edge (null = solid); exposed for tests.</summary>
     internal static IDashStyle? DashFor(MapEdge edge) => edge switch
     {
-        { Kind: StoryEdgeKind.Tunnel or StoryEdgeKind.Thread } => DashDot,
+        { Kind: StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards } => Dotted,
+        { Kind: StoryEdgeKind.Thread } => DashDot,
         { IsConditional: true } => Dashed,
-        { Kind: StoryEdgeKind.Auto } => Dotted,
         _ => null,
     };
 
-    private static void DrawEdge(DrawingContext context, MapEdge edge, bool taken, Palette palette)
+    /// <summary>True for edges drawn faintly (a knot flowing into its first stitch); exposed for tests.</summary>
+    internal static bool IsFaint(MapEdge edge) => edge.Kind == StoryEdgeKind.Auto;
+
+    private static void DrawEdge(DrawingContext context, MapEdge edge, bool taken, Palette palette, bool highlighted = false)
     {
-        var basePen = taken ? palette.PathEdge : palette.Edge;
-        var pen = DashFor(edge) is { } dash ? new Pen(basePen.Brush, basePen.Thickness, dash) : basePen;
+        var basePen = (IsFaint(edge), highlighted, taken) switch
+        {
+            (true, _, true) => palette.FaintPathEdge,
+            (true, _, false) => palette.FaintEdge,
+            (_, true, true) => palette.HighlightPathEdge,
+            (_, true, false) => palette.HighlightEdge,
+            (_, _, true) => palette.PathEdge,
+            _ => palette.Edge,
+        };
+
+        // Round caps turn the zero-length dashes into dots.
+        var dash = DashFor(edge);
+        var pen = dash is null ? basePen : new Pen(basePen.Brush, basePen.Thickness, dash, lineCap: dash == Dotted ? PenLineCap.Round : PenLineCap.Flat);
 
         if (edge.Route.Count > 0)
         {
@@ -457,7 +565,13 @@ public sealed class StoryMapControl : Control
             }
 
             context.DrawGeometry(null, pen, geometry);
-            DrawArrowhead(context, edge.Route[^1].End, edge.ArrowTip, basePen.Brush!);
+
+            // A stitch is only ever entered from its knot, so the faint line needs no direction (and a
+            // translucent arrowhead overlapping the line looks blotchy).
+            if (!IsFaint(edge))
+            {
+                DrawArrowhead(context, edge.Route[^1].End, edge.ArrowTip, basePen.Brush!);
+            }
         }
 
         if (edge.LabelCenter is { } center && (edge.Label is not null || edge.Condition is not null))
@@ -651,12 +765,15 @@ public sealed class StoryMapControl : Control
             return;
         }
 
-        var hover = _layout.HitTest(ToMap(position))?.Id;
-        if (hover != _hover)
+        var point = ToMap(position);
+        var hover = _layout.HitTest(point)?.Id;
+        var hoverEdge = hover is null ? HitTestTunnelEdge(point, EdgeHitTolerance / _zoom) : null;
+        if (hover != _hover || hoverEdge != _hoverEdge)
         {
             _hover = hover;
+            _hoverEdge = hoverEdge;
             Cursor = hover is null ? Cursor.Default : new Cursor(StandardCursorType.Hand);
-            ToolTip.SetTip(this, hover is null ? null : TooltipFor(hover));
+            ToolTip.SetTip(this, hover is not null ? TooltipFor(hover) : hoverEdge is not null ? TooltipFor(hoverEdge) : null);
             RedrawMap();
         }
     }
@@ -688,9 +805,11 @@ public sealed class StoryMapControl : Control
             return;
         }
 
-        if (_hover is not null)
+        if (_hover is not null || _hoverEdge is not null)
         {
             _hover = null;
+            _hoverEdge = null;
+            ToolTip.SetTip(this, null);
             RedrawMap();
         }
     }
@@ -714,6 +833,93 @@ public sealed class StoryMapControl : Control
         }
 
         e.Handled = true;
+    }
+
+    /// <summary>How close (in screen pixels) the pointer has to be to an edge to hover it.</summary>
+    private const double EdgeHitTolerance = 5;
+
+    /// <summary>The tunnel edge (call, way on after one, or <c>->-></c> exit) nearest a map point, within <paramref name="tolerance"/>.</summary>
+    internal MapEdge? HitTestTunnelEdge(Point point, double tolerance)
+    {
+        MapEdge? best = null;
+        var bestDistance = tolerance;
+        foreach (var edge in _layout.Edges)
+        {
+            if (edge.Via is null && edge.Kind is not (StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards))
+            {
+                continue;
+            }
+
+            var distance = DistanceTo(edge, point);
+            if (distance <= bestDistance)
+            {
+                (best, bestDistance) = (edge, distance);
+            }
+        }
+
+        return best;
+    }
+
+    private static double DistanceTo(MapEdge edge, Point point)
+    {
+        var best = double.MaxValue;
+        void Line(Point a, Point b)
+        {
+            var ab = b - a;
+            var lengthSquared = ab.X * ab.X + ab.Y * ab.Y;
+            var t = lengthSquared < 1e-9 ? 0 : Math.Clamp(((point.X - a.X) * ab.X + (point.Y - a.Y) * ab.Y) / lengthSquared, 0, 1);
+            var closest = a + ab * t;
+            best = Math.Min(best, Math.Sqrt((point.X - closest.X) * (point.X - closest.X) + (point.Y - closest.Y) * (point.Y - closest.Y)));
+        }
+
+        foreach (var segment in edge.Route)
+        {
+            if (segment is MapBezier b)
+            {
+                const int Steps = 16;
+                var previous = b.Start;
+                for (var i = 1; i <= Steps; i++)
+                {
+                    var t = (double)i / Steps;
+                    var u = 1 - t;
+                    var next = new Point(
+                        u * u * u * b.Start.X + 3 * u * u * t * b.Control1.X + 3 * u * t * t * b.Control2.X + t * t * t * b.End.X,
+                        u * u * u * b.Start.Y + 3 * u * u * t * b.Control1.Y + 3 * u * t * t * b.Control2.Y + t * t * t * b.End.Y);
+                    Line(previous, next);
+                    previous = next;
+                }
+            }
+            else
+            {
+                Line(segment.Start, segment.End);
+            }
+        }
+
+        if (edge.Route.Count > 0)
+        {
+            Line(edge.Route[^1].End, edge.ArrowTip);
+        }
+
+        return best;
+    }
+
+    /// <summary>What a hovered tunnel line means (edges can't be clicked, so this is how they explain themselves); exposed for tests.</summary>
+    internal static string TooltipFor(MapEdge edge)
+    {
+        static string Name(string id) => id switch
+        {
+            StoryGraph.StartId => "the beginning",
+            StoryGraph.EndId => "END",
+            _ => id,
+        };
+        var after = edge.Via is { Count: > 0 } via ? $" once {string.Join(", then ", via.Select(Name))} {(via.Count == 1 ? "returns" : "return")}" : "";
+        var text = edge.Kind switch
+        {
+            StoryEdgeKind.Tunnel => $"{Name(edge.From)} calls the tunnel {Name(edge.To)}{after}",
+            StoryEdgeKind.TunnelOnwards => $"{Name(edge.From)} leaves its tunnel for {Name(edge.To)} (->->) instead of returning",
+            _ => $"{Name(edge.From)} carries on to {Name(edge.To)}{after}",
+        };
+        return edge.Condition is { } condition ? $"{text}\nIf {condition}" : text;
     }
 
     private string TooltipFor(string id)

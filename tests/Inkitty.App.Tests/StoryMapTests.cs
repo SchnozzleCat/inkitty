@@ -254,4 +254,95 @@ public class StoryMapTests
             await Assert.That(StoryMapControl.DashFor(drawnTorch)).IsNotNull();
             await Assert.That(StoryMapControl.DashFor(drawnPlain)).IsNull();
         });
+
+    [Test]
+    public async Task Tunnels_threads_and_auto_enters_are_drawn_differently()
+    {
+        static MapEdge Edge(StoryEdgeKind kind, string? condition = null) => new("a", "b", kind, null, [], default, null, condition);
+
+        var conditional = StoryMapControl.DashFor(Edge(StoryEdgeKind.Choice, "{x}"));
+        var tunnel = StoryMapControl.DashFor(Edge(StoryEdgeKind.Tunnel, "{x}"));
+        var thread = StoryMapControl.DashFor(Edge(StoryEdgeKind.Thread));
+
+        await Assert.That(tunnel).IsNotNull();
+        await Assert.That(StoryMapControl.DashFor(Edge(StoryEdgeKind.TunnelOnwards))).IsSameReferenceAs(tunnel);
+        await Assert.That(StoryMapControl.DashFor(Edge(StoryEdgeKind.AfterTunnel))).IsNull(); // the way on is an ordinary line
+        await Assert.That(new[] { conditional, tunnel, thread }.Distinct().Count()).IsEqualTo(3);
+
+        await Assert.That(StoryMapControl.DashFor(Edge(StoryEdgeKind.Auto))).IsNull();
+        await Assert.That(StoryMapControl.IsFaint(Edge(StoryEdgeKind.Auto))).IsTrue();
+        await Assert.That(StoryMapControl.IsFaint(Edge(StoryEdgeKind.Divert))).IsFalse();
+    }
+
+    private static MapEdge E(string from, string to, StoryEdgeKind kind, params string[] via) =>
+        new(from, to, kind, null, [], default, null, Via: via.Length == 0 ? null : via);
+
+    [Test]
+    public async Task Hovering_a_tunnel_picks_out_its_callers_and_where_they_carry_on()
+    {
+        MapEdge[] edges =
+        [
+            E("one", "shared", StoryEdgeKind.Tunnel),
+            E("one", "two", StoryEdgeKind.AfterTunnel, "shared"),
+            E("two", "shared", StoryEdgeKind.Tunnel),
+            E("two", "three", StoryEdgeKind.AfterTunnel, "shared"),
+            E("two", "other", StoryEdgeKind.Divert),
+            E("shared", "escape", StoryEdgeKind.TunnelOnwards),
+        ];
+
+        var forShared = StoryMapControl.TunnelEdges(edges, "shared");
+        await Assert.That(forShared!.Select(e => $"{e.From}->{e.To}").Order()).IsEquivalentTo(["one->shared", "one->two", "shared->escape", "two->shared", "two->three"]);
+        await Assert.That(StoryMapControl.TunnelEdges(edges, "two")).IsNull(); // not a tunnel
+
+        // Hovering one caller's line picks out only that caller's call and way on.
+        var fromTwo = StoryMapControl.TunnelGroup(edges, edges[3]);
+        await Assert.That(fromTwo!.Select(e => $"{e.From}->{e.To}").Order()).IsEquivalentTo(["two->shared", "two->three"]);
+        await Assert.That(StoryMapControl.TunnelGroup(edges, edges[4])).IsNull();
+    }
+
+    [Test]
+    public async Task Tunnel_lines_explain_themselves()
+    {
+        await Assert.That(StoryMapControl.TooltipFor(E("hub", "b", StoryEdgeKind.Tunnel, "a"))).IsEqualTo("hub calls the tunnel b once a returns");
+        await Assert.That(StoryMapControl.TooltipFor(E("hub", "after", StoryEdgeKind.AfterTunnel, "a", "b"))).IsEqualTo("hub carries on to after once a, then b return");
+        await Assert.That(StoryMapControl.TooltipFor(E("b", "(end)", StoryEdgeKind.TunnelOnwards))).Contains("->->");
+    }
+
+    [Test]
+    public async Task Tunnel_chains_are_grouped_per_line()
+    {
+        MapEdge[] edges =
+        [
+            E("hub", "a", StoryEdgeKind.Tunnel),
+            E("hub", "b", StoryEdgeKind.Tunnel, "a"),
+            E("hub", "after", StoryEdgeKind.AfterTunnel, "a", "b"),
+            E("hub", "c", StoryEdgeKind.Tunnel), // another line: "-> c -> elsewhere"
+            E("hub", "elsewhere", StoryEdgeKind.AfterTunnel, "c"),
+        ];
+
+        var group = StoryMapControl.TunnelGroup(edges, edges[2]);
+        await Assert.That(group!.Select(e => e.To).Order()).IsEquivalentTo(["a", "after", "b"]);
+    }
+
+    [Test]
+    public async Task Cat_map_draws_yarn_returns_from_each_caller() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("cat", out _));
+            var control = MapControl(app)!;
+            await Assert.That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Edges.Count > 0)).IsTrue();
+
+            var yarn = StoryMapControl.TunnelEdges(control.MapLayout.Edges, "cat.yarnthrow")!;
+            await Assert.That(yarn.Select(e => $"{e.From}->{e.To}:{e.Kind}").Order()).IsEquivalentTo([
+                "cat->cat.yarnthrow:Tunnel",
+                "cat.attracted->cat.yarnthrow:Tunnel",
+            ]);
+            await Assert.That(control.MapLayout.Edges.Any(e => e.From == "cat.yarnthrow")).IsFalse();
+
+            // The pointer on a tunnel line finds it.
+            var call = control.MapLayout.Edges.Single(e => e.From == "cat.attracted" && e.To == "cat.yarnthrow");
+            var middle = call.Route[call.Route.Count / 2];
+            await Assert.That(control.HitTestTunnelEdge(middle.End, 2)).IsEqualTo(call);
+        });
 }

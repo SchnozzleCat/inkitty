@@ -23,9 +23,11 @@ public class StoryProgressTests
         * [Back] -> forest
         """;
 
-    private static (StoryProgress Progress, StoryGraph Graph) Play(params int[] choices)
+    private static (StoryProgress Progress, StoryGraph Graph) Play(params int[] choices) => PlayStory(Story, choices);
+
+    private static (StoryProgress Progress, StoryGraph Graph) PlayStory(string story, params int[] choices)
     {
-        var snapshot = InMemoryProject.OneFile(Story);
+        var snapshot = InMemoryProject.OneFile(story);
         var compiled = (CompileSucceeded)new InkCompilerService().Compile(snapshot);
         using var session = new PlaySession(compiled.Story, snapshot);
         List<StoryEvent> events = [.. session.ContinueUntilChoice(PlaybackBudget.Default)];
@@ -75,6 +77,152 @@ public class StoryProgressTests
         await Assert.That(progress.HasEnded).IsTrue();
         await Assert.That(progress.CurrentNode).IsEqualTo(StoryGraph.EndId);
         await Assert.That(progress.OfferedChoices).IsEmpty();
+    }
+
+    // Two knots share one tunnel; each carries on from itself afterwards.
+    private const string TunnelStory = """
+        -> one
+        === one ===
+        One.
+        -> shared -> two
+        === two ===
+        Two.
+        -> shared -> three
+        === three ===
+        Three.
+        * [Stop] -> END
+        === shared ===
+        Shared.
+        ->->
+        """;
+
+    [Test]
+    public async Task Tunnels_mark_the_call_and_the_way_on_from_the_caller()
+    {
+        var (progress, _) = PlayStory(TunnelStory);
+
+        await Assert.That(progress.Path).IsEquivalentTo(["one", "shared", "two", "shared", "three"]); // nothing is printed before "one"
+        await Assert.That(progress.TookEdge("one", "shared", null)).IsTrue();
+        await Assert.That(progress.TookEdge("one", "two", "shared")).IsTrue();
+        await Assert.That(progress.TookEdge("two", "shared", null)).IsTrue();
+        await Assert.That(progress.TookEdge("two", "three", "shared")).IsTrue();
+        await Assert.That(progress.TookEdge("shared", "two")).IsFalse();
+        await Assert.That(progress.VisitCount("shared")).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task Ending_after_a_tunnel_takes_the_callers_edge_to_the_end()
+    {
+        var (progress, _) = PlayStory("""
+            -> one
+            === one ===
+            One.
+            -> shared -> END
+            === shared ===
+            Shared.
+            ->->
+            """);
+
+        await Assert.That(progress.HasEnded).IsTrue();
+        await Assert.That(progress.CurrentNode).IsEqualTo(StoryGraph.EndId);
+        await Assert.That(progress.TookEdge("one", StoryGraph.EndId, "shared")).IsTrue();
+    }
+
+    [Test]
+    public async Task Ending_on_the_line_after_a_tunnel_takes_the_callers_edge_to_the_end()
+    {
+        var (progress, _) = PlayStory("""
+            -> one
+            === one ===
+            One.
+            -> shared ->
+            -> END
+            === shared ===
+            Shared.
+            ->->
+            """);
+
+        await Assert.That(progress.CurrentNode).IsEqualTo(StoryGraph.EndId);
+        await Assert.That(progress.TookEdge("one", StoryGraph.EndId, null)).IsTrue();
+        await Assert.That(progress.TookEdge("shared", StoryGraph.EndId)).IsFalse();
+    }
+
+    [Test]
+    public async Task A_divert_inside_a_tunnel_still_returns_to_the_caller()
+    {
+        var (progress, _) = PlayStory("""
+            -> one
+            === one ===
+            One.
+            -> shared -> two
+            === two ===
+            Two.
+            -> END
+            === shared ===
+            Shared.
+            -> inside
+            === inside ===
+            Inside.
+            ->->
+            """);
+
+        await Assert.That(progress.Path).IsEquivalentTo(["one", "shared", "inside", "two", StoryGraph.EndId]);
+        await Assert.That(progress.TookEdge("one", "shared", null)).IsTrue();
+        await Assert.That(progress.TookEdge("shared", "inside", null)).IsTrue();
+        await Assert.That(progress.TookEdge("one", "two", "shared")).IsTrue();
+        await Assert.That(progress.TookEdge("two", StoryGraph.EndId, null)).IsTrue();
+    }
+
+    [Test]
+    public async Task Nested_tunnels_return_through_each_caller()
+    {
+        var (progress, _) = PlayStory("""
+            -> one
+            === one ===
+            One.
+            -> outer -> two
+            === two ===
+            Two.
+            -> END
+            === outer ===
+            Outer.
+            -> inner -> back
+            = back
+            ->->
+            === inner ===
+            Inner.
+            ->->
+            """);
+
+        await Assert.That(progress.TookEdge("one", "outer", null)).IsTrue();
+        await Assert.That(progress.TookEdge("outer", "inner", null)).IsTrue();
+        await Assert.That(progress.TookEdge("one", "two", "outer")).IsTrue();
+        await Assert.That(progress.TookEdge("two", StoryGraph.EndId, null)).IsTrue();
+    }
+
+    [Test]
+    public async Task Leaving_a_tunnel_with_tunnel_onwards_takes_that_edge()
+    {
+        var (progress, _) = PlayStory("""
+            -> one
+            === one ===
+            One.
+            -> shared -> two
+            === two ===
+            Two.
+            -> END
+            === shared ===
+            Shared.
+            ->-> escape
+            === escape ===
+            Escape.
+            -> END
+            """);
+
+        await Assert.That(progress.Path).IsEquivalentTo(["one", "shared", "escape", StoryGraph.EndId]);
+        await Assert.That(progress.TookEdge("shared", "escape", null)).IsTrue();
+        await Assert.That(progress.TookEdge("one", "two", "shared")).IsFalse();
+        await Assert.That(progress.TookEdge("escape", StoryGraph.EndId, null)).IsTrue();
     }
 
     [Test]

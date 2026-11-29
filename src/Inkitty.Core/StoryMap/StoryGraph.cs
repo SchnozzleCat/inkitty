@@ -22,8 +22,22 @@ public enum StoryEdgeKind
     /// <summary>A divert inside a choice; the edge is labelled with the choice text.</summary>
     Choice,
 
-    /// <summary><c>-> target -></c></summary>
+    /// <summary>
+    /// <c>-> target -></c>: a call that comes back to where it was made. A tunnel later in a chain
+    /// (<c>b</c> in <c>-> a -> b -></c>) is still drawn from the caller, with <see cref="StoryEdge.Via"/>
+    /// naming the tunnels before it.
+    /// </summary>
     Tunnel,
+
+    /// <summary>
+    /// Where the story carries on once the tunnels before it on the line have come back: <c>c</c> in
+    /// <c>-> b -> c</c>. Drawn from the caller, not the tunnel, so each caller's way on stays separate;
+    /// <see cref="StoryEdge.Via"/> names the tunnels.
+    /// </summary>
+    AfterTunnel,
+
+    /// <summary><c>->-> target</c>: leaving a tunnel for somewhere other than its caller.</summary>
+    TunnelOnwards,
 
     /// <summary><c>&lt;- target</c></summary>
     Thread,
@@ -44,9 +58,26 @@ public sealed record StoryNode(string Id, string Title, StoryNodeKind Kind, Sour
 /// The condition guarding this way out, as written (e.g. <c>{has_torch}</c>, <c>{coins &gt; 3}</c>,
 /// <c>{else}</c>); null if it's always taken or offered.
 /// </param>
-public sealed record StoryEdge(string From, string To, StoryEdgeKind Kind, string? Label = null, SourceRange? Range = null, string? Condition = null)
+/// <param name="Via">
+/// For a later part of a tunnel chain (<c>-> a -> b -> c</c>), the tunnels the story goes through first, in
+/// order (<c>[a]</c> for the edge to <c>b</c>, <c>[a, b]</c> for the edge to <c>c</c>); null otherwise.
+/// </param>
+public sealed record StoryEdge(string From, string To, StoryEdgeKind Kind, string? Label = null, SourceRange? Range = null, string? Condition = null, IReadOnlyList<string>? Via = null)
 {
     public bool IsConditional => Condition is not null;
+
+    /// <summary>The tunnels this edge goes into or through (its <see cref="Via"/>, and its target if it's a tunnel call).</summary>
+    public IEnumerable<string> Tunnels => TunnelsOf(Kind, To, Via);
+
+    /// <summary><see cref="Via"/> as one string, for identifying edges (null if there's none).</summary>
+    public string? ViaKey => KeyOf(Via);
+
+    /// <summary>The tunnels an edge goes into or through; shared with the map's laid-out edges.</summary>
+    public static IEnumerable<string> TunnelsOf(StoryEdgeKind kind, string to, IReadOnlyList<string>? via) =>
+        kind == StoryEdgeKind.Tunnel ? [.. via ?? [], to] : via ?? [];
+
+    /// <summary>A <see cref="Via"/> list as one string (null if it's empty); shared with the map's laid-out edges.</summary>
+    public static string? KeyOf(IReadOnlyList<string>? via) => via is { Count: > 0 } ? string.Join(", ", via) : null;
 }
 
 /// <summary>
@@ -64,8 +95,9 @@ public sealed class StoryGraph
     {
         Nodes = [.. nodes.DistinctBy(n => n.Id)];
         _byId = Nodes.ToFrozenDictionary(n => n.Id);
-        Edges = [.. edges.Where(e => _byId.ContainsKey(e.From) && _byId.ContainsKey(e.To)).DistinctBy(e => (e.From, e.To, e.Kind, e.Label, e.Condition))];
-        StructureKey = string.Join('\n', [.. Nodes.Select(n => n.Id), "--", .. Edges.Select(e => $"{e.From}>{e.To}:{e.Kind}:{e.Label}:{e.Condition}")]);
+        Edges = [.. edges.Where(e => _byId.ContainsKey(e.From) && _byId.ContainsKey(e.To) && (e.Via ?? []).All(_byId.ContainsKey))
+            .DistinctBy(e => (e.From, e.To, e.Kind, e.Label, e.Condition, e.ViaKey))];
+        StructureKey = string.Join('\n', [.. Nodes.Select(n => n.Id), "--", .. Edges.Select(e => $"{e.From}>{e.To}:{e.Kind}:{e.Label}:{e.Condition}:{e.ViaKey}")]);
     }
 
     public static StoryGraph Empty { get; } = new([], []);
