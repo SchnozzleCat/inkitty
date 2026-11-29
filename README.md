@@ -162,7 +162,7 @@ src/Inkitty.App       Avalonia UI library: docking shell, editor control, tools,
 src/Inkitty.Desktop   desktop executable (Linux, Windows, macOS)
 src/Inkitty.Browser   browser executable (WebAssembly) and its web page
 tests/                TUnit tests for Core and App
-samples/              example ink projects (multi-file; The Intercept, the browser's sample)
+samples/              example ink projects (The Intercept; cat, the browser's sample)
 ```
 
 ## Licence

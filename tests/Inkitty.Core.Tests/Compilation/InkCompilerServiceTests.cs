@@ -123,6 +123,17 @@ public class InkCompilerServiceTests
         await Assert.That(result).IsTypeOf<CompileSucceeded>();
     }
 
+    [Test]
+    public async Task Compiles_the_cat_sample_without_errors()
+    {
+        var project = InkProject.Open(FindSample("cat/main.ink"));
+
+        var result = _compiler.Compile(project.CreateSnapshot());
+
+        await Assert.That(result.Issues.Where(i => i.Severity.IsError)).IsEmpty();
+        await Assert.That(result).IsTypeOf<CompileSucceeded>();
+    }
+
     internal static string FindSample(string relative)
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

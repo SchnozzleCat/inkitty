@@ -34,9 +34,9 @@
     <ProjectReference Include="..\Inkitty.App\Inkitty.App.csproj" />
   </ItemGroup>
 
-  <!-- Seeded into the workspace on first visit: inkle's The Intercept (MIT, see samples/the-intercept). -->
+  <!-- Seeded into the workspace on first visit: the cat sample (samples/cat). -->
   <ItemGroup>
-    <EmbeddedResource Include="..\..\samples\the-intercept\**\*.ink" LogicalName="Inkitty.Browser.Sample.%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\samples\cat\**\*.ink" LogicalName="Inkitty.Browser.Sample.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,8 +1,7 @@
 # The Intercept
 
 A small demo game by [inkle](https://www.inklestudios.com/), from
-<https://github.com/inkle/the-intercept> (`Assets/Ink/TheIntercept.ink`). It is the sample the browser
-version opens on first visit.
+<https://github.com/inkle/the-intercept> (`Assets/Ink/TheIntercept.ink`).
 
 ## License
 
