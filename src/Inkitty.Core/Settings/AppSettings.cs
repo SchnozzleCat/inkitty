@@ -52,6 +52,9 @@ public sealed record AppSettings
     /// <summary>How many playthroughs the reachability check makes (Player &gt; Reachable).</summary>
     public int ReachabilityRuns { get; init => field = Math.Clamp(value, 1, 100_000); } = Playback.ReachabilityOptions.DefaultRuns;
 
+    /// <summary>Autocompletion: open the completion list on the first letter of a name (after <c>-&gt;</c>, in logic). The shortcut (Ctrl+Space) always opens it.</summary>
+    public bool Autocompletion { get; init; } = true;
+
     /// <summary>
     /// Alt/Option+click goes to definition (Inky parity). Off by default on Linux, where many
     /// window managers use Alt+drag to move windows. Ctrl/Cmd+click always works.

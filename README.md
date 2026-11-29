@@ -175,3 +175,7 @@ The app icon is [Cat](https://www.svgrepo.com/svg/527635/cat) by
 [Solar Icons](https://www.figma.com/community/file/1166831539721848736), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (`assets/icon/cat.svg`; rendered unchanged
 into the icon files by `scripts/make-icons.sh`).
+
+The completion list's icons are from [Codicons](https://github.com/microsoft/vscode-codicons) by
+Microsoft, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+(`src/Inkitty.App/Assets/Icons/Codicons`; unchanged, filled in theme colours).

@@ -1,4 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
+        xmlns:cc="using:AvaloniaEdit.CodeCompletion"
         xmlns:controls="using:Inkitty.App.Controls"
         xmlns:core="using:Dock.Model.Core"
         xmlns:views="using:Inkitty.App.Views"
@@ -519,6 +520,12 @@
   </Style>
   <Style Selector="TextBlock.outline-icon.weave">
     <Setter Property="Foreground" Value="{DynamicResource InkittyValueKeyword}" />
+  </Style>
+
+  <!-- Completion list: Fluent's scrollbar keeps room for its line buttons at each end even while they're
+       hidden, so the bar looks short of the popup's top and bottom. Drop them; the bar then spans the popup. -->
+  <Style Selector="cc|CompletionListBox ScrollBar /template/ RepeatButton#PART_LineUpButton, cc|CompletionListBox ScrollBar /template/ RepeatButton#PART_LineDownButton">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
 
   <!-- Variables -->

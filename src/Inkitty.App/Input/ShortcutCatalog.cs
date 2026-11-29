@@ -61,6 +61,7 @@ public static class ShortcutCatalog
         new("file.closeProject", "File", "Close project", vm => vm.CloseProjectCommandCommand),
         new("app.settings", "Edit", "Settings", vm => vm.OpenSettingsCommand, "Mod+OemComma"),
         new("app.keyboardShortcuts", "Edit", "Keyboard shortcuts", vm => vm.OpenKeyboardShortcutsCommand),
+        new("edit.complete", "Edit", "Suggest completions", vm => vm.TriggerCompletionCommand, "Ctrl+Space"),
         new("go.definition", "Go", "Go to definition", vm => vm.GoToDefinitionCommand, "F12"),
         new("go.back", "Go", "Back", vm => vm.GoBackCommand, "Alt+Left", "Ctrl+OemMinus"),
         new("go.forward", "Go", "Forward", vm => vm.GoForwardCommand, "Alt+Right", "Ctrl+Shift+OemMinus"),

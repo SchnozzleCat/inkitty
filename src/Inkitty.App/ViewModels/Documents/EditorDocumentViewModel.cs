@@ -95,6 +95,14 @@ public sealed partial class EditorDocumentViewModel : ViewModelBase, IDisposable
     /// <summary>Jumps to the definition of the symbol at a position. Returns false if there is none.</summary>
     public bool GoToDefinitionAt(SourcePosition position) => _project.GoToDefinition(File, position);
 
+    /// <summary>Completion suggestions at a position, or null if nothing can be completed there.</summary>
+    public Inkitty.Core.Completion.CompletionResult? CompleteAt(SourcePosition position) => _project.CompleteAt(File, position);
+
+    /// <summary>Raised to ask the editor control to open the completion list at the caret.</summary>
+    public event EventHandler? CompletionRequested;
+
+    public void RequestCompletion() => CompletionRequested?.Invoke(this, EventArgs.Empty);
+
     [RelayCommand]
     private void ReloadFromDisk()
     {

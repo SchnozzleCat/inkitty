@@ -58,6 +58,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool AltClickNavigates { get; set; }
 
+    [ObservableProperty]
+    public partial bool Autocompletion { get; set; }
+
     public bool IsAutoSaveDelayEnabled => AutoSave == AutoSaveMode.AfterDelay;
 
 #pragma warning disable CA1822 // bound from XAML, must be an instance member
@@ -97,6 +100,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             ReplayTimeBudgetMs = ReplayTimeBudgetMs is { } replayBudget ? (int)replayBudget : s.ReplayTimeBudgetMs,
             ReachabilityRuns = ReachabilityRuns is { } runs ? (int)runs : s.ReachabilityRuns,
             AltClickNavigates = AltClickNavigates,
+            Autocompletion = Autocompletion,
         });
     }
 
@@ -134,6 +138,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             ReplayTimeBudgetMs = s.ReplayTimeBudgetMs;
             ReachabilityRuns = s.ReachabilityRuns;
             AltClickNavigates = s.AltClickNavigates;
+            Autocompletion = s.Autocompletion;
         }
         finally
         {

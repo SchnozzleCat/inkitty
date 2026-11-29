@@ -114,7 +114,8 @@ public static partial class FallbackSymbolScanner
             ?? definitions.FirstOrDefault(d => d.Name == path && d.Kind is SymbolKind.Knot or SymbolKind.Function or SymbolKind.Variable or SymbolKind.Constant or SymbolKind.List or SymbolKind.External);
     }
 
-    private static (string? Knot, string? Stitch) EnclosingFlow(string[] lines, int lineNumber)
+    /// <summary>The knot and stitch whose body contains line <paramref name="lineNumber"/> (1-based).</summary>
+    internal static (string? Knot, string? Stitch) EnclosingFlow(string[] lines, int lineNumber)
     {
         string? knot = null, stitch = null;
         for (var i = 0; i < lineNumber && i < lines.Length; i++)

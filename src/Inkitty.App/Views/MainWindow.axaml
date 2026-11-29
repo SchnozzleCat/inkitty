@@ -26,6 +26,8 @@
       </NativeMenuItem>
       <NativeMenuItem Header="Edit">
         <NativeMenu>
+          <NativeMenuItem Header="Suggest Completions" Command="{Binding TriggerCompletionCommand}" input:Shortcut.Id="edit.complete" />
+          <NativeMenuItemSeparator />
           <NativeMenuItem Header="Settings…" Command="{Binding OpenSettingsCommand}" input:Shortcut.Id="app.settings" />
           <NativeMenuItem Header="Keyboard Shortcuts…" Command="{Binding OpenKeyboardShortcutsCommand}" input:Shortcut.Id="app.keyboardShortcuts" />
         </NativeMenu>

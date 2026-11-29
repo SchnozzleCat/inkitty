@@ -198,6 +198,17 @@ public sealed class ThemeService
             ["InkittyValueKeyword"] = Syntax(theme, "constant.language", c.Foreground),
             ["InkittyValueString"] = Syntax(theme, "string.quoted.double", c.Foreground),
             ["InkittyValueFunction"] = Syntax(theme, "entity.name.function", c.Foreground),
+
+            // Completion list icons, in the colours the editor gives each kind of name.
+            ["InkittySymbolFlow"] = Syntax(theme, "entity.name.function.knot.ink", c.Accent),
+            ["InkittySymbolLabel"] = Syntax(theme, "entity.name.function.label.ink", c.Accent),
+            ["InkittySymbolFunction"] = Syntax(theme, "entity.name.function.call.ink", c.Accent),
+            ["InkittySymbolVariable"] = Syntax(theme, "variable.other.ink", c.Accent),
+            ["InkittySymbolParameter"] = Syntax(theme, "variable.parameter.ink", c.Accent),
+            ["InkittySymbolList"] = Syntax(theme, "variable.other.enummember.ink", c.Accent),
+            // The grammar gives CONST names the variable scope (it can't tell them apart where they're used).
+            ["InkittySymbolConstant"] = Syntax(theme, "variable.other.ink", c.Accent),
+            ["InkittySymbolKeyword"] = Syntax(theme, "keyword.control.flow.divert.ink", c.Accent),
         };
 
         foreach (var (key, color) in brushes)

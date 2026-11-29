@@ -29,6 +29,7 @@ public sealed class InkEditor : UserControl
     private readonly IssueGutterMargin _gutter;
     private readonly PlaythroughMargin _playthrough = new();
     private readonly ReferenceUnderlineColorizer _underline = new();
+    private readonly InkCompletion _completion;
     private InkHighlighter? _textMate;
     private ThemeName? _textMateTheme;
     private EditorDocumentViewModel? _viewModel;
@@ -60,6 +61,7 @@ public sealed class InkEditor : UserControl
         _editor.TextArea.TextView.BackgroundRenderers.Add(_markers);
         _editor.TextArea.TextView.LineTransformers.Add(_underline);
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
+        _completion = new InkCompletion(_editor, position => _viewModel?.CompleteAt(position));
 
         _editor.AddHandler(PointerPressedEvent, OnEditorPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
@@ -115,6 +117,8 @@ public sealed class InkEditor : UserControl
 
     internal PlaythroughMargin Playthrough => _playthrough;
 
+    internal InkCompletion Completion => _completion;
+
     /// <summary>True while a navigation flash is showing (exposed for tests).</summary>
     internal bool IsFlashing => _flash is not null;
 
@@ -161,7 +165,10 @@ public sealed class InkEditor : UserControl
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.NavigationRequested -= OnNavigationRequested;
+            _viewModel.CompletionRequested -= OnCompletionRequested;
         }
+
+        _completion.Close();
 
         _viewModel = viewModel;
         _editor.Document = viewModel?.Document ?? new TextDocument();
@@ -171,6 +178,7 @@ public sealed class InkEditor : UserControl
         {
             viewModel.PropertyChanged += OnViewModelPropertyChanged;
             viewModel.NavigationRequested += OnNavigationRequested;
+            viewModel.CompletionRequested += OnCompletionRequested;
             UpdateMarkers();
             UpdatePlaythrough();
             if (viewModel.PendingNavigation is { } pending)
@@ -290,6 +298,7 @@ public sealed class InkEditor : UserControl
         _editor.FontFamily = new FontFamily(settings.EditorFontFamily);
         _editor.FontSize = settings.EditorFontSize;
         _editor.WordWrap = settings.WordWrap;
+        _completion.AutoOpen = settings.Autocompletion;
         UpdatePlaythrough();
         _editor.HorizontalScrollBarVisibility = settings.WordWrap
             ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
@@ -324,6 +333,17 @@ public sealed class InkEditor : UserControl
         _playthrough.Progress = _viewModel is not null && Settings?.ShowPlaythroughInEditor != false
             ? _viewModel.Playthrough
             : Inkitty.Core.StoryMap.FileProgress.None;
+
+    private void OnCompletionRequested(object? sender, EventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is null)
+        {
+            return;
+        }
+
+        FocusEditor();
+        _completion.Open();
+    }
 
     private void OnNavigationRequested(object? sender, SourceRange range) =>
         Dispatcher.UIThread.Post(() => NavigateTo(range), DispatcherPriority.Loaded);

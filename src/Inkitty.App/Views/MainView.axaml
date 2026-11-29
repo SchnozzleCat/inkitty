@@ -37,6 +37,8 @@
             <MenuItem x:Name="ExitMenuItem" Header="E_xit" Command="{Binding ExitCommand}" />
           </MenuItem>
           <MenuItem Header="_Edit">
+            <MenuItem Header="Suggest _Completions" Command="{Binding TriggerCompletionCommand}" input:Shortcut.Id="edit.complete" />
+            <Separator />
             <MenuItem Header="_Settings…" Command="{Binding OpenSettingsCommand}" input:Shortcut.Id="app.settings" />
             <MenuItem Header="_Keyboard Shortcuts…" Command="{Binding OpenKeyboardShortcutsCommand}" input:Shortcut.Id="app.keyboardShortcuts" />
           </MenuItem>

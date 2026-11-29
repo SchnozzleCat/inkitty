@@ -5,6 +5,7 @@ using Inkitty.App.Messages;
 using Inkitty.App.Services;
 using Inkitty.App.ViewModels.Documents;
 using Inkitty.Core.Compilation;
+using Inkitty.Core.Completion;
 using Inkitty.Core.Diagnostics;
 using Inkitty.Core.FileSystem;
 using Inkitty.Core.Playback;
@@ -225,6 +226,27 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
 
         var definitions = FallbackSymbolScanner.ScanDefinitions(Project.Files.Select(f => (f.RelativePath, f.Text)));
         return FallbackSymbolScanner.ResolveAt(file.RelativePath, file.Text, position, definitions);
+    }
+
+    /// <summary>
+    /// Completion suggestions at a position. Uses the compiler's index while it's current; otherwise scans the
+    /// text, keeping what only the compiler knows (temporaries, parameters, list items) from the last compile.
+    /// </summary>
+    public CompletionResult? CompleteAt(InkSourceFile file, SourcePosition position)
+    {
+        IEnumerable<SymbolDefinition> definitions;
+        if (CurrentSymbols is { } symbols)
+        {
+            definitions = symbols.Definitions;
+        }
+        else
+        {
+            var scanned = FallbackSymbolScanner.ScanDefinitions(Project.Files.Select(f => (f.RelativePath, f.Text)));
+            var compiledOnly = LastResult?.Symbols.Definitions.Where(d => d.Kind is SymbolKind.Temporary or SymbolKind.Parameter or SymbolKind.ListItem) ?? [];
+            definitions = [.. scanned, .. compiledOnly];
+        }
+
+        return CompletionEngine.Complete(file.Text, position, definitions, path => Project.Files.FirstOrDefault(f => f.RelativePath == path)?.Text);
     }
 
     public bool GoToDefinition(InkSourceFile file, SourcePosition position)

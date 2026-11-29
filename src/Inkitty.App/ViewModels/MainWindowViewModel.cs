@@ -470,6 +470,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     }
 
     [RelayCommand]
+    private void TriggerCompletion() => ActiveDocument?.RequestCompletion();
+
+    [RelayCommand]
     private void GoToDefinition()
     {
         if (ActiveDocument is { } doc && !doc.GoToDefinitionAt(doc.Caret))
