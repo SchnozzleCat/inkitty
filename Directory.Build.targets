@@ -3,6 +3,16 @@
   <PropertyGroup Condition="'$(IsExternal)' == 'true' And '$(MSBuildProjectName)' == 'ink-engine-runtime'">
     <TargetFrameworks>netstandard2.0</TargetFrameworks>
   </PropertyGroup>
+  <!--
+    Releases pass -p:Version=<tag>, a global property that also reaches the ink projects and would
+    stamp them with Inkitty's version. Keep their own version (VersionPrefix in their csproj).
+  -->
+  <PropertyGroup Condition="'$(IsExternal)' == 'true' And '$(VersionPrefix)' != ''">
+    <InformationalVersion>$(VersionPrefix)</InformationalVersion>
+    <AssemblyVersion>$(VersionPrefix)</AssemblyVersion>
+    <FileVersion>$(VersionPrefix)</FileVersion>
+    <PackageVersion>$(VersionPrefix)</PackageVersion>
+  </PropertyGroup>
   <!-- The ink submodule is built as-is; silence its doc-comment and legacy warnings. -->
   <PropertyGroup Condition="'$(IsExternal)' == 'true'">
     <NoWarn>$(NoWarn);CS0108;CS0114;CS0168;CS0169;CS0219;CS0414;CS0618;CS0649;CS1570;CS1572;CS1573;CS1574;CS1587;CS1591;CS8632</NoWarn>
