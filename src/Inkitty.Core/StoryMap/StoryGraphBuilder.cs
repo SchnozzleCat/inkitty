@@ -38,7 +38,10 @@ public static class StoryGraphBuilder
         }
 
         List<StoryEdge> edges = [];
-        foreach (var divert in story.FindAll<Divert>(d => !d.isFunctionCall && !d.isEmpty && d.target is not null))
+        // A divert inside a DivertTarget ("<- t(-> back)", "VAR x = -> a") is a value, not a way out of where it's written.
+        var diverts = story.FindAll<Divert>(d => !d.isFunctionCall && !d.isEmpty && d.target is not null && d.parent is not DivertTarget);
+        var threaded = ThreadedFlows(diverts);
+        foreach (var divert in diverts)
         {
             // The compiler appends an implicit "-> DONE" to the top level; it has no source of its own.
             if (!divert.hasOwnDebugMetadata)
@@ -56,6 +59,14 @@ public static class StoryGraphBuilder
             if (TargetOf(divert) is not { } to || ownerId is null)
             {
                 continue; // variable divert target, or unresolved (compile error)
+            }
+
+            // "-> DONE" in a thread, or after threading in choices, ends that flow and shows the gathered
+            // choices: the story goes on, so it isn't a way to the end. Once a choice is taken, though, its
+            // thread is the main flow, and DONE in the choice's body does stop the story.
+            if (divert.isDone && threaded.Contains(ownerId) && EnclosingChoice(divert) is null)
+            {
+                continue;
             }
 
             if (divert.parent is TunnelOnwards)
@@ -112,6 +123,26 @@ public static class StoryGraphBuilder
         }
 
         return new StoryGraph(nodes, edges);
+    }
+
+    /// <summary>Flows that are threaded into, or that thread others in.</summary>
+    private static HashSet<string> ThreadedFlows(IEnumerable<Divert> diverts)
+    {
+        HashSet<string> threaded = [];
+        foreach (var divert in diverts.Where(d => d.isThread))
+        {
+            if (NodeOf(divert.ClosestFlowBase()) is { } caller)
+            {
+                threaded.Add(caller);
+            }
+
+            if (TargetOf(divert) is { } target)
+            {
+                threaded.Add(target);
+            }
+        }
+
+        return threaded;
     }
 
     /// <summary>The graph node for a knot, stitch or the top level of the story.</summary>

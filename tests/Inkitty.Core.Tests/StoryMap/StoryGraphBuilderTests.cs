@@ -81,6 +81,49 @@ public class StoryGraphBuilderTests
     }
 
     [Test]
+    public async Task Divert_target_arguments_and_values_are_not_edges()
+    {
+        var graph = Graph(("main.ink", """
+            VAR t = -> other
+            -> hub
+            === hub ===
+            <- choices(-> hub)
+            -> DONE
+            = choices(-> back)
+            + [Again] -> back
+            === other ===
+            -> END
+            """));
+
+        await Assert.That(EdgeList(graph)).IsEquivalentTo([
+            "(start)->hub:Divert",
+            "hub->hub.choices:Thread",
+            "other->(end):Divert",
+        ]);
+    }
+
+    [Test]
+    public async Task Done_in_threads_does_not_lead_to_the_end()
+    {
+        var graph = Graph(("main.ink", """
+            -> hub
+            === hub ===
+            <- extra
+            + [Stay] -> hub
+            + [Leave] -> plain
+            = extra
+            {true: -> DONE}
+            + [Extra] -> hub
+            + [Stop] -> DONE
+            === plain ===
+            -> DONE
+            """));
+
+        var ends = graph.Edges.Where(e => e.To == StoryGraph.EndId).Select(e => $"{e.From}:{e.Label}");
+        await Assert.That(ends).IsEquivalentTo(["hub.extra:Stop", "plain:"]);
+    }
+
+    [Test]
     public async Task Tunnel_then_divert_goes_through_the_tunnel()
     {
         var graph = Graph(("main.ink", """
