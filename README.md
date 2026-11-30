@@ -29,6 +29,8 @@ An IDE for [ink](https://github.com/inkle/ink), inkle's narrative scripting lang
 - **Multi-file projects** with `INCLUDE`s. Writing an include for a file that doesn't exist creates it.
 - **File watching** with unsaved edit detection.
 - **Docking** so you can customise the experience.
+- **Autocomplete** to mistype less.
+- **Renaming** so you can refactor quickly.
 
 ## Downloads
 
@@ -41,7 +43,7 @@ On Linux, make the download executable first: `chmod +x inkitty-linux-x64`.
 The macOS app isn't signed with an Apple developer certificate, so macOS blocks it the first time.
 Open the `.dmg` and drag Inkitty to Applications. Then either run
 `xattr -dr com.apple.quarantine /Applications/Inkitty.app`, or try to open it once and
-then allow it under *System Settings > Privacy & Security*.
+then allow it under _System Settings > Privacy & Security_.
 
 ## Building and running
 
