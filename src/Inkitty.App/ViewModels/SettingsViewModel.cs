@@ -64,14 +64,24 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool IsAutoSaveDelayEnabled => AutoSave == AutoSaveMode.AfterDelay;
 
 #pragma warning disable CA1822 // bound from XAML, must be an instance member
-    public string AltClickLabel => OperatingSystem.IsMacOS() ? "Option+click goes to definition" : "Alt+click goes to definition";
+    public string AltClickLabel =>
+        OperatingSystem.IsMacOS()
+            ? "Option+click goes to definition"
+            : "Alt+click goes to definition";
 #pragma warning restore CA1822
 
     [RelayCommand]
     private void ResetToDefaults()
     {
         var defaults = new AppSettings();
-        _store.Update(s => defaults with { RecentProjects = s.RecentProjects, LastWindowBounds = s.LastWindowBounds, KeyBindings = s.KeyBindings });
+        _store.Update(s =>
+            defaults with
+            {
+                RecentProjects = s.RecentProjects,
+                LastWindowBounds = s.LastWindowBounds,
+                KeyBindings = s.KeyBindings,
+            }
+        );
         Load(_store.Current);
     }
 
@@ -88,20 +98,32 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
         }
 
-        _store.Update(s => s with
-        {
-            AutoSave = AutoSave,
-            AutoSaveDelayMs = AutoSaveDelayMs is { } autoSaveDelay ? (int)autoSaveDelay : s.AutoSaveDelayMs,
-            ColorTheme = Theme?.Id ?? ThemeCatalog.SystemId,
-            EditorFontFamily = string.IsNullOrWhiteSpace(EditorFontFamily) ? AppSettings.DefaultEditorFont : EditorFontFamily,
-            EditorFontSize = EditorFontSize is { } fontSize ? (double)fontSize : s.EditorFontSize,
-            WordWrap = WordWrap,
-            CompileDebounceMs = CompileDebounceMs is { } debounce ? (int)debounce : s.CompileDebounceMs,
-            ReplayTimeBudgetMs = ReplayTimeBudgetMs is { } replayBudget ? (int)replayBudget : s.ReplayTimeBudgetMs,
-            ReachabilityRuns = ReachabilityRuns is { } runs ? (int)runs : s.ReachabilityRuns,
-            AltClickNavigates = AltClickNavigates,
-            Autocompletion = Autocompletion,
-        });
+        _store.Update(s =>
+            s with
+            {
+                AutoSave = AutoSave,
+                AutoSaveDelayMs = AutoSaveDelayMs is { } autoSaveDelay
+                    ? (int)autoSaveDelay
+                    : s.AutoSaveDelayMs,
+                ColorTheme = Theme?.Id ?? ThemeCatalog.SystemId,
+                EditorFontFamily = string.IsNullOrWhiteSpace(EditorFontFamily)
+                    ? AppSettings.DefaultEditorFont
+                    : EditorFontFamily,
+                EditorFontSize = EditorFontSize is { } fontSize
+                    ? (double)fontSize
+                    : s.EditorFontSize,
+                WordWrap = WordWrap,
+                CompileDebounceMs = CompileDebounceMs is { } debounce
+                    ? (int)debounce
+                    : s.CompileDebounceMs,
+                ReplayTimeBudgetMs = ReplayTimeBudgetMs is { } replayBudget
+                    ? (int)replayBudget
+                    : s.ReplayTimeBudgetMs,
+                ReachabilityRuns = ReachabilityRuns is { } runs ? (int)runs : s.ReachabilityRuns,
+                AltClickNavigates = AltClickNavigates,
+                Autocompletion = Autocompletion,
+            }
+        );
     }
 
     /// <summary>Puts the current value back into any number box that was left empty.</summary>
@@ -152,12 +174,26 @@ public sealed record ThemeChoice(string Id, string DisplayName, ThemeDefinition?
 {
     public bool IsDark => Theme?.IsDark ?? false;
 
-    public string Kind => Theme is null ? "follows OS" : Theme.IsDark ? "dark" : "light";
+    public string Kind =>
+        Theme is null ? "follows OS"
+        : Theme.IsDark ? "dark"
+        : "light";
 
     /// <summary>Swatches for the picker: background, sidebar, accent, foreground.</summary>
-    public IReadOnlyList<Avalonia.Media.IBrush> Swatches => Theme is { Colors: var c }
-        ? [new Avalonia.Media.SolidColorBrush(c.Background), new Avalonia.Media.SolidColorBrush(c.Sidebar), new Avalonia.Media.SolidColorBrush(c.Accent), new Avalonia.Media.SolidColorBrush(c.Foreground)]
-        : [new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#FFFFFF")), new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#1E1E1E"))];
+    public IReadOnlyList<Avalonia.Media.IBrush> Swatches =>
+        Theme is { Colors: var c }
+            ?
+            [
+                new Avalonia.Media.SolidColorBrush(c.Background),
+                new Avalonia.Media.SolidColorBrush(c.Sidebar),
+                new Avalonia.Media.SolidColorBrush(c.Accent),
+                new Avalonia.Media.SolidColorBrush(c.Foreground),
+            ]
+            :
+            [
+                new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#FFFFFF")),
+                new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#1E1E1E")),
+            ];
 
     public override string ToString() => DisplayName;
 }

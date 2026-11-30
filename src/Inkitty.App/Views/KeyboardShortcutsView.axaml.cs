@@ -40,5 +40,6 @@ public partial class KeyboardShortcutsView : UserControl, IKeyCapture
         ViewModel?.StopRecording();
     }
 
-    private void OnClose(object? sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+    private void OnClose(object? sender, RoutedEventArgs e) =>
+        CloseRequested?.Invoke(this, EventArgs.Empty);
 }

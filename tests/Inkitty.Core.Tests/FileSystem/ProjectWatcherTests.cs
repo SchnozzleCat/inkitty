@@ -7,7 +7,10 @@ namespace Inkitty.Core.Tests.FileSystem;
 [NotInParallel("fs")]
 public class ProjectWatcherTests
 {
-    private static async Task<IReadOnlyCollection<string>> NextBatch(ConcurrentQueue<IReadOnlyCollection<string>> batches, int timeoutMs = 5000)
+    private static async Task<IReadOnlyCollection<string>> NextBatch(
+        ConcurrentQueue<IReadOnlyCollection<string>> batches,
+        int timeoutMs = 5000
+    )
     {
         for (var waited = 0; waited < timeoutMs; waited += 20)
         {
@@ -27,7 +30,10 @@ public class ProjectWatcherTests
     {
         using var dir = new TempDirectory();
         var path = dir.Write("main.ink", "one");
-        await using var watcher = new ProjectWatcher(dir.Path, coalesce: TimeSpan.FromMilliseconds(100));
+        await using var watcher = new ProjectWatcher(
+            dir.Path,
+            coalesce: TimeSpan.FromMilliseconds(100)
+        );
         var batches = new ConcurrentQueue<IReadOnlyCollection<string>>();
         watcher.FilesChanged += (_, b) => batches.Enqueue(b);
 
@@ -44,12 +50,18 @@ public class ProjectWatcherTests
         using var dir = new TempDirectory();
         dir.Write("main.ink", "one");
         dir.Write("other.ink", "one");
-        await using var watcher = new ProjectWatcher(dir.Path, coalesce: TimeSpan.FromMilliseconds(300));
+        await using var watcher = new ProjectWatcher(
+            dir.Path,
+            coalesce: TimeSpan.FromMilliseconds(300)
+        );
         var batches = new ConcurrentQueue<IReadOnlyCollection<string>>();
         watcher.FilesChanged += (_, b) => batches.Enqueue(b);
 
         await Task.Delay(100);
-        await PhysicalFileSystem.Instance.WriteAllBytesAtomicAsync(Path.Join(dir.Path, "main.ink"), "two"u8.ToArray());
+        await PhysicalFileSystem.Instance.WriteAllBytesAtomicAsync(
+            Path.Join(dir.Path, "main.ink"),
+            "two"u8.ToArray()
+        );
         // Files created inside brand-new directories can be missed by inotify before it watches the
         // directory; the window-focus rescan covers that, so only existing directories are tested here.
         dir.Write("other.ink", "two");
@@ -64,7 +76,10 @@ public class ProjectWatcherTests
     public async Task Ignores_non_ink_and_temp_files()
     {
         using var dir = new TempDirectory();
-        await using var watcher = new ProjectWatcher(dir.Path, coalesce: TimeSpan.FromMilliseconds(100));
+        await using var watcher = new ProjectWatcher(
+            dir.Path,
+            coalesce: TimeSpan.FromMilliseconds(100)
+        );
         var batches = new ConcurrentQueue<IReadOnlyCollection<string>>();
         watcher.FilesChanged += (_, b) => batches.Enqueue(b);
 

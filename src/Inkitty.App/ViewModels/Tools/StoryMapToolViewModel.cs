@@ -44,8 +44,12 @@ public sealed partial class StoryMapToolViewModel : Tool
     {
         get
         {
-            var knots = Graph.Nodes.Count(n => n.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch);
-            var visited = Graph.Nodes.Count(n => n.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch && Progress.WasVisited(n.Id));
+            var knots = Graph.Nodes.Count(n =>
+                n.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch
+            );
+            var visited = Graph.Nodes.Count(n =>
+                n.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch && Progress.WasVisited(n.Id)
+            );
             return knots == 0 ? string.Empty : $"{visited} of {knots} visited";
         }
     }

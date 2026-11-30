@@ -47,7 +47,10 @@ public sealed partial class KeyboardShortcutsViewModel : ViewModelBase, IDisposa
 
     partial void OnFilterChanged(string value)
     {
-        var terms = value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var terms = value.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+        );
         Rows = terms.Length == 0 ? All : All.Where(r => terms.All(r.Matches)).ToList();
     }
 
@@ -107,7 +110,8 @@ public sealed partial class KeyboardShortcutsViewModel : ViewModelBase, IDisposa
         var gesture = new KeyGesture(key, modifiers);
         if (!ShortcutCatalog.IsAllowed(gesture))
         {
-            RecordingHint = $"{ShortcutCatalog.Format(gesture, _shortcuts.Platform)} would stop that key being typed. "
+            RecordingHint =
+                $"{ShortcutCatalog.Format(gesture, _shortcuts.Platform)} would stop that key being typed. "
                 + $"Use {(_shortcuts.Platform.UsesMacSymbols ? "Cmd, Ctrl or Option" : "Ctrl or Alt")} with it, or an F key.";
             return true;
         }
@@ -179,9 +183,19 @@ public sealed partial class ShortcutRowViewModel : ViewModelBase
     public bool HasGesture => GestureText.Length > 0;
 
     /// <summary>What the shortcut button shows.</summary>
-    public string ButtonText => IsRecording ? "Press a shortcut…" : HasGesture ? GestureText : "None";
+    public string ButtonText =>
+        IsRecording ? "Press a shortcut…"
+        : HasGesture ? GestureText
+        : "None";
 
-    public string DefaultText => "Default: " + (ShortcutCatalog.Format(_owner.Shortcuts.DefaultFor(Id), _owner.Shortcuts.Platform) is { Length: > 0 } text ? text : "none");
+    public string DefaultText =>
+        "Default: "
+        + (
+            ShortcutCatalog.Format(_owner.Shortcuts.DefaultFor(Id), _owner.Shortcuts.Platform)
+                is { Length: > 0 } text
+                ? text
+                : "none"
+        );
 
     partial void OnIsRecordingChanged(bool value) => OnPropertyChanged(nameof(ButtonText));
 
@@ -203,11 +217,14 @@ public sealed partial class ShortcutRowViewModel : ViewModelBase
         GestureText = ShortcutCatalog.Format(gesture, shortcuts.Platform);
         IsCustomised = shortcuts.IsCustomised(Id);
         var conflicts = shortcuts.ConflictsWith(Id);
-        Warning = conflicts.Count > 0
-            ? "Also the shortcut for " + string.Join(", ", conflicts.Select(c => c.Name))
-            : gesture is not null && shortcuts.Platform.IsBrowser && ShortcutCatalog.IsBrowserReserved(gesture, shortcuts.Platform)
+        Warning =
+            conflicts.Count > 0
+                ? "Also the shortcut for " + string.Join(", ", conflicts.Select(c => c.Name))
+            : gesture is not null
+            && shortcuts.Platform.IsBrowser
+            && ShortcutCatalog.IsBrowserReserved(gesture, shortcuts.Platform)
                 ? "Your browser keeps this shortcut for itself"
-                : null;
+            : null;
     }
 
     [RelayCommand]

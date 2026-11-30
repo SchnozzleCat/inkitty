@@ -23,7 +23,15 @@ public enum OutlineKind
 /// <param name="Range">Where to jump to (the name, or the whole line).</param>
 /// <param name="Condition">A choice's conditions as written, e.g. <c>{has_torch} {coins &gt; 1}</c>; shown before its text.</param>
 /// <param name="Label">A choice's label as written, e.g. <c>(shouted)</c>; shown first, as in the source.</param>
-public sealed record OutlineItem(OutlineKind Kind, string Name, string? Detail, SourceRange Range, IReadOnlyList<OutlineItem> Children, string? Condition = null, string? Label = null)
+public sealed record OutlineItem(
+    OutlineKind Kind,
+    string Name,
+    string? Detail,
+    SourceRange Range,
+    IReadOnlyList<OutlineItem> Children,
+    string? Condition = null,
+    string? Label = null
+)
 {
     public int Line => Range.Line;
 
@@ -32,5 +40,6 @@ public sealed record OutlineItem(OutlineKind Kind, string Name, string? Detail, 
 
     public bool IsFlow => Kind is OutlineKind.Knot or OutlineKind.Stitch or OutlineKind.Function;
 
-    public bool IsWeave => Kind is OutlineKind.Choice or OutlineKind.StickyChoice or OutlineKind.Gather;
+    public bool IsWeave =>
+        Kind is OutlineKind.Choice or OutlineKind.StickyChoice or OutlineKind.Gather;
 }

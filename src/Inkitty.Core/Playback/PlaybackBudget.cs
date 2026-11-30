@@ -4,7 +4,11 @@ namespace Inkitty.Core.Playback;
 /// <param name="TimeBudget">Total wall-clock time allowed for one run (a replay or a single turn).</param>
 /// <param name="MaxLines">Maximum number of lines of output for one run.</param>
 /// <param name="SliceMilliseconds">Time slice passed to <c>Story.ContinueAsync</c>.</param>
-public sealed record PlaybackBudget(TimeSpan TimeBudget, int MaxLines = 10_000, float SliceMilliseconds = 20)
+public sealed record PlaybackBudget(
+    TimeSpan TimeBudget,
+    int MaxLines = 10_000,
+    float SliceMilliseconds = 20
+)
 {
     public static PlaybackBudget Default { get; } = new(TimeSpan.FromSeconds(2));
 }

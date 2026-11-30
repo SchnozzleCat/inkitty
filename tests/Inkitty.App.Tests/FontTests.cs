@@ -26,7 +26,10 @@ public class FontTests
             await app.OpenAsync(TestProjects.WriteMultiFile());
             var editor = app.EditorFor(app.Shell.ActiveDocument!)!;
 
-            FontManager.Current.TryGetGlyphTypeface(new Typeface(editor.TextEditor.FontFamily), out var glyphs);
+            FontManager.Current.TryGetGlyphTypeface(
+                new Typeface(editor.TextEditor.FontFamily),
+                out var glyphs
+            );
             await Assert.That(glyphs?.FamilyName).IsEqualTo("JetBrains Mono");
         });
 
@@ -39,8 +42,15 @@ public class FontTests
     public async Task Characters_missing_from_inter_fall_back_to_jetbrains_mono(char c) =>
         await HeadlessSession.Run(async () =>
         {
-            var found = FontManager.Current.TryMatchCharacter(c, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal,
-                FontFamily.Default, null, out var typeface);
+            var found = FontManager.Current.TryMatchCharacter(
+                c,
+                FontStyle.Normal,
+                FontWeight.Normal,
+                FontStretch.Normal,
+                FontFamily.Default,
+                null,
+                out var typeface
+            );
 
             await Assert.That(found).IsTrue();
             await Assert.That(typeface.FontFamily.Name).IsEqualTo("JetBrains Mono");

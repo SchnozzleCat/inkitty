@@ -9,7 +9,12 @@ public class IncludeScannerTests
     {
         var includes = IncludeScanner.Scan("Hello\nINCLUDE a.ink\n  INCLUDE   sub/b.ink  \n");
 
-        await Assert.That(includes).IsEquivalentTo([new IncludeDirective(2, "a.ink"), new IncludeDirective(3, "sub/b.ink")]);
+        await Assert
+            .That(includes)
+            .IsEquivalentTo([
+                new IncludeDirective(2, "a.ink"),
+                new IncludeDirective(3, "sub/b.ink"),
+            ]);
     }
 
     [Test]
@@ -26,7 +31,9 @@ public class IncludeScannerTests
     [Test]
     public async Task Ignores_includes_inside_multiline_block_comments()
     {
-        var includes = IncludeScanner.Scan("/* start\nINCLUDE hidden.ink\nend */\nINCLUDE shown.ink");
+        var includes = IncludeScanner.Scan(
+            "/* start\nINCLUDE hidden.ink\nend */\nINCLUDE shown.ink"
+        );
 
         await Assert.That(includes.Select(i => i.Path)).IsEquivalentTo(["shown.ink"]);
     }

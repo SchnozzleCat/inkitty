@@ -8,7 +8,12 @@ namespace Inkitty.Core.Workspace;
 /// <param name="MainFilePath">Full path of the project's main ink file.</param>
 /// <param name="LastModified">Newest write time of any ink file in the project.</param>
 /// <param name="FileCount">Number of ink files.</param>
-public sealed record WorkspaceProject(string Name, string MainFilePath, DateTimeOffset LastModified, int FileCount);
+public sealed record WorkspaceProject(
+    string Name,
+    string MainFilePath,
+    DateTimeOffset LastModified,
+    int FileCount
+);
 
 /// <summary>
 /// A folder of projects, one subfolder each, used where there is no user-visible file system
@@ -41,11 +46,19 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
             }
 
             var files = _fileSystem.EnumerateFiles(folder, "*.ink", recursive: true).ToList();
-            var modified = files.Select(f => new DateTimeOffset(File.GetLastWriteTimeUtc(f), TimeSpan.Zero)).DefaultIfEmpty().Max();
+            var modified = files
+                .Select(f => new DateTimeOffset(File.GetLastWriteTimeUtc(f), TimeSpan.Zero))
+                .DefaultIfEmpty()
+                .Max();
             projects.Add(new WorkspaceProject(name, main, modified, files.Count));
         }
 
-        return [.. projects.OrderByDescending(p => p.LastModified).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
+        return
+        [
+            .. projects
+                .OrderByDescending(p => p.LastModified)
+                .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase),
+        ];
     }
 
     /// <summary>The project a path belongs to, or null if it's outside the workspace.</summary>
@@ -53,11 +66,19 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
         List().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.Ordinal));
 
     /// <summary>Creates a project with a <c>main.ink</c>; returns the main file path.</summary>
-    public async Task<string> CreateAsync(string name, string mainText, CancellationToken cancellationToken = default)
+    public async Task<string> CreateAsync(
+        string name,
+        string mainText,
+        CancellationToken cancellationToken = default
+    )
     {
         var folder = CreateFolder(name);
         var main = Path.Join(folder, MainFileName);
-        await _fileSystem.WriteAllBytesAtomicAsync(main, TextFileCodec.Encode(mainText, TextFormat.Default with { LineEnding = LineEnding.Lf }), cancellationToken);
+        await _fileSystem.WriteAllBytesAtomicAsync(
+            main,
+            TextFileCodec.Encode(mainText, TextFormat.Default with { LineEnding = LineEnding.Lf }),
+            cancellationToken
+        );
         return main;
     }
 
@@ -66,7 +87,12 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
     /// present, else <paramref name="preferredMain"/>, else the only top-level ink file, else the
     /// first top-level one. Returns the main file path.
     /// </summary>
-    public async Task<string> ImportAsync(string name, IReadOnlyList<(string Path, byte[] Contents)> files, string? preferredMain = null, CancellationToken cancellationToken = default)
+    public async Task<string> ImportAsync(
+        string name,
+        IReadOnlyList<(string Path, byte[] Contents)> files,
+        string? preferredMain = null,
+        CancellationToken cancellationToken = default
+    )
     {
         List<(string Path, byte[] Contents)> safe =
         [
@@ -75,8 +101,12 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
                 .Where(f => f.Path is not null && ProjectPaths.IsInkFile(f.Path))
                 .Select(f => (f.Path!, f.Contents)),
         ];
-        var topLevel = safe.Where(f => !f.Path.Contains('/', StringComparison.Ordinal)).Select(f => f.Path).ToList();
-        var main = topLevel.FirstOrDefault(p => p.Equals(MainFileName, StringComparison.OrdinalIgnoreCase))
+        var topLevel = safe.Where(f => !f.Path.Contains('/', StringComparison.Ordinal))
+            .Select(f => f.Path)
+            .ToList();
+        var main = topLevel.FirstOrDefault(p =>
+            p.Equals(MainFileName, StringComparison.OrdinalIgnoreCase)
+        )
             ?? topLevel.FirstOrDefault(p => p == preferredMain)
             ?? topLevel.Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault()
             ?? throw new InvalidDataException("There are no top-level .ink files to import.");
@@ -86,7 +116,11 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
         var folder = CreateFolder(name);
         foreach (var (path, contents) in safe)
         {
-            await _fileSystem.WriteAllBytesAtomicAsync(Path.Join(folder, path), contents, cancellationToken);
+            await _fileSystem.WriteAllBytesAtomicAsync(
+                Path.Join(folder, path),
+                contents,
+                cancellationToken
+            );
         }
 
         return Path.Join(folder, main);
@@ -98,7 +132,10 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
     /// miss the imported <c>forest.ink</c>. A missing include takes a not-yet-included file with the
     /// same name, preferring top-level ones. Include paths are relative to the project root, as in ink.
     /// </summary>
-    private static List<(string Path, byte[] Contents)> PlaceIncludedFiles(List<(string Path, byte[] Contents)> files, string main)
+    private static List<(string Path, byte[] Contents)> PlaceIncludedFiles(
+        List<(string Path, byte[] Contents)> files,
+        string main
+    )
     {
         var placed = files.ToList();
         HashSet<string> included = [main];
@@ -108,7 +145,10 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
             var (text, _) = TextFileCodec.Decode(placed.First(f => f.Path == current).Contents);
             foreach (var include in IncludeScanner.Scan(text))
             {
-                if (ProjectArchive.SafeRelativePath(include.Path) is not { } target || included.Contains(target))
+                if (
+                    ProjectArchive.SafeRelativePath(include.Path) is not { } target
+                    || included.Contains(target)
+                )
                 {
                     continue;
                 }
@@ -119,7 +159,14 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
                     var fileName = Path.GetFileName(target);
                     var candidates = placed
                         .Select((f, i) => (f.Path, Index: i))
-                        .Where(f => !included.Contains(f.Path) && string.Equals(Path.GetFileName(f.Path), fileName, StringComparison.OrdinalIgnoreCase))
+                        .Where(f =>
+                            !included.Contains(f.Path)
+                            && string.Equals(
+                                Path.GetFileName(f.Path),
+                                fileName,
+                                StringComparison.OrdinalIgnoreCase
+                            )
+                        )
                         .OrderBy(f => f.Path.Count(c => c == '/'))
                         .ToList();
                     if (candidates.Count == 0)
@@ -143,7 +190,12 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
     public static IReadOnlyList<string> MissingIncludes(string mainFilePath)
     {
         var project = InkProject.Open(mainFilePath);
-        return [.. project.Files.Where(f => !f.ExistsOnDisk).Select(f => f.RelativePath.Replace('\\', '/'))];
+        return
+        [
+            .. project
+                .Files.Where(f => !f.ExistsOnDisk)
+                .Select(f => f.RelativePath.Replace('\\', '/')),
+        ];
     }
 
     public void Delete(WorkspaceProject project)
@@ -171,7 +223,9 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
     public bool IsInside(string path)
     {
         var relative = Path.GetRelativePath(RootDirectory, Path.GetFullPath(path));
-        return relative != "." && !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathFullyQualified(relative);
+        return relative != "."
+            && !relative.StartsWith("..", StringComparison.Ordinal)
+            && !Path.IsPathFullyQualified(relative);
     }
 
     /// <summary>A project name that isn't taken, based on <paramref name="name"/> (e.g. <c>story 2</c>).</summary>
@@ -190,8 +244,12 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
     /// <summary>Makes a user-entered name safe as a folder name.</summary>
     public static string SanitizeName(string name)
     {
-        var invalid = Path.GetInvalidFileNameChars().Concat(['/', '\\', ':', '*', '?', '"', '<', '>', '|']).ToHashSet();
-        var cleaned = new string([.. name.Trim().Select(c => invalid.Contains(c) || char.IsControl(c) ? '-' : c)]).Trim('.', ' ');
+        var invalid = Path.GetInvalidFileNameChars()
+            .Concat(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+            .ToHashSet();
+        var cleaned = new string([
+            .. name.Trim().Select(c => invalid.Contains(c) || char.IsControl(c) ? '-' : c),
+        ]).Trim('.', ' ');
         return cleaned.Length == 0 ? "story" : cleaned;
     }
 
@@ -210,7 +268,10 @@ public sealed class ProjectWorkspace(string rootDirectory, IFileSystem? fileSyst
             return main;
         }
 
-        var topLevel = _fileSystem.EnumerateFiles(folder, "*.ink", recursive: false).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        var topLevel = _fileSystem
+            .EnumerateFiles(folder, "*.ink", recursive: false)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         return topLevel.Count > 0 ? topLevel[0] : null;
     }
 }

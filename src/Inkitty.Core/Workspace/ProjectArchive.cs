@@ -15,9 +15,14 @@ public static class ProjectArchive
     {
         fileSystem ??= PhysicalFileSystem.Instance;
         SortedDictionary<string, byte[]> entries = new(StringComparer.Ordinal);
-        foreach (var path in fileSystem.EnumerateFiles(project.RootDirectory, "*.ink", recursive: true))
+        foreach (
+            var path in fileSystem.EnumerateFiles(project.RootDirectory, "*.ink", recursive: true)
+        )
         {
-            if (ProjectPaths.Normalize(project.RootDirectory, path) is { } relative && !relative.Split('/').Any(s => s.StartsWith('.')))
+            if (
+                ProjectPaths.Normalize(project.RootDirectory, path) is { } relative
+                && !relative.Split('/').Any(s => s.StartsWith('.'))
+            )
             {
                 entries[relative] = fileSystem.ReadAllBytes(path);
             }
@@ -54,7 +59,11 @@ public static class ProjectArchive
         foreach (var entry in zip.Entries)
         {
             var name = entry.FullName.Replace('\\', '/');
-            if (name.EndsWith('/') || !ProjectPaths.IsInkFile(name) || SafeRelativePath(name) is not { } safe)
+            if (
+                name.EndsWith('/')
+                || !ProjectPaths.IsInkFile(name)
+                || SafeRelativePath(name) is not { } safe
+            )
             {
                 continue;
             }
@@ -66,9 +75,18 @@ public static class ProjectArchive
         }
 
         var roots = files.Select(f => f.Path.Split('/')).ToList();
-        if (roots.Count > 0 && roots.All(p => p.Length > 1) && roots.Select(p => p[0]).Distinct(StringComparer.Ordinal).Count() == 1)
+        if (
+            roots.Count > 0
+            && roots.All(p => p.Length > 1)
+            && roots.Select(p => p[0]).Distinct(StringComparer.Ordinal).Count() == 1
+        )
         {
-            files = [.. files.Select(f => (f.Path[(f.Path.IndexOf('/', StringComparison.Ordinal) + 1)..], f.Contents))];
+            files =
+            [
+                .. files.Select(f =>
+                    (f.Path[(f.Path.IndexOf('/', StringComparison.Ordinal) + 1)..], f.Contents)
+                ),
+            ];
         }
 
         return files;
@@ -78,8 +96,12 @@ public static class ProjectArchive
     public static string? SafeRelativePath(string path)
     {
         var segments = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (segments.Length == 0 || path.StartsWith('/') || path.Contains(':', StringComparison.Ordinal)
-            || segments.Any(s => s is "." or ".." || s.StartsWith('.')))
+        if (
+            segments.Length == 0
+            || path.StartsWith('/')
+            || path.Contains(':', StringComparison.Ordinal)
+            || segments.Any(s => s is "." or ".." || s.StartsWith('.'))
+        )
         {
             return null;
         }

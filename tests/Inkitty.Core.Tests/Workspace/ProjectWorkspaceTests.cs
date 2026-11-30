@@ -19,7 +19,9 @@ public class ProjectWorkspaceTests
         await Assert.That(Path.GetFileName(Path.GetDirectoryName(first))).IsEqualTo("My story");
         await Assert.That(Path.GetFileName(Path.GetDirectoryName(second))).IsEqualTo("My story 2");
         await Assert.That(File.ReadAllText(first)).IsEqualTo("Hello");
-        await Assert.That(workspace.List().Select(p => p.Name)).IsEquivalentTo(["My story", "My story 2"]);
+        await Assert
+            .That(workspace.List().Select(p => p.Name))
+            .IsEquivalentTo(["My story", "My story 2"]);
         await Assert.That(InkProject.Open(second).Main.Text).IsEqualTo("Again");
     }
 
@@ -38,14 +40,24 @@ public class ProjectWorkspaceTests
     {
         using var dir = new TempDirectory();
         var workspace = new ProjectWorkspace(dir.Path);
-        static (string, byte[]) F(string path, string text = "x") => (path, Encoding.UTF8.GetBytes(text));
+        static (string, byte[]) F(string path, string text = "x") =>
+            (path, Encoding.UTF8.GetBytes(text));
 
-        var withMain = await workspace.ImportAsync("a", [F("b.ink"), F("main.ink"), F("chapters/c.ink")]);
-        var preferred = await workspace.ImportAsync("b", [F("a.ink"), F("story.ink")], preferredMain: "story.ink");
+        var withMain = await workspace.ImportAsync(
+            "a",
+            [F("b.ink"), F("main.ink"), F("chapters/c.ink")]
+        );
+        var preferred = await workspace.ImportAsync(
+            "b",
+            [F("a.ink"), F("story.ink")],
+            preferredMain: "story.ink"
+        );
         var first = await workspace.ImportAsync("c", [F("z.ink"), F("y.ink"), F("sub/a.ink")]);
 
         await Assert.That(Path.GetFileName(withMain)).IsEqualTo("main.ink");
-        await Assert.That(File.Exists(Path.Join(Path.GetDirectoryName(withMain), "chapters", "c.ink"))).IsTrue();
+        await Assert
+            .That(File.Exists(Path.Join(Path.GetDirectoryName(withMain), "chapters", "c.ink")))
+            .IsTrue();
         await Assert.That(Path.GetFileName(preferred)).IsEqualTo("story.ink");
         await Assert.That(Path.GetFileName(first)).IsEqualTo("y.ink");
     }
@@ -57,12 +69,23 @@ public class ProjectWorkspaceTests
         var workspace = new ProjectWorkspace(dir.Path);
         static (string, byte[]) F(string path) => (path, [65]);
 
-        var main = await workspace.ImportAsync("s", [F("main.ink"), F("../evil.ink"), F("/abs.ink"), F(".hidden/x.ink"), F("notes.txt")]);
+        var main = await workspace.ImportAsync(
+            "s",
+            [F("main.ink"), F("../evil.ink"), F("/abs.ink"), F(".hidden/x.ink"), F("notes.txt")]
+        );
         var folder = Path.GetDirectoryName(main)!;
 
-        await Assert.That(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(f => Path.GetFileName(f)!)).IsEquivalentTo(["main.ink"]);
+        await Assert
+            .That(
+                Directory
+                    .EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                    .Select(f => Path.GetFileName(f)!)
+            )
+            .IsEquivalentTo(["main.ink"]);
         await Assert.That(File.Exists(Path.Join(dir.Path, "evil.ink"))).IsFalse();
-        await Assert.That(async () => await workspace.ImportAsync("t", [F("sub/only.ink")])).Throws<InvalidDataException>();
+        await Assert
+            .That(async () => await workspace.ImportAsync("t", [F("sub/only.ink")]))
+            .Throws<InvalidDataException>();
     }
 
     [Test]
@@ -89,7 +112,9 @@ public class ProjectWorkspaceTests
 
         var projects = new ProjectWorkspace(dir.Path).List();
 
-        await Assert.That(projects.Select(p => (p.Name, Path.GetFileName(p.MainFilePath), p.FileCount))).IsEquivalentTo([("odd", "a.ink", 2)]);
+        await Assert
+            .That(projects.Select(p => (p.Name, Path.GetFileName(p.MainFilePath), p.FileCount)))
+            .IsEquivalentTo([("odd", "a.ink", 2)]);
     }
 
     [Test]
@@ -100,8 +125,12 @@ public class ProjectWorkspaceTests
         var main = await workspace.CreateAsync("My story", "a");
 
         await Assert.That(workspace.ProjectNameOf(main)).IsEqualTo("My story");
-        await Assert.That(workspace.ProjectNameOf(Path.GetDirectoryName(main)!)).IsEqualTo("My story");
-        await Assert.That(workspace.ProjectNameOf(Path.Join(dir.Path, "My story", "sub", "x.ink"))).IsEqualTo("My story");
+        await Assert
+            .That(workspace.ProjectNameOf(Path.GetDirectoryName(main)!))
+            .IsEqualTo("My story");
+        await Assert
+            .That(workspace.ProjectNameOf(Path.Join(dir.Path, "My story", "sub", "x.ink")))
+            .IsEqualTo("My story");
         await Assert.That(workspace.ProjectNameOf(dir.Path)).IsNull();
         await Assert.That(workspace.ProjectNameOf(Path.GetTempPath())).IsNull();
     }
@@ -114,21 +143,33 @@ public class ProjectWorkspaceTests
         static (string, byte[]) F(string path, string text) => (path, Encoding.UTF8.GetBytes(text));
 
         // A file picker gives bare file names: the folders are lost.
-        var main = await workspace.ImportAsync("s",
-        [
-            F("main.ink", "INCLUDE chapters/forest.ink\nINCLUDE chapters/town.ink\n-> forest"),
-            F("forest.ink", "INCLUDE deep/cave.ink\n=== forest ===\nTrees."),
-            F("town.ink", "=== town ===\n= square\nA square."),
-            F("cave.ink", "=== cave ===\nDark."),
-            F("notes.ink", "// not included"),
-        ]);
+        var main = await workspace.ImportAsync(
+            "s",
+            [
+                F("main.ink", "INCLUDE chapters/forest.ink\nINCLUDE chapters/town.ink\n-> forest"),
+                F("forest.ink", "INCLUDE deep/cave.ink\n=== forest ===\nTrees."),
+                F("town.ink", "=== town ===\n= square\nA square."),
+                F("cave.ink", "=== cave ===\nDark."),
+                F("notes.ink", "// not included"),
+            ]
+        );
 
         var project = InkProject.Open(main);
-        await Assert.That(project.Files.Select(f => f.RelativePath.Replace('\\', '/')))
-            .IsEquivalentTo(["main.ink", "chapters/forest.ink", "chapters/town.ink", "deep/cave.ink"]);
+        await Assert
+            .That(project.Files.Select(f => f.RelativePath.Replace('\\', '/')))
+            .IsEquivalentTo([
+                "main.ink",
+                "chapters/forest.ink",
+                "chapters/town.ink",
+                "deep/cave.ink",
+            ]);
         await Assert.That(project.Files.All(f => f.ExistsOnDisk && f.Text.Length > 0)).IsTrue();
-        await Assert.That(File.Exists(Path.Join(Path.GetDirectoryName(main), "notes.ink"))).IsTrue();
-        await Assert.That(File.Exists(Path.Join(Path.GetDirectoryName(main), "forest.ink"))).IsFalse();
+        await Assert
+            .That(File.Exists(Path.Join(Path.GetDirectoryName(main), "notes.ink")))
+            .IsTrue();
+        await Assert
+            .That(File.Exists(Path.Join(Path.GetDirectoryName(main), "forest.ink")))
+            .IsFalse();
     }
 
     [Test]
@@ -136,8 +177,18 @@ public class ProjectWorkspaceTests
     {
         using var dir = new TempDirectory();
         var workspace = new ProjectWorkspace(dir.Path);
-        var main = await workspace.ImportAsync("s", [("main.ink", Encoding.UTF8.GetBytes("INCLUDE chapters/forest.ink\nINCLUDE town.ink\nHi"))]);
+        var main = await workspace.ImportAsync(
+            "s",
+            [
+                (
+                    "main.ink",
+                    Encoding.UTF8.GetBytes("INCLUDE chapters/forest.ink\nINCLUDE town.ink\nHi")
+                ),
+            ]
+        );
 
-        await Assert.That(ProjectWorkspace.MissingIncludes(main)).IsEquivalentTo(["chapters/forest.ink", "town.ink"]);
+        await Assert
+            .That(ProjectWorkspace.MissingIncludes(main))
+            .IsEquivalentTo(["chapters/forest.ink", "town.ink"]);
     }
 }

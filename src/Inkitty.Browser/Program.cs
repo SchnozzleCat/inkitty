@@ -20,7 +20,9 @@ internal static partial class Program
     /// Monochrome Noto Emoji: Avalonia draws text with Skia on a canvas, so the browser's own emoji fonts
     /// aren't available. Only the browser bundles it; desktop falls back to the system's colour emoji.
     /// </summary>
-    private static readonly Avalonia.Media.FontFamily EmojiFont = new("avares://Inkitty.Browser/Assets/Fonts/NotoEmoji#Noto Emoji");
+    private static readonly Avalonia.Media.FontFamily EmojiFont = new(
+        "avares://Inkitty.Browser/Assets/Fonts/NotoEmoji#Noto Emoji"
+    );
 
     private static async Task Main(string[] args)
     {
@@ -42,17 +44,22 @@ internal static partial class Program
             ShellCreated = (shell, _) => HookPage(shell),
         };
 
-        await InkittyAppBuilder.Configure(EmojiFont)
+        await InkittyAppBuilder
+            .Configure(EmojiFont)
             .UseFloatingWindowHostMode(DockFloatingWindowHostMode.Managed)
             .StartBrowserAppAsync("out");
     }
 
     /// <summary>Reopens the last project, or the sample on first visit.</summary>
-    private static async Task OpenStartupProjectAsync(App.ViewModels.MainWindowViewModel shell, ProjectWorkspace workspace)
+    private static async Task OpenStartupProjectAsync(
+        App.ViewModels.MainWindowViewModel shell,
+        ProjectWorkspace workspace
+    )
     {
         var projects = workspace.List();
-        var recent = shell.RecentProjects.FirstOrDefault(p => workspace.IsInside(p) && File.Exists(p))
-            ?? (projects.Count > 0 ? projects[0].MainFilePath : null);
+        var recent = shell.RecentProjects.FirstOrDefault(p =>
+            workspace.IsInside(p) && File.Exists(p)
+        ) ?? (projects.Count > 0 ? projects[0].MainFilePath : null);
         if (recent is not null)
         {
             Console.WriteLine($"Inkitty: opening {recent}");
@@ -72,7 +79,11 @@ internal static partial class Program
         var assembly = typeof(Program).Assembly;
         const string prefix = "Inkitty.Browser.Sample.";
         List<(string Path, byte[] Contents)> files = [];
-        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix, StringComparison.Ordinal)))
+        foreach (
+            var name in assembly
+                .GetManifestResourceNames()
+                .Where(n => n.StartsWith(prefix, StringComparison.Ordinal))
+        )
         {
             await using var stream = assembly.GetManifestResourceStream(name)!;
             using var buffer = new MemoryStream();
@@ -107,7 +118,13 @@ internal static partial class Program
 
     private static Task DownloadAsync(string fileName, byte[] contents)
     {
-        Interop.Download(fileName, contents, fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? "application/zip" : "text/plain");
+        Interop.Download(
+            fileName,
+            contents,
+            fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                ? "application/zip"
+                : "text/plain"
+        );
         return Task.CompletedTask;
     }
 }
@@ -119,7 +136,9 @@ internal static partial class Interop
     public static partial void SetTitle(string title);
 
     [JSImport("setUnsavedChangesCheck", "inkitty")]
-    public static partial void SetUnsavedChangesCheck([JSMarshalAs<JSType.Function<JSType.Boolean>>] Func<bool> check);
+    public static partial void SetUnsavedChangesCheck(
+        [JSMarshalAs<JSType.Function<JSType.Boolean>>] Func<bool> check
+    );
 
     [JSImport("download", "inkitty")]
     public static partial void Download(string fileName, byte[] contents, string mimeType);

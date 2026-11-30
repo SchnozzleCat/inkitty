@@ -17,8 +17,12 @@ public class InkProjectTests
 
         var project = InkProject.Open(main);
 
-        await Assert.That(project.Files.Select(f => f.RelativePath)).IsEquivalentTo(
-            ["main.ink", "a.ink", "sub/c.ink", "sub/b.ink"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert
+            .That(project.Files.Select(f => f.RelativePath))
+            .IsEquivalentTo(
+                ["main.ink", "a.ink", "sub/c.ink", "sub/b.ink"],
+                TUnit.Assertions.Enums.CollectionOrdering.Matching
+            );
     }
 
     [Test]
@@ -44,7 +48,9 @@ public class InkProjectTests
         var result = project.RefreshIncludes();
 
         await Assert.That(result.StructureChanged).IsTrue();
-        await Assert.That(result.CreatedFiles.Select(f => f.RelativePath)).IsEquivalentTo(["chapters/new.ink"]);
+        await Assert
+            .That(result.CreatedFiles.Select(f => f.RelativePath))
+            .IsEquivalentTo(["chapters/new.ink"]);
         var created = project.Find("chapters/new.ink")!;
         await Assert.That(created.IsDirty).IsTrue();
         await Assert.That(created.ExistsOnDisk).IsFalse();
@@ -84,7 +90,9 @@ public class InkProjectTests
         {
             var project = InkProject.Open(main);
 
-            await Assert.That(project.Files.Select(f => f.RelativePath)).IsEquivalentTo(["main.ink", "b.ink"]);
+            await Assert
+                .That(project.Files.Select(f => f.RelativePath))
+                .IsEquivalentTo(["main.ink", "b.ink"]);
             await Assert.That(project.IncludeIssues).Count().IsEqualTo(1);
             await Assert.That(project.IncludeIssues[0].Line).IsEqualTo(1);
 
@@ -130,8 +138,12 @@ public class InkProjectTests
         project.RefreshIncludes();
 
         await Assert.That(project.Find("a.ink")).IsNull();
-        await Assert.That(project.DirtyFiles.Select(f => f.RelativePath)).IsEquivalentTo(
-            ["main.ink", "a.ink"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert
+            .That(project.DirtyFiles.Select(f => f.RelativePath))
+            .IsEquivalentTo(
+                ["main.ink", "a.ink"],
+                TUnit.Assertions.Enums.CollectionOrdering.Matching
+            );
 
         var saved = await project.SaveAllAsync();
 
@@ -148,14 +160,18 @@ public class InkProjectTests
         var project = InkProject.Open(main);
 
         await Assert.That(project.Main.Text).IsEqualTo("Line one\nLine two\n");
-        await Assert.That(project.Main.Format).IsEqualTo(new TextFormat(LineEnding.CrLf, HasBom: true));
+        await Assert
+            .That(project.Main.Format)
+            .IsEqualTo(new TextFormat(LineEnding.CrLf, HasBom: true));
 
         project.Main.SetText("Line one\nLine two\nLine three\n");
         await project.SaveAsync(project.Main);
 
         var bytes = dir.ReadBytes("main.ink");
         await Assert.That(bytes.Take(3).ToArray()).IsEquivalentTo(new byte[] { 0xEF, 0xBB, 0xBF });
-        await Assert.That(System.Text.Encoding.UTF8.GetString(bytes[3..])).IsEqualTo("Line one\r\nLine two\r\nLine three\r\n");
+        await Assert
+            .That(System.Text.Encoding.UTF8.GetString(bytes[3..]))
+            .IsEqualTo("Line one\r\nLine two\r\nLine three\r\n");
         await Assert.That(project.Main.IsDirty).IsFalse();
         await Assert.That(project.Main.DiskHash).IsEqualTo(TextFileCodec.Hash(bytes));
     }

@@ -22,8 +22,10 @@ namespace Inkitty.App.Controls;
 [PseudoClasses(":floating", ":moves-window", ":pinned", ":can-pin")]
 public sealed class PaneGrip : TemplatedControl
 {
-    public static readonly StyledProperty<IDockable?> DockableProperty =
-        AvaloniaProperty.Register<PaneGrip, IDockable?>(nameof(Dockable));
+    public static readonly StyledProperty<IDockable?> DockableProperty = AvaloniaProperty.Register<
+        PaneGrip,
+        IDockable?
+    >(nameof(Dockable));
 
     private Button? _closeButton;
     private Button? _pinButton;
@@ -62,7 +64,8 @@ public sealed class PaneGrip : TemplatedControl
         var canPin = factory?.CanPinTool(Dockable) == true;
         PseudoClasses.Set(":pinned", pinned);
         PseudoClasses.Set(":can-pin", canPin);
-        var singlePane = Dockable is { } tool && factory?.IsInSinglePaneFloatingWindow(tool) == true;
+        var singlePane =
+            Dockable is { } tool && factory?.IsInSinglePaneFloatingWindow(tool) == true;
         var nativeWindow = TopLevel.GetTopLevel(this) is HostWindow;
         PseudoClasses.Set(":floating", singlePane && !nativeWindow);
         PseudoClasses.Set(":moves-window", singlePane && nativeWindow);
@@ -71,7 +74,10 @@ public sealed class PaneGrip : TemplatedControl
         _floatItem.IsVisible = Dockable is { } t && factory?.IsInMainWindow(t) == true && !pinned;
         if (_pinButton is not null)
         {
-            ToolTip.SetTip(_pinButton, pinned ? "Unpin (keep the pane open)" : "Auto hide (collapse to the window edge)");
+            ToolTip.SetTip(
+                _pinButton,
+                pinned ? "Unpin (keep the pane open)" : "Auto hide (collapse to the window edge)"
+            );
         }
     }
 
@@ -120,11 +126,14 @@ public sealed class PaneGrip : TemplatedControl
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (e.Handled
+        if (
+            e.Handled
             || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed
-            || TopLevel.GetTopLevel(this) is not HostWindow { ToolChromeControlsWholeWindow: true } host
+            || TopLevel.GetTopLevel(this)
+                is not HostWindow { ToolChromeControlsWholeWindow: true } host
             || Dockable is not { Factory: InkittyDockFactory factory } dockable
-            || !factory.IsInSinglePaneFloatingWindow(dockable))
+            || !factory.IsInSinglePaneFloatingWindow(dockable)
+        )
         {
             return;
         }
@@ -153,7 +162,10 @@ public sealed class PaneGrip : TemplatedControl
     /// <summary>Auto hides the pane, or unpins it back into its dock.</summary>
     private void TogglePin()
     {
-        if (Dockable is { Factory: InkittyDockFactory factory } dockable && factory.CanPinTool(dockable))
+        if (
+            Dockable is { Factory: InkittyDockFactory factory } dockable
+            && factory.CanPinTool(dockable)
+        )
         {
             factory.PinDockable(dockable);
         }

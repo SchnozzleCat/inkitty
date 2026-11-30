@@ -12,7 +12,8 @@ using Inkitty.Core.Outline;
 namespace Inkitty.App.ViewModels.Tools;
 
 /// <summary>An element in the outline tree; shown as one row of the flat, virtualized <see cref="OutlineToolViewModel.Rows"/>.</summary>
-public sealed partial class OutlineNode(OutlineItem item, OutlineNode? parent = null) : ObservableObject
+public sealed partial class OutlineNode(OutlineItem item, OutlineNode? parent = null)
+    : ObservableObject
 {
     /// <summary>Indentation per nesting level, in pixels.</summary>
     private const double IndentStep = 14;
@@ -54,29 +55,31 @@ public sealed partial class OutlineNode(OutlineItem item, OutlineNode? parent = 
     [ObservableProperty]
     public partial bool IsExpanded { get; set; }
 
-    public string Icon => Item.Kind switch
-    {
-        OutlineKind.Knot => "==",
-        OutlineKind.Stitch => "=",
-        OutlineKind.Function => "ƒ",
-        OutlineKind.Choice => "*",
-        OutlineKind.StickyChoice => "+",
-        OutlineKind.Gather => "-",
-        OutlineKind.Variable => "v",
-        OutlineKind.Constant => "c",
-        OutlineKind.List => "≡",
-        OutlineKind.External => "↗",
-        OutlineKind.Include => "→",
-        _ => string.Empty,
-    };
+    public string Icon =>
+        Item.Kind switch
+        {
+            OutlineKind.Knot => "==",
+            OutlineKind.Stitch => "=",
+            OutlineKind.Function => "ƒ",
+            OutlineKind.Choice => "*",
+            OutlineKind.StickyChoice => "+",
+            OutlineKind.Gather => "-",
+            OutlineKind.Variable => "v",
+            OutlineKind.Constant => "c",
+            OutlineKind.List => "≡",
+            OutlineKind.External => "↗",
+            OutlineKind.Include => "→",
+            _ => string.Empty,
+        };
 
     /// <summary>Style class for the icon colour.</summary>
-    public string KindClass => Item.Kind switch
-    {
-        OutlineKind.Knot or OutlineKind.Stitch or OutlineKind.Function => "flow",
-        OutlineKind.Choice or OutlineKind.StickyChoice or OutlineKind.Gather => "weave",
-        _ => "declaration",
-    };
+    public string KindClass =>
+        Item.Kind switch
+        {
+            OutlineKind.Knot or OutlineKind.Stitch or OutlineKind.Function => "flow",
+            OutlineKind.Choice or OutlineKind.StickyChoice or OutlineKind.Gather => "weave",
+            _ => "declaration",
+        };
 
     public bool IsFlow => Item.IsFlow;
 }
@@ -92,6 +95,7 @@ public sealed partial class OutlineToolViewModel : Tool
     private readonly IMessenger _messenger;
     private readonly Services.IUiDispatcher _dispatcher;
     private readonly TimeProvider _time;
+
     /// <summary>Expanded/collapsed state the user chose, by item key (unknown items use the default).</summary>
     private readonly Dictionary<string, bool> _expansion = [];
     private EditorDocumentViewModel? _document;
@@ -99,7 +103,11 @@ public sealed partial class OutlineToolViewModel : Tool
     private bool _navigating;
     private bool _bulkExpanding;
 
-    public OutlineToolViewModel(IMessenger messenger, Services.IUiDispatcher dispatcher, TimeProvider? time = null)
+    public OutlineToolViewModel(
+        IMessenger messenger,
+        Services.IUiDispatcher dispatcher,
+        TimeProvider? time = null
+    )
     {
         _messenger = messenger;
         _dispatcher = dispatcher;
@@ -212,7 +220,12 @@ public sealed partial class OutlineToolViewModel : Tool
     {
         // Debounced: outline after a pause in typing.
         _refreshTimer?.Dispose();
-        _refreshTimer = _time.CreateTimer(_ => _dispatcher.Post(Rebuild), null, RefreshDelay, Timeout.InfiniteTimeSpan);
+        _refreshTimer = _time.CreateTimer(
+            _ => _dispatcher.Post(Rebuild),
+            null,
+            RefreshDelay,
+            Timeout.InfiniteTimeSpan
+        );
     }
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -251,7 +264,8 @@ public sealed partial class OutlineToolViewModel : Tool
 
         Rows.ReplaceAll(Visible(Nodes));
 
-        Placeholder = "Nothing to outline yet. Knots (=== name ===), stitches, choices and VARs appear here.";
+        Placeholder =
+            "Nothing to outline yet. Knots (=== name ===), stitches, choices and VARs appear here.";
         OnPropertyChanged(nameof(HasNodes));
         SelectAtCaret();
     }
@@ -273,7 +287,8 @@ public sealed partial class OutlineToolViewModel : Tool
         }
 
         // Knots and stitches start open; choices start closed to keep long weaves compact.
-        node.IsExpanded = node.Children.Count > 0 && _expansion.GetValueOrDefault(item.Key, item.IsFlow);
+        node.IsExpanded =
+            node.Children.Count > 0 && _expansion.GetValueOrDefault(item.Key, item.IsFlow);
         node.ExpandedChanged = OnNodeExpandedChanged;
         return node;
     }

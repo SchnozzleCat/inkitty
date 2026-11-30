@@ -44,7 +44,9 @@ public sealed class ThemeService
             return theme;
         }
 
-        var osDark = Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Dark;
+        var osDark =
+            Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant
+            == Avalonia.Platform.PlatformThemeVariant.Dark;
         return osDark ? ThemeCatalog.DarkPlus : ThemeCatalog.LightPlus;
     }
 
@@ -92,7 +94,9 @@ public sealed class ThemeService
     {
         var index = app.Styles.IndexOf(app.Styles.OfType<FluentTheme>().FirstOrDefault()!);
         var fluent = new FluentTheme();
-        fluent.Palettes[theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light] = CreatePalette(theme);
+        fluent.Palettes[theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light] = CreatePalette(
+            theme
+        );
         if (index >= 0)
         {
             app.Styles[index] = fluent;
@@ -142,7 +146,9 @@ public sealed class ThemeService
     }
 
     private static Color Syntax(ThemeDefinition theme, string scope, Color fallback) =>
-        theme.SyntaxColor(scope) is { } color ? ColorMath.Over(color, theme.Colors.Background) : fallback;
+        theme.SyntaxColor(scope) is { } color
+            ? ColorMath.Over(color, theme.Colors.Background)
+            : fallback;
 
     /// <summary>
     /// Brushes used by Dock and Inkitty's own styles. Each key keeps one brush instance whose colour is
@@ -177,11 +183,16 @@ public sealed class ThemeService
             ["DockApplicationAccentBrushMed"] = ColorMath.Mix(c.Accent, Colors.White, 0.15),
             ["DockApplicationAccentBrushHigh"] = ColorMath.Mix(c.Accent, Colors.White, 0.3),
             ["DockApplicationAccentBrushIndicator"] = c.Accent,
-            ["DockApplicationAccentForegroundBrush"] = ColorMath.Luminance(c.Accent) > 0.6 ? Colors.Black : Colors.White,
+            ["DockApplicationAccentForegroundBrush"] =
+                ColorMath.Luminance(c.Accent) > 0.6 ? Colors.Black : Colors.White,
 
             ["InkittyEditorBackground"] = c.Background,
             ["InkittyChromeBackground"] = c.Chrome,
-            ["InkittyPaneHeaderBackground"] = ColorMath.Mix(c.Sidebar, theme.IsDark ? Colors.Black : contrast, theme.IsDark ? 0.12 : 0.035),
+            ["InkittyPaneHeaderBackground"] = ColorMath.Mix(
+                c.Sidebar,
+                theme.IsDark ? Colors.Black : contrast,
+                theme.IsDark ? 0.12 : 0.035
+            ),
             ["InkittyPlayerBackground"] = c.Background,
             ["InkittyPlayerForeground"] = c.Foreground,
             ["InkittyMuted"] = ColorMath.Mix(c.Foreground, c.Background, 0.4),

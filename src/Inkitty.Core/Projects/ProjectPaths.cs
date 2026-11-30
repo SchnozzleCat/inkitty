@@ -21,10 +21,16 @@ public static class ProjectPaths
         }
 
         var unified = trimmed.Replace('\\', '/');
-        var full = Path.GetFullPath(Path.IsPathFullyQualified(unified) ? unified : Path.Join(rootDirectory, unified));
+        var full = Path.GetFullPath(
+            Path.IsPathFullyQualified(unified) ? unified : Path.Join(rootDirectory, unified)
+        );
         var relative = Path.GetRelativePath(rootDirectory, full);
 
-        if (relative == "." || relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathFullyQualified(relative))
+        if (
+            relative == "."
+            || relative.StartsWith("..", StringComparison.Ordinal)
+            || Path.IsPathFullyQualified(relative)
+        )
         {
             return null;
         }

@@ -25,12 +25,14 @@ public static class DockSelectorIcons
         var accent = new SolidColorBrush(c.Accent);
 
         var drawings = new DrawingGroup();
-        drawings.Children.Add(new GeometryDrawing
-        {
-            Brush = face,
-            Pen = new Pen(edge, 1),
-            Geometry = new RectangleGeometry(new Rect(0.5, 0.5, 39, 39), 6, 6),
-        });
+        drawings.Children.Add(
+            new GeometryDrawing
+            {
+                Brush = face,
+                Pen = new Pen(edge, 1),
+                Geometry = new RectangleGeometry(new Rect(0.5, 0.5, 39, 39), 6, 6),
+            }
+        );
 
         Rect? highlight = side switch
         {
@@ -40,16 +42,23 @@ public static class DockSelectorIcons
             "Right" => new Rect(22, 10, 8, 20),
             _ => new Rect(10, 10, 20, 20),
         };
-        drawings.Children.Add(new GeometryDrawing
-        {
-            Brush = side == "Center" ? new SolidColorBrush(ColorMath.WithAlpha(c.Accent, 0x80)) : accent,
-            Geometry = new RectangleGeometry(highlight.Value, 1.5, 1.5),
-        });
-        drawings.Children.Add(new GeometryDrawing
-        {
-            Pen = new Pen(muted, 1),
-            Geometry = new RectangleGeometry(new Rect(10.5, 10.5, 19, 19), 1.5, 1.5),
-        });
+        drawings.Children.Add(
+            new GeometryDrawing
+            {
+                Brush =
+                    side == "Center"
+                        ? new SolidColorBrush(ColorMath.WithAlpha(c.Accent, 0x80))
+                        : accent,
+                Geometry = new RectangleGeometry(highlight.Value, 1.5, 1.5),
+            }
+        );
+        drawings.Children.Add(
+            new GeometryDrawing
+            {
+                Pen = new Pen(muted, 1),
+                Geometry = new RectangleGeometry(new Rect(10.5, 10.5, 19, 19), 1.5, 1.5),
+            }
+        );
 
         // An arrow in the free part of the pane, pointing at the target side.
         Point[]? arrow = side switch
@@ -62,7 +71,13 @@ public static class DockSelectorIcons
         };
         if (arrow is not null)
         {
-            drawings.Children.Add(new GeometryDrawing { Brush = muted, Geometry = new PolylineGeometry(arrow, isFilled: true) });
+            drawings.Children.Add(
+                new GeometryDrawing
+                {
+                    Brush = muted,
+                    Geometry = new PolylineGeometry(arrow, isFilled: true),
+                }
+            );
         }
 
         return new DrawingImage(drawings);

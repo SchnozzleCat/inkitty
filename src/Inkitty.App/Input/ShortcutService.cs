@@ -49,7 +49,8 @@ public sealed class ShortcutService
     public string DisplayText(string id) => ShortcutCatalog.Format(GestureFor(id), Platform);
 
     public KeyGesture? DefaultFor(string id) =>
-        ShortcutCatalog.Find(id) is { } command && ShortcutCatalog.TryParse(command.DefaultFor(Platform), Platform, out var gesture)
+        ShortcutCatalog.Find(id) is { } command
+        && ShortcutCatalog.TryParse(command.DefaultFor(Platform), Platform, out var gesture)
             ? gesture
             : null;
 
@@ -58,7 +59,9 @@ public sealed class ShortcutService
     /// <summary>The other commands with the same shortcut as <paramref name="id"/>.</summary>
     public IReadOnlyList<ShortcutCommand> ConflictsWith(string id) =>
         GestureFor(id) is { } gesture
-            ? ShortcutCatalog.Commands.Where(c => c.Id != id && Equals(GestureFor(c.Id), gesture)).ToList()
+            ? ShortcutCatalog
+                .Commands.Where(c => c.Id != id && Equals(GestureFor(c.Id), gesture))
+                .ToList()
             : [];
 
     /// <summary>Sets the shortcut for a command (null: none). Choosing the default clears the override.</summary>
@@ -82,13 +85,17 @@ public sealed class ShortcutService
                 bindings[id] = ShortcutCatalog.ToStored(gesture, Platform);
             }
 
-            return s with { KeyBindings = bindings.Count == 0 ? AppSettings.NoKeyBindings : bindings };
+            return s with
+            {
+                KeyBindings = bindings.Count == 0 ? AppSettings.NoKeyBindings : bindings,
+            };
         });
     }
 
     public void Reset(string id) => Set(id, DefaultFor(id));
 
-    public void ResetAll() => _settings.Update(s => s with { KeyBindings = AppSettings.NoKeyBindings });
+    public void ResetAll() =>
+        _settings.Update(s => s with { KeyBindings = AppSettings.NoKeyBindings });
 
     /// <summary>Unbinds every shortcut until the returned handle is disposed (see <see cref="IsSuspended"/>).</summary>
     public IDisposable Suspend()

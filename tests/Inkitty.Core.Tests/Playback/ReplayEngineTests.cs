@@ -25,14 +25,16 @@ public class ReplayEngineTests
     }
 
     private static IEnumerable<string> Texts(IEnumerable<StoryEvent> events) =>
-        events.Select(e => e switch
-        {
-            TextOutput t => t.Text,
-            ChoiceTaken c => "> " + c.Text,
-            ChoicesOffered o => "[" + string.Join("|", o.Choices.Select(c => c.Text)) + "]",
-            StoryEnded => "END",
-            RuntimeIssue i => "!" + i.Issue.Message,
-        });
+        events.Select(e =>
+            e switch
+            {
+                TextOutput t => t.Text,
+                ChoiceTaken c => "> " + c.Text,
+                ChoicesOffered o => "[" + string.Join("|", o.Choices.Select(c => c.Text)) + "]",
+                StoryEnded => "END",
+                RuntimeIssue i => "!" + i.Issue.Message,
+            }
+        );
 
     private static ChoiceHistory Play(string ink, params int[] choices)
     {
@@ -52,7 +54,12 @@ public class ReplayEngineTests
     {
         var events = Session(Story).ContinueUntilChoice(PlaybackBudget.Default);
 
-        await Assert.That(Texts(events)).IsEquivalentTo(["Start.", "[Go left|Go right]"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert
+            .That(Texts(events))
+            .IsEquivalentTo(
+                ["Start.", "[Go left|Go right]"],
+                TUnit.Assertions.Enums.CollectionOrdering.Matching
+            );
     }
 
     [Test]
@@ -65,8 +72,12 @@ public class ReplayEngineTests
 
         await Assert.That(result.Diverged).IsFalse();
         await Assert.That(result.ReplayedChoices).IsEqualTo(1);
-        await Assert.That(Texts(result.Events)).IsEquivalentTo(
-            ["Start.", "> Go left", "Left, edited.", "[Deeper]"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert
+            .That(Texts(result.Events))
+            .IsEquivalentTo(
+                ["Start.", "> Go left", "Left, edited.", "[Deeper]"],
+                TUnit.Assertions.Enums.CollectionOrdering.Matching
+            );
     }
 
     [Test]
@@ -74,7 +85,11 @@ public class ReplayEngineTests
     {
         var history = Play(Story, 1); // "Go right"
 
-        var edited = Story.Replace("* [Go left]", "* [Go up] Up.\n    -> END\n* [Go left]", StringComparison.Ordinal);
+        var edited = Story.Replace(
+            "* [Go left]",
+            "* [Go up] Up.\n    -> END\n* [Go left]",
+            StringComparison.Ordinal
+        );
         var result = ReplayEngine.Replay(Session(edited), history, PlaybackBudget.Default);
 
         await Assert.That(result.Diverged).IsFalse();
@@ -87,7 +102,11 @@ public class ReplayEngineTests
     {
         var history = Play(Story, 0, 0);
 
-        var edited = Story.Replace("* * [Deeper] Deep left.", "* * [Somewhere else] Else.", StringComparison.Ordinal);
+        var edited = Story.Replace(
+            "* * [Deeper] Deep left.",
+            "* * [Somewhere else] Else.",
+            StringComparison.Ordinal
+        );
         var result = ReplayEngine.Replay(Session(edited), history, PlaybackBudget.Default);
 
         await Assert.That(result.Diverged).IsTrue();
@@ -102,23 +121,34 @@ public class ReplayEngineTests
         var session = Session(loop);
 
         var started = DateTime.UtcNow;
-        var result = ReplayEngine.Replay(session, ChoiceHistory.Empty, new PlaybackBudget(TimeSpan.FromMilliseconds(300)));
+        var result = ReplayEngine.Replay(
+            session,
+            ChoiceHistory.Empty,
+            new PlaybackBudget(TimeSpan.FromMilliseconds(300))
+        );
 
         await Assert.That(DateTime.UtcNow - started).IsLessThan(TimeSpan.FromSeconds(5));
-        await Assert.That(result.Events.OfCase<RuntimeIssue>().Single().Issue.Message).Contains("loop");
+        await Assert
+            .That(result.Events.OfCase<RuntimeIssue>().Single().Issue.Message)
+            .Contains("loop");
     }
 
     [Test]
     public async Task Story_interrupted_by_the_guard_can_be_replayed_again()
     {
-        const string loop = "* [Loop] -> a\n* [Stop] Stopped.\n-> END\n=== a ===\n~ temp x = 1\n-> b\n=== b ===\n-> a";
+        const string loop =
+            "* [Loop] -> a\n* [Stop] Stopped.\n-> END\n=== a ===\n~ temp x = 1\n-> b\n=== b ===\n-> a";
         var snapshot = InMemoryProject.OneFile(loop);
         var story = ((CompileSucceeded)new InkCompilerService().Compile(snapshot)).Story;
 
         var first = new PlaySession(story, snapshot);
         first.ContinueUntilChoice(PlaybackBudget.Default);
         first.Choose(0);
-        var stopped = ReplayEngine.Replay(new PlaySession(story, snapshot), first.History, new PlaybackBudget(TimeSpan.FromMilliseconds(200)));
+        var stopped = ReplayEngine.Replay(
+            new PlaySession(story, snapshot),
+            first.History,
+            new PlaybackBudget(TimeSpan.FromMilliseconds(200))
+        );
         await Assert.That(stopped.Events.OfCase<RuntimeIssue>()).IsNotEmpty();
 
         // Restart on the same compiled story must still work.
@@ -130,7 +160,11 @@ public class ReplayEngineTests
     public async Task Text_flood_is_stopped_by_line_budget()
     {
         const string flood = "-> a\n=== a ===\nLine\n-> a";
-        var result = ReplayEngine.Replay(Session(flood), ChoiceHistory.Empty, new PlaybackBudget(TimeSpan.FromSeconds(10), MaxLines: 100));
+        var result = ReplayEngine.Replay(
+            Session(flood),
+            ChoiceHistory.Empty,
+            new PlaybackBudget(TimeSpan.FromSeconds(10), MaxLines: 100)
+        );
 
         await Assert.That(result.Events.OfCase<RuntimeIssue>()).IsNotEmpty();
         await Assert.That(result.Events.OfCase<TextOutput>().Count()).IsLessThanOrEqualTo(101);
@@ -163,7 +197,8 @@ public class ReplayEngineTests
     [Test]
     public async Task Tags_are_captured()
     {
-        var events = Session("Hello # mood: happy # loud\n-> END").ContinueUntilChoice(PlaybackBudget.Default);
+        var events = Session("Hello # mood: happy # loud\n-> END")
+            .ContinueUntilChoice(PlaybackBudget.Default);
 
         var text = events.OfCase<TextOutput>().Single();
         await Assert.That(text.Tags).IsEquivalentTo(["mood: happy", "loud"]);
@@ -178,7 +213,11 @@ public class ReplayEngineTests
         string Play(int seed)
         {
             using var session = new PlaySession(story, snapshot, seed: seed);
-            return session.ContinueUntilChoice(PlaybackBudget.Default).OfCase<TextOutput>().Single().Text;
+            return session
+                .ContinueUntilChoice(PlaybackBudget.Default)
+                .OfCase<TextOutput>()
+                .Single()
+                .Text;
         }
 
         var first = Play(42);

@@ -15,7 +15,12 @@ public sealed class AutoSaveService : IDisposable
     private readonly Dictionary<InkSourceFile, ITimer> _timers = [];
     private ProjectViewModel? _project;
 
-    public AutoSaveService(ISettingsStore settings, IUiDispatcher dispatcher, ILogger<AutoSaveService> logger, TimeProvider? time = null)
+    public AutoSaveService(
+        ISettingsStore settings,
+        IUiDispatcher dispatcher,
+        ILogger<AutoSaveService> logger,
+        TimeProvider? time = null
+    )
     {
         _settings = settings;
         _dispatcher = dispatcher;
@@ -52,7 +57,12 @@ public sealed class AutoSaveService : IDisposable
         }
 
         var delay = TimeSpan.FromMilliseconds(_settings.Current.AutoSaveDelayMs);
-        _timers[file] = _time.CreateTimer(_ => _dispatcher.Post(() => _ = SaveFileAsync(file)), null, delay, Timeout.InfiniteTimeSpan);
+        _timers[file] = _time.CreateTimer(
+            _ => _dispatcher.Post(() => _ = SaveFileAsync(file)),
+            null,
+            delay,
+            Timeout.InfiniteTimeSpan
+        );
     }
 
     /// <summary>Called by the shell when the window deactivates or the active document changes.</summary>
@@ -92,7 +102,12 @@ public sealed class AutoSaveService : IDisposable
         }
 
         // Never overwrite an external change the user hasn't resolved yet.
-        if (_project is null || !file.IsDirty || file.IsInConflict || _project.Project.Find(file.RelativePath) != file)
+        if (
+            _project is null
+            || !file.IsDirty
+            || file.IsInConflict
+            || _project.Project.Find(file.RelativePath) != file
+        )
         {
             return;
         }

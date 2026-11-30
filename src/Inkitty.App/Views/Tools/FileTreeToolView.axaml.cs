@@ -32,14 +32,21 @@ public partial class FileTreeToolView : UserControl
         base.OnPointerReleased(e);
 
         // Clicking a folder opens or closes it.
-        if (e.InitialPressMouseButton == MouseButton.Left && DataContext is FileTreeToolViewModel { SelectedNode: { IsFolder: true } folder })
+        if (
+            e.InitialPressMouseButton == MouseButton.Left
+            && DataContext is FileTreeToolViewModel { SelectedNode: { IsFolder: true } folder }
+        )
         {
             folder.IsExpanded = !folder.IsExpanded;
             return;
         }
 
         // Files open on a single click, like Inky.
-        if (e.InitialPressMouseButton == MouseButton.Left && DataContext is FileTreeToolViewModel { SelectedNode: { IsHeader: false, IsFolder: false } } vm)
+        if (
+            e.InitialPressMouseButton == MouseButton.Left
+            && DataContext
+                is FileTreeToolViewModel { SelectedNode: { IsHeader: false, IsFolder: false } } vm
+        )
         {
             vm.OpenCommand.Execute(vm.SelectedNode);
         }

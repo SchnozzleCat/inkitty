@@ -9,9 +9,11 @@ namespace Inkitty.Core.Playback;
 public readonly record struct RecordedChoice(int Index, string TextFingerprint)
 {
     public static string Fingerprint(string choiceText) =>
-        string.Join(' ', choiceText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+        string.Join(' ', choiceText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            .ToUpperInvariant();
 
-    public static RecordedChoice From(ChoiceOption choice) => new(choice.Index, Fingerprint(choice.Text));
+    public static RecordedChoice From(ChoiceOption choice) =>
+        new(choice.Index, Fingerprint(choice.Text));
 }
 
 /// <summary>The path the player took through the story, replayed after every recompile.</summary>

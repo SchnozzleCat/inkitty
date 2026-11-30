@@ -54,7 +54,9 @@ public static class Program
             return false;
         }
 
-        var hasWayland = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
+        var hasWayland = !string.IsNullOrEmpty(
+            Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")
+        );
         var hasX11 = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"));
         return hasWayland && (forced is "1" or "true" || !hasX11);
     }

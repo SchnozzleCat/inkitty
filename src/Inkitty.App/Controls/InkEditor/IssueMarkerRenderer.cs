@@ -13,7 +13,8 @@ public sealed class IssueMarkerRenderer : IBackgroundRenderer
 
     public KnownLayer Layer => KnownLayer.Selection;
 
-    public TextSegmentCollection<IssueMarker> Markers => _markers ?? throw new InvalidOperationException("Not attached to a document.");
+    public TextSegmentCollection<IssueMarker> Markers =>
+        _markers ?? throw new InvalidOperationException("Not attached to a document.");
 
     public void Attach(TextDocument document)
     {
@@ -54,7 +55,11 @@ public sealed class IssueMarkerRenderer : IBackgroundRenderer
         var viewStart = visualLines[0].FirstDocumentLine.Offset;
         var viewEnd = visualLines[^1].LastDocumentLine.EndOffset;
 
-        foreach (var marker in _markers.FindOverlappingSegments(viewStart, viewEnd - viewStart).OrderByDescending(m => m.Issue.Severity.Rank))
+        foreach (
+            var marker in _markers
+                .FindOverlappingSegments(viewStart, viewEnd - viewStart)
+                .OrderByDescending(m => m.Issue.Severity.Rank)
+        )
         {
             var tint = IssueBrushes.LineTint(marker.Issue.Severity);
             var pen = new Pen(IssueBrushes.For(marker.Issue.Severity), 1.2);
@@ -63,10 +68,17 @@ public sealed class IssueMarkerRenderer : IBackgroundRenderer
             {
                 if (tint != Brushes.Transparent)
                 {
-                    drawingContext.FillRectangle(tint, new Rect(0, rect.Top, textView.Bounds.Width, rect.Height));
+                    drawingContext.FillRectangle(
+                        tint,
+                        new Rect(0, rect.Top, textView.Bounds.Width, rect.Height)
+                    );
                 }
 
-                drawingContext.DrawGeometry(null, pen, CreateWave(rect.BottomLeft, rect.BottomRight));
+                drawingContext.DrawGeometry(
+                    null,
+                    pen,
+                    CreateWave(rect.BottomLeft, rect.BottomRight)
+                );
             }
         }
     }

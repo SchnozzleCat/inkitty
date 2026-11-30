@@ -7,7 +7,11 @@ public sealed class TempDirectory : IDisposable
 {
     public TempDirectory()
     {
-        Path = System.IO.Path.Join(System.IO.Path.GetTempPath(), "inkitty-tests", Guid.NewGuid().ToString("N"));
+        Path = System.IO.Path.Join(
+            System.IO.Path.GetTempPath(),
+            "inkitty-tests",
+            Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(Path);
     }
 
@@ -18,14 +22,20 @@ public sealed class TempDirectory : IDisposable
         var full = System.IO.Path.Join(Path, relativePath);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
         var text = crlf ? contents.Replace("\n", "\r\n", StringComparison.Ordinal) : contents;
-        byte[] bytes = [.. bom ? new byte[] { 0xEF, 0xBB, 0xBF } : [], .. Encoding.UTF8.GetBytes(text)];
+        byte[] bytes =
+        [
+            .. bom ? new byte[] { 0xEF, 0xBB, 0xBF } : [],
+            .. Encoding.UTF8.GetBytes(text),
+        ];
         File.WriteAllBytes(full, bytes);
         return full;
     }
 
-    public string Read(string relativePath) => File.ReadAllText(System.IO.Path.Join(Path, relativePath));
+    public string Read(string relativePath) =>
+        File.ReadAllText(System.IO.Path.Join(Path, relativePath));
 
-    public byte[] ReadBytes(string relativePath) => File.ReadAllBytes(System.IO.Path.Join(Path, relativePath));
+    public byte[] ReadBytes(string relativePath) =>
+        File.ReadAllBytes(System.IO.Path.Join(Path, relativePath));
 
     public bool Exists(string relativePath) => File.Exists(System.IO.Path.Join(Path, relativePath));
 
@@ -35,11 +45,7 @@ public sealed class TempDirectory : IDisposable
         {
             Directory.Delete(Path, recursive: true);
         }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }

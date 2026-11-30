@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.VisualTree;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Inkitty.App.ViewModels.Tools;
 
 namespace Inkitty.App.Views.Tools;
@@ -42,9 +42,13 @@ public partial class OutlineToolView : UserControl
 
         // A click jumps to the element (selection alone also changes as the caret moves, so it can't).
         // Clicking the chevron only folds.
-        if (e.InitialPressMouseButton == MouseButton.Left && e.Source is Avalonia.Visual source
+        if (
+            e.InitialPressMouseButton == MouseButton.Left
+            && e.Source is Avalonia.Visual source
             && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null
-            && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { DataContext: OutlineNode })
+            && source.FindAncestorOfType<ListBoxItem>(includeSelf: true)
+                is { DataContext: OutlineNode }
+        )
         {
             Open();
         }

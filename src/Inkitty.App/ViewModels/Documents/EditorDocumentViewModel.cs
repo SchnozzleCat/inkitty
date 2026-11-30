@@ -59,7 +59,12 @@ public sealed partial class EditorDocumentViewModel : ViewModelBase, IDisposable
     public partial FileProgress Playthrough { get; set; } = FileProgress.None;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInfoBar), nameof(InfoBarMessage), nameof(IsChangedOnDisk), nameof(IsDeletedOnDisk))]
+    [NotifyPropertyChangedFor(
+        nameof(HasInfoBar),
+        nameof(InfoBarMessage),
+        nameof(IsChangedOnDisk),
+        nameof(IsDeletedOnDisk)
+    )]
     public partial DocumentInfoBar? InfoBar { get; set; }
 
     public bool HasInfoBar => InfoBar is not null;
@@ -90,13 +95,16 @@ public sealed partial class EditorDocumentViewModel : ViewModelBase, IDisposable
     public void ClearPendingNavigation() => PendingNavigation = null;
 
     /// <summary>The symbol reference at a position, for hover underlines.</summary>
-    public SymbolReference? FindReferenceAt(SourcePosition position) => _project.FindReferenceAt(File, position);
+    public SymbolReference? FindReferenceAt(SourcePosition position) =>
+        _project.FindReferenceAt(File, position);
 
     /// <summary>Jumps to the definition of the symbol at a position. Returns false if there is none.</summary>
-    public bool GoToDefinitionAt(SourcePosition position) => _project.GoToDefinition(File, position);
+    public bool GoToDefinitionAt(SourcePosition position) =>
+        _project.GoToDefinition(File, position);
 
     /// <summary>Completion suggestions at a position, or null if nothing can be completed there.</summary>
-    public Inkitty.Core.Completion.CompletionResult? CompleteAt(SourcePosition position) => _project.CompleteAt(File, position);
+    public Inkitty.Core.Completion.CompletionResult? CompleteAt(SourcePosition position) =>
+        _project.CompleteAt(File, position);
 
     /// <summary>
     /// Replaces each edit's name with <paramref name="newText"/> as one undoable edit. Edits whose name isn't
@@ -174,11 +182,17 @@ public sealed partial class EditorDocumentViewModel : ViewModelBase, IDisposable
     {
         _pendingDiskBytes = diskBytes;
         File.IsInConflict = true;
-        InfoBar = new DocumentInfoBar(InfoBarKind.ChangedOnDisk, $"{File.FileName} was changed on disk while you have unsaved edits.");
+        InfoBar = new DocumentInfoBar(
+            InfoBarKind.ChangedOnDisk,
+            $"{File.FileName} was changed on disk while you have unsaved edits."
+        );
     }
 
     internal void ShowDeletedOnDisk() =>
-        InfoBar = new DocumentInfoBar(InfoBarKind.DeletedOnDisk, $"{File.FileName} was deleted on disk. Saving will recreate it.");
+        InfoBar = new DocumentInfoBar(
+            InfoBarKind.DeletedOnDisk,
+            $"{File.FileName} was deleted on disk. Saving will recreate it."
+        );
 
     public void Dispose()
     {

@@ -37,7 +37,11 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     /// </summary>
     private int _seed = PlaySession.NewSeed();
 
-    public PlayerToolViewModel(IUiDispatcher dispatcher, ISettingsStore settings, TimeProvider? time = null)
+    public PlayerToolViewModel(
+        IUiDispatcher dispatcher,
+        ISettingsStore settings,
+        TimeProvider? time = null
+    )
     {
         _dispatcher = dispatcher;
         _settings = settings;
@@ -48,12 +52,13 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
         CanPin = true;
         CanFloat = true;
         KeepSeed = settings.Current.KeepStorySeed;
-        settings.Changed += (_, _) => _dispatcher.Post(() =>
-        {
-            KeepSeed = _settings.Current.KeepStorySeed; // e.g. Settings > Reset to defaults (latest value, not the posted one)
-            OnPropertyChanged(nameof(ReachabilityToolTip));
-            OnPropertyChanged(nameof(ReachabilityLabel));
-        });
+        settings.Changed += (_, _) =>
+            _dispatcher.Post(() =>
+            {
+                KeepSeed = _settings.Current.KeepStorySeed; // e.g. Settings > Reset to defaults (latest value, not the posted one)
+                OnPropertyChanged(nameof(ReachabilityToolTip));
+                OnPropertyChanged(nameof(ReachabilityLabel));
+            });
     }
 
     public ObservableCollection<PlayerItem> Items { get; } = [];
@@ -68,9 +73,10 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     [NotifyPropertyChangedFor(nameof(StaleMessage))]
     public partial bool IsStale { get; private set; }
 
-    public string StaleMessage => Items.Count > 0 || Choices.Count > 0
-        ? "Story has errors — showing the last successful run"
-        : "Story has errors — fix them to play it (see Issues)";
+    public string StaleMessage =>
+        Items.Count > 0 || Choices.Count > 0
+            ? "Story has errors — showing the last successful run"
+            : "Story has errors — fix them to play it (see Issues)";
 
     [ObservableProperty]
     public partial bool HasProject { get; private set; }
@@ -89,13 +95,14 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     public partial IReadOnlyList<StoryVariable> Variables { get; private set; } = [];
 
     /// <summary>Breadcrumb for the current knot/stitch, e.g. <c>town › square</c>.</summary>
-    public string LocationText => Progress.CurrentNode switch
-    {
-        null => string.Empty,
-        StoryGraph.StartId => "Beginning",
-        StoryGraph.EndId => "The end",
-        var id => id.Replace(".", " › ", StringComparison.Ordinal),
-    };
+    public string LocationText =>
+        Progress.CurrentNode switch
+        {
+            null => string.Empty,
+            StoryGraph.StartId => "Beginning",
+            StoryGraph.EndId => "The end",
+            var id => id.Replace(".", " › ", StringComparison.Ordinal),
+        };
 
     public bool HasLocation => Progress.CurrentNode is not null;
 
@@ -124,9 +131,10 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     [NotifyPropertyChangedFor(nameof(SeedToolTip))]
     public partial int Seed { get; private set; }
 
-    public string SeedToolTip => KeepSeed
-        ? $"Restart keeps the seed ({Seed}), so random text and choices come out the same"
-        : $"Restart picks a new seed (now {Seed}). Turn on to replay the same random text and choices";
+    public string SeedToolTip =>
+        KeepSeed
+            ? $"Restart keeps the seed ({Seed}), so random text and choices come out the same"
+            : $"Restart picks a new seed (now {Seed}). Turn on to replay the same random text and choices";
 
     /// <summary>True while a reachability check is running.</summary>
     [ObservableProperty]
@@ -138,13 +146,15 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     [NotifyPropertyChangedFor(nameof(ReachabilityToolTip), nameof(ReachabilityLabel))]
     public partial int ReachabilityRunsDone { get; private set; }
 
-    public string ReachabilityLabel => IsCheckingReachability
-        ? $"Stop ({ReachabilityRunsDone}/{_settings.Current.ReachabilityRuns})"
-        : "Reachable";
+    public string ReachabilityLabel =>
+        IsCheckingReachability
+            ? $"Stop ({ReachabilityRunsDone}/{_settings.Current.ReachabilityRuns})"
+            : "Reachable";
 
-    public string ReachabilityToolTip => IsCheckingReachability
-        ? $"Checking… {ReachabilityRunsDone} of {_settings.Current.ReachabilityRuns} playthroughs. Click to stop"
-        : $"Play the story {_settings.Current.ReachabilityRuns} times with random choices and warn about every line that was never reached";
+    public string ReachabilityToolTip =>
+        IsCheckingReachability
+            ? $"Checking… {ReachabilityRunsDone} of {_settings.Current.ReachabilityRuns} playthroughs. Click to stop"
+            : $"Play the story {_settings.Current.ReachabilityRuns} times with random choices and warn about every line that was never reached";
 
     /// <summary>Raised after the transcript changes, so the view can scroll to the end.</summary>
     public event EventHandler? TranscriptUpdated;
@@ -237,34 +247,43 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
 
         if (project.LastSuccess is not { } success || !project.IsCurrent(success.Snapshot))
         {
-            project.SendStatus(project.LastResult?.HasErrors == true
-                ? "Fix the story's errors before checking reachability"
-                : "The story is still compiling; try again in a moment");
+            project.SendStatus(
+                project.LastResult?.HasErrors == true
+                    ? "Fix the story's errors before checking reachability"
+                    : "The story is still compiling; try again in a moment"
+            );
             return;
         }
 
         var cts = _reachabilityCts = new CancellationTokenSource();
         var settings = _settings.Current;
-        var options = new ReachabilityOptions(settings.ReachabilityRuns, RunTimeBudget: TimeSpan.FromMilliseconds(settings.ReplayTimeBudgetMs));
+        var options = new ReachabilityOptions(
+            settings.ReachabilityRuns,
+            RunTimeBudget: TimeSpan.FromMilliseconds(settings.ReplayTimeBudgetMs)
+        );
         ReachabilityRunsDone = 0;
         IsCheckingReachability = true;
         try
         {
             var report = await Task.Run(
-                () => ReachabilityChecker.CheckAsync(
-                    success.Story,
-                    success.Snapshot,
-                    options,
-                    runs => _dispatcher.Post(() =>
-                    {
-                        if (!cts.IsCancellationRequested)
-                        {
-                            ReachabilityRunsDone = runs;
-                        }
-                    }),
-                    _time,
-                    cts.Token),
-                cts.Token);
+                () =>
+                    ReachabilityChecker.CheckAsync(
+                        success.Story,
+                        success.Snapshot,
+                        options,
+                        runs =>
+                            _dispatcher.Post(() =>
+                            {
+                                if (!cts.IsCancellationRequested)
+                                {
+                                    ReachabilityRunsDone = runs;
+                                }
+                            }),
+                        _time,
+                        cts.Token
+                    ),
+                cts.Token
+            );
 
             if (!cts.IsCancellationRequested && ReferenceEquals(project, _project))
             {
@@ -408,7 +427,8 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
         }
     }
 
-    private PlaybackBudget Budget() => new(TimeSpan.FromMilliseconds(_settings.Current.ReplayTimeBudgetMs));
+    private PlaybackBudget Budget() =>
+        new(TimeSpan.FromMilliseconds(_settings.Current.ReplayTimeBudgetMs));
 
     private void StartReplay(CompileSucceeded success)
     {

@@ -15,10 +15,14 @@ public class ProjectBehaviourTests
             await app.OpenAsync(main);
 
             var doc = app.Shell.ActiveDocument!;
-            await app.WaitForCompileAfter(() => doc.Document.Insert(0, "INCLUDE chapters/new.ink\n"));
+            await app.WaitForCompileAfter(() =>
+                doc.Document.Insert(0, "INCLUDE chapters/new.ink\n")
+            );
 
             await Assert.That(app.Project.Project.Find("chapters/new.ink")).IsNotNull();
-            await Assert.That(app.Project.Files.Select(f => f.RelativePath)).Contains("chapters/new.ink");
+            await Assert
+                .That(app.Project.Files.Select(f => f.RelativePath))
+                .Contains("chapters/new.ink");
             await Assert.That(File.Exists(Path.Join(root, "chapters", "new.ink"))).IsFalse();
 
             await app.Shell.SaveAllCommand.ExecuteAsync(null);
@@ -36,10 +40,16 @@ public class ProjectBehaviourTests
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
 
             // Clean file: silently reloaded.
-            File.WriteAllText(Path.Join(root, "chapters", "town.ink"), "=== town ===\n-> square\n= square\nChanged outside.\n-> END\n");
+            File.WriteAllText(
+                Path.Join(root, "chapters", "town.ink"),
+                "=== town ===\n-> square\n= square\nChanged outside.\n-> END\n"
+            );
             // Dirty file: info bar.
             forest.Document.Insert(0, "// local edit\n");
-            File.WriteAllText(Path.Join(root, "chapters", "forest.ink"), "=== forest ===\nOutside edit.\n-> END\n");
+            File.WriteAllText(
+                Path.Join(root, "chapters", "forest.ink"),
+                "=== forest ===\nOutside edit.\n-> END\n"
+            );
 
             await app.Project.RescanAllAsync(); // what window activation / the watcher would do
             await Assert.That(town.Document.Text).Contains("Changed outside.");
@@ -75,7 +85,9 @@ public class ProjectBehaviourTests
         await HeadlessSession.Run(async () =>
         {
             var main = TestProjects.WriteMultiFile();
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.AfterDelay, AutoSaveDelayMs = 200 }));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x => x with { AutoSave = AutoSaveMode.AfterDelay, AutoSaveDelayMs = 200 })
+            );
             await app.OpenAsync(main);
             var doc = app.Shell.ActiveDocument!;
 
@@ -97,7 +109,9 @@ public class ProjectBehaviourTests
 
             var main = TestProjects.WriteMultiFile(out var root);
             var chapters = Path.Join(root, "chapters");
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.AfterDelay, AutoSaveDelayMs = 200 }));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x => x with { AutoSave = AutoSaveMode.AfterDelay, AutoSaveDelayMs = 200 })
+            );
             await app.OpenAsync(main);
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
 
@@ -105,12 +119,26 @@ public class ProjectBehaviourTests
             try
             {
                 forest.Document.Insert(0, "// can't save\n");
-                await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.StatusText.StartsWith("Auto-save failed", StringComparison.Ordinal), 5000)).IsTrue();
+                await Assert
+                    .That(
+                        await UiTestHelpers.WaitUntil(
+                            () =>
+                                app.Shell.StatusText.StartsWith(
+                                    "Auto-save failed",
+                                    StringComparison.Ordinal
+                                ),
+                            5000
+                        )
+                    )
+                    .IsTrue();
                 await Assert.That(forest.IsDirty).IsTrue();
             }
             finally
             {
-                File.SetUnixFileMode(chapters, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                File.SetUnixFileMode(
+                    chapters,
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                );
             }
         });
 
@@ -119,13 +147,18 @@ public class ProjectBehaviourTests
         await HeadlessSession.Run(async () =>
         {
             var main = TestProjects.WriteMultiFile(out var root);
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost }));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost })
+            );
             await app.OpenAsync(main);
             var doc = app.Shell.ActiveDocument!;
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
 
             forest.Document.Insert(0, "// mine\n");
-            File.WriteAllText(Path.Join(root, "chapters", "forest.ink"), "=== forest ===\nTheirs\n-> END\n");
+            File.WriteAllText(
+                Path.Join(root, "chapters", "forest.ink"),
+                "=== forest ===\nTheirs\n-> END\n"
+            );
             await app.Project.RescanAllAsync();
             doc.Document.Insert(0, "// main edit\n");
 
@@ -134,7 +167,9 @@ public class ProjectBehaviourTests
             await Assert.That(doc.IsDirty).IsFalse();
             await Assert.That(File.ReadAllText(main)).StartsWith("// main edit");
             await Assert.That(forest.IsDirty).IsTrue();
-            await Assert.That(File.ReadAllText(Path.Join(root, "chapters", "forest.ink"))).Contains("Theirs");
+            await Assert
+                .That(File.ReadAllText(Path.Join(root, "chapters", "forest.ink")))
+                .Contains("Theirs");
         });
 
     [Test]
@@ -142,7 +177,9 @@ public class ProjectBehaviourTests
         await HeadlessSession.Run(async () =>
         {
             var main = TestProjects.WriteMultiFile(out var root);
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost }));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost })
+            );
             await app.OpenAsync(main);
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
             forest.Document.Insert(0, "// closing saves\n");
@@ -151,8 +188,12 @@ public class ProjectBehaviourTests
 
             await Assert.That(await UiTestHelpers.WaitUntil(() => !forest.IsDirty, 5000)).IsTrue();
             await Assert.That(app.Dialogs.UnsavedPrompts).IsEqualTo(0);
-            await Assert.That(File.ReadAllText(Path.Join(root, "chapters", "forest.ink"))).StartsWith("// closing saves");
-            await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument != forest, 5000)).IsTrue();
+            await Assert
+                .That(File.ReadAllText(Path.Join(root, "chapters", "forest.ink")))
+                .StartsWith("// closing saves");
+            await Assert
+                .That(await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument != forest, 5000))
+                .IsTrue();
         });
 
     [Test]
@@ -160,7 +201,9 @@ public class ProjectBehaviourTests
         await HeadlessSession.Run(async () =>
         {
             var main = TestProjects.WriteMultiFile(out var root);
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost }));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost })
+            );
             await app.OpenAsync(main);
             var forestPath = Path.Join(root, "chapters", "forest.ink");
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
@@ -173,7 +216,9 @@ public class ProjectBehaviourTests
             app.Dialogs.UnsavedChoice = Services.UnsavedChangesChoice.Cancel;
             app.Shell.CloseDocumentCommand.Execute(null);
 
-            await Assert.That(await UiTestHelpers.WaitUntil(() => app.Dialogs.UnsavedPrompts == 1, 5000)).IsTrue();
+            await Assert
+                .That(await UiTestHelpers.WaitUntil(() => app.Dialogs.UnsavedPrompts == 1, 5000))
+                .IsTrue();
             await Assert.That(File.ReadAllText(forestPath)).Contains("Theirs");
             await Assert.That(forest.IsDirty).IsTrue();
             await Assert.That(app.Shell.ActiveDocument).IsEqualTo(forest);
@@ -193,7 +238,13 @@ public class ProjectBehaviourTests
 
             // ...then drop forest's INCLUDE from main and save main.
             var mainDoc = app.Shell.OpenDocument(app.Project.Project.Main);
-            await app.WaitForCompileAfter(() => mainDoc.Document.Text = mainDoc.Document.Text.Replace("INCLUDE chapters/forest.ink", "", StringComparison.Ordinal));
+            await app.WaitForCompileAfter(() =>
+                mainDoc.Document.Text = mainDoc.Document.Text.Replace(
+                    "INCLUDE chapters/forest.ink",
+                    "",
+                    StringComparison.Ordinal
+                )
+            );
             await app.Project.SaveAsync(app.Project.Project.Main);
             await Assert.That(app.Project.Project.Find("chapters/forest.ink")).IsNull();
 
@@ -203,7 +254,12 @@ public class ProjectBehaviourTests
             app.Dialogs.UnsavedChoice = Services.UnsavedChangesChoice.Save;
             await Assert.That(await app.Shell.OnClosingAsync()).IsTrue();
             // Saving keeps the file's line endings, which are CRLF on a Windows checkout.
-            await Assert.That(File.ReadAllText(Path.Join(root, "chapters", "forest.ink")).ReplaceLineEndings("\n")).StartsWith("// more\n// unsaved forest");
+            await Assert
+                .That(
+                    File.ReadAllText(Path.Join(root, "chapters", "forest.ink"))
+                        .ReplaceLineEndings("\n")
+                )
+                .StartsWith("// more\n// unsaved forest");
         });
 
     [Test]

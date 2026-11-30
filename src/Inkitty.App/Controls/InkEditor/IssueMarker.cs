@@ -22,8 +22,12 @@ internal static class IssueMarkerFactory
             }
 
             var line = document.GetLineByNumber(range.Line);
-            int start, end;
-            if (range.IsWholeLine || range.Start.Line != range.End.Line && range.End.Line > document.LineCount)
+            int start,
+                end;
+            if (
+                range.IsWholeLine
+                || range.Start.Line != range.End.Line && range.End.Line > document.LineCount
+            )
             {
                 // Whole trimmed line.
                 var text = document.GetText(line.Offset, line.Length);
@@ -35,7 +39,9 @@ internal static class IssueMarkerFactory
             else
             {
                 start = line.Offset + Math.Clamp(range.Start.Column - 1, 0, line.Length);
-                var endLine = document.GetLineByNumber(Math.Clamp(range.End.Line, range.Line, document.LineCount));
+                var endLine = document.GetLineByNumber(
+                    Math.Clamp(range.End.Line, range.Line, document.LineCount)
+                );
                 end = endLine.Offset + Math.Clamp(range.End.Column - 1, 0, endLine.Length);
             }
 
@@ -49,7 +55,11 @@ internal static class IssueMarkerFactory
                 }
             }
 
-            yield return new IssueMarker(issue) { StartOffset = start, Length = Math.Max(0, end - start) };
+            yield return new IssueMarker(issue)
+            {
+                StartOffset = start,
+                Length = Math.Max(0, end - start),
+            };
         }
     }
 }

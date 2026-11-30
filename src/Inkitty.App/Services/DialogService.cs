@@ -8,7 +8,11 @@ namespace Inkitty.App.Services;
 /// <summary>Dialogs implemented with Avalonia's StorageProvider and the main view's modal host.</summary>
 public class DialogService : IDialogService
 {
-    protected static readonly FilePickerFileType InkFiles = new("ink files") { Patterns = ["*.ink"], AppleUniformTypeIdentifiers = ["public.plain-text"] };
+    protected static readonly FilePickerFileType InkFiles = new("ink files")
+    {
+        Patterns = ["*.ink"],
+        AppleUniformTypeIdentifiers = ["public.plain-text"],
+    };
 
     /// <summary>Where modals are shown. Defaults to the attached main view.</summary>
     protected virtual IModalHost? ModalHost => MainView.Current;
@@ -23,12 +27,14 @@ public class DialogService : IDialogService
             return null;
         }
 
-        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Open main ink file",
-            AllowMultiple = false,
-            FileTypeFilter = [InkFiles, FilePickerFileTypes.All],
-        });
+        var files = await storage.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = "Open main ink file",
+                AllowMultiple = false,
+                FileTypeFilter = [InkFiles, FilePickerFileTypes.All],
+            }
+        );
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
@@ -39,13 +45,15 @@ public class DialogService : IDialogService
             return null;
         }
 
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Create new ink project",
-            SuggestedFileName = "main.ink",
-            DefaultExtension = "ink",
-            FileTypeChoices = [InkFiles],
-        });
+        var file = await storage.SaveFilePickerAsync(
+            new FilePickerSaveOptions
+            {
+                Title = "Create new ink project",
+                SuggestedFileName = "main.ink",
+                DefaultExtension = "ink",
+                FileTypeChoices = [InkFiles],
+            }
+        );
         return file?.TryGetLocalPath();
     }
 
@@ -57,13 +65,18 @@ public class DialogService : IDialogService
         }
 
         var extension = Path.GetExtension(suggestedFileName).TrimStart('.');
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Save a copy",
-            SuggestedFileName = suggestedFileName,
-            DefaultExtension = extension,
-            FileTypeChoices = [new FilePickerFileType($"{extension} files") { Patterns = [$"*.{extension}"] }],
-        });
+        var file = await storage.SaveFilePickerAsync(
+            new FilePickerSaveOptions
+            {
+                Title = "Save a copy",
+                SuggestedFileName = suggestedFileName,
+                DefaultExtension = extension,
+                FileTypeChoices =
+                [
+                    new FilePickerFileType($"{extension} files") { Patterns = [$"*.{extension}"] },
+                ],
+            }
+        );
         if (file is null)
         {
             return false;
@@ -79,14 +92,24 @@ public class DialogService : IDialogService
         var result = await ShowButtonsAsync<UnsavedChangesChoice?>(
             "Unsaved changes",
             $"{what} has unsaved changes. Save them?",
-            [("Save", UnsavedChangesChoice.Save, true), ("Don't save", UnsavedChangesChoice.Discard, false), ("Cancel", UnsavedChangesChoice.Cancel, false)]);
+            [
+                ("Save", UnsavedChangesChoice.Save, true),
+                ("Don't save", UnsavedChangesChoice.Discard, false),
+                ("Cancel", UnsavedChangesChoice.Cancel, false),
+            ]
+        );
         return result ?? UnsavedChangesChoice.Cancel;
     }
 
     public Task ShowErrorAsync(string title, string message) =>
         ShowButtonsAsync(title, message, [("OK", true, true)]);
 
-    public async Task<string?> AskTextAsync(string title, string message, string initialText, string confirmLabel)
+    public async Task<string?> AskTextAsync(
+        string title,
+        string message,
+        string initialText,
+        string confirmLabel
+    )
     {
         if (ModalHost is not { } host)
         {
@@ -111,11 +134,15 @@ public class DialogService : IDialogService
         };
 
         // After the modal host focuses its default button: typing goes straight into the box.
-        box.AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            box.Focus();
-            box.SelectAll();
-        }, Avalonia.Threading.DispatcherPriority.Background);
+        box.AttachedToVisualTree += (_, _) =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                () =>
+                {
+                    box.Focus();
+                    box.SelectAll();
+                },
+                Avalonia.Threading.DispatcherPriority.Background
+            );
 
         var content = new StackPanel
         {
@@ -124,7 +151,12 @@ public class DialogService : IDialogService
             MinWidth = 360,
             Children =
             {
-                new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 480 },
+                new TextBlock
+                {
+                    Text = message,
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    MaxWidth = 480,
+                },
                 box,
                 ButtonRow([(confirmLabel, true, Confirm), ("Cancel", false, host.CloseModal)]),
             },
@@ -135,7 +167,11 @@ public class DialogService : IDialogService
     }
 
     /// <summary>Shows a message with a row of buttons; returns the clicked button's value (default if dismissed).</summary>
-    protected async Task<T?> ShowButtonsAsync<T>(string title, string message, IReadOnlyList<(string Label, T Value, bool IsDefault)> buttons)
+    protected async Task<T?> ShowButtonsAsync<T>(
+        string title,
+        string message,
+        IReadOnlyList<(string Label, T Value, bool IsDefault)> buttons
+    )
     {
         if (ModalHost is not { } host)
         {
@@ -143,11 +179,21 @@ public class DialogService : IDialogService
         }
 
         T? result = default;
-        var buttonRow = ButtonRow(buttons.Select(b => (b.Label, b.IsDefault, (Action)(() =>
-        {
-            result = b.Value;
-            host.CloseModal();
-        }))));
+        var buttonRow = ButtonRow(
+            buttons.Select(b =>
+                (
+                    b.Label,
+                    b.IsDefault,
+                    (Action)(
+                        () =>
+                        {
+                            result = b.Value;
+                            host.CloseModal();
+                        }
+                    )
+                )
+            )
+        );
 
         var content = new StackPanel
         {
@@ -156,7 +202,12 @@ public class DialogService : IDialogService
             MinWidth = 360,
             Children =
             {
-                new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 480 },
+                new TextBlock
+                {
+                    Text = message,
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    MaxWidth = 480,
+                },
                 buttonRow,
             },
         };
@@ -166,12 +217,25 @@ public class DialogService : IDialogService
     }
 
     /// <summary>A right-aligned row of dialog buttons.</summary>
-    protected static StackPanel ButtonRow(IEnumerable<(string Label, bool IsDefault, Action Click)> buttons)
+    protected static StackPanel ButtonRow(
+        IEnumerable<(string Label, bool IsDefault, Action Click)> buttons
+    )
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
         foreach (var (label, isDefault, click) in buttons)
         {
-            var button = new Button { Content = label, IsDefault = isDefault, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+            var button = new Button
+            {
+                Content = label,
+                IsDefault = isDefault,
+                MinWidth = 80,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+            };
             button.Click += (_, _) => click();
             row.Children.Add(button);
         }

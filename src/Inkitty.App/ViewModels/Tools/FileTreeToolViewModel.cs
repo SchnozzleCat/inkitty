@@ -36,18 +36,18 @@ public sealed partial class FileNode : ObservableObject
     public string? FolderPath { get; }
 
     /// <summary>Identifies the node across rebuilds, to keep it expanded or selected.</summary>
-    public string Key => Kind switch
-    {
-        FileNodeKind.Folder => $"folder:{FolderPath}",
-        FileNodeKind.Header => $"header:{Label}",
-        _ => $"file:{File}",
-    };
+    public string Key =>
+        Kind switch
+        {
+            FileNodeKind.Folder => $"folder:{FolderPath}",
+            FileNodeKind.Header => $"header:{Label}",
+            _ => $"file:{File}",
+        };
 
     public FileNodeKind Kind { get; }
 
     /// <summary>Project-relative file the node belongs to (null for headers).</summary>
     public string? File { get; }
-
 
     public ObservableCollection<FileNode> Children { get; } = [];
 
@@ -67,7 +67,6 @@ public sealed partial class FileNode : ObservableObject
     public bool IsHeader => Kind == FileNodeKind.Header;
 
     public bool IsUnincluded => Kind == FileNodeKind.Unincluded;
-
 }
 
 /// <summary>
@@ -138,20 +137,31 @@ public sealed partial class FileTreeToolViewModel : Tool
 
         if (node.IsUnincluded)
         {
-            _messenger.Send(new StatusMessage($"{file} is not included from {_project?.Project.MainFile}. Add 'INCLUDE {file}' to use it."));
+            _messenger.Send(
+                new StatusMessage(
+                    $"{file} is not included from {_project?.Project.MainFile}. Add 'INCLUDE {file}' to use it."
+                )
+            );
             return;
         }
 
         _messenger.Send(new NavigateToSourceMessage(file, null));
     }
 
-    private void OnStructureChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => Rebuild();
+    private void OnStructureChanged(
+        object? sender,
+        System.Collections.Specialized.NotifyCollectionChangedEventArgs e
+    ) => Rebuild();
 
     private void OnCompiled(object? sender, Core.Compilation.CompileResult e) => Rebuild();
 
     private void OnFileChanged(object? sender, EventArgs e)
     {
-        if (sender is InkSourceFile file && Flatten(Nodes).FirstOrDefault(n => n.IsFile && n.File == file.RelativePath) is { } node)
+        if (
+            sender is InkSourceFile file
+            && Flatten(Nodes).FirstOrDefault(n => n.IsFile && n.File == file.RelativePath)
+                is { } node
+        )
         {
             node.IsDirty = file.IsDirty;
         }
@@ -179,13 +189,20 @@ public sealed partial class FileTreeToolViewModel : Tool
             return;
         }
 
-        var errorFiles = _project.Issues.Where(i => i.Severity.IsError).Select(i => i.File).ToHashSet();
+        var errorFiles = _project
+            .Issues.Where(i => i.Severity.IsError)
+            .Select(i => i.File)
+            .ToHashSet();
         List<FileNode> files = [];
         foreach (var file in _project.Project.Files)
         {
             file.Changed -= OnFileChanged;
             file.Changed += OnFileChanged;
-            var node = new FileNode(FileName(file.RelativePath), FileNodeKind.File, file.RelativePath)
+            var node = new FileNode(
+                FileName(file.RelativePath),
+                FileNodeKind.File,
+                file.RelativePath
+            )
             {
                 IsDirty = file.IsDirty,
                 HasErrors = errorFiles.Contains(file.RelativePath),
@@ -201,8 +218,15 @@ public sealed partial class FileTreeToolViewModel : Tool
 
         if (_project.UnincludedFiles.Count > 0)
         {
-            var header = new FileNode("Not included", FileNodeKind.Header, null) { IsExpanded = true };
-            var unincluded = _project.UnincludedFiles.Select(path => new FileNode(FileName(path), FileNodeKind.Unincluded, path));
+            var header = new FileNode("Not included", FileNodeKind.Header, null)
+            {
+                IsExpanded = true,
+            };
+            var unincluded = _project.UnincludedFiles.Select(path => new FileNode(
+                FileName(path),
+                FileNodeKind.Unincluded,
+                path
+            ));
             foreach (var node in GroupByFolder(unincluded, keyPrefix: "unincluded/"))
             {
                 header.Children.Add(node);
@@ -211,10 +235,13 @@ public sealed partial class FileTreeToolViewModel : Tool
             Nodes.Add(header);
         }
 
-        SelectedNode = selected is null ? null : Flatten(Nodes).FirstOrDefault(n => n.Key == selected);
+        SelectedNode = selected is null
+            ? null
+            : Flatten(Nodes).FirstOrDefault(n => n.Key == selected);
     }
 
-    private static string FileName(string relativePath) => relativePath[(relativePath.LastIndexOf('/') + 1)..];
+    private static string FileName(string relativePath) =>
+        relativePath[(relativePath.LastIndexOf('/') + 1)..];
 
     /// <summary>
     /// Nests file nodes under folder nodes by their path. Folders come first (by name), then files in the
@@ -246,7 +273,13 @@ public sealed partial class FileTreeToolViewModel : Tool
 
         foreach (var folder in folders.Values.Prepend(root))
         {
-            List<FileNode> ordered = [.. folder.Children.Where(c => c.IsFolder).OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase), .. folder.Children.Where(c => !c.IsFolder)];
+            List<FileNode> ordered =
+            [
+                .. folder
+                    .Children.Where(c => c.IsFolder)
+                    .OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase),
+                .. folder.Children.Where(c => !c.IsFolder),
+            ];
             folder.Children.Clear();
             foreach (var child in ordered)
             {

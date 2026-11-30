@@ -7,9 +7,13 @@ namespace Inkitty.App.Tests;
 [NotInParallel("ui")]
 public class EditorTests
 {
-    private static List<List<(string Text, IReadOnlyList<string> Scopes)>> TokenizeLines(params string[] lines)
+    private static List<List<(string Text, IReadOnlyList<string> Scopes)>> TokenizeLines(
+        params string[] lines
+    )
     {
-        var registry = new Registry(new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.LightPlus));
+        var registry = new Registry(
+            new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.LightPlus)
+        );
         var grammar = registry.LoadGrammar(InkTextMateRegistry.InkScope);
         TextMateSharp.Grammars.IStateStack? state = null;
         List<List<(string, IReadOnlyList<string>)>> result = [];
@@ -17,7 +21,16 @@ public class EditorTests
         {
             var tokens = grammar.TokenizeLine(line, state, TimeSpan.MaxValue);
             state = tokens.RuleStack;
-            result.Add([.. tokens.Tokens.Select(t => (line[Math.Min(t.StartIndex, line.Length)..Math.Min(t.EndIndex, line.Length)], (IReadOnlyList<string>)t.Scopes))]);
+            result.Add([
+                .. tokens.Tokens.Select(t =>
+                    (
+                        line[
+                            Math.Min(t.StartIndex, line.Length)..Math.Min(t.EndIndex, line.Length)
+                        ],
+                        (IReadOnlyList<string>)t.Scopes
+                    )
+                ),
+            ]);
         }
 
         return result;
@@ -30,7 +43,9 @@ public class EditorTests
         var match = tokens.FirstOrDefault(t => t.Text.Trim() == token);
         if (match.Scopes is null)
         {
-            match = tokens.FirstOrDefault(t => token.Contains(t.Text.Trim(), StringComparison.Ordinal) && t.Text.Trim().Length > 0);
+            match = tokens.FirstOrDefault(t =>
+                token.Contains(t.Text.Trim(), StringComparison.Ordinal) && t.Text.Trim().Length > 0
+            );
         }
 
         return match.Scopes ?? [];
@@ -58,7 +73,11 @@ public class EditorTests
     [Arguments("* (left) {not lit} [Go left] -> forest", "*", "keyword.control.choice.ink")]
     [Arguments("* (left) {not lit} [Go left] -> forest", "left", "entity.name.function.label.ink")]
     [Arguments("* (left) {not lit} [Go left] -> forest", "not", "keyword.operator.word.ink")]
-    [Arguments("* (left) {not lit} [Go left] -> forest", "Go left", "markup.italic.choice-only.ink")]
+    [Arguments(
+        "* (left) {not lit} [Go left] -> forest",
+        "Go left",
+        "markup.italic.choice-only.ink"
+    )]
     [Arguments("- (regroup) Fine.", "-", "keyword.control.gather.ink")]
     [Arguments("It was {lit: bright|dark}.", "lit", "variable.other.ink")]
     [Arguments("It was {lit: bright|dark}.", "|", "keyword.operator.branch.ink")]
@@ -67,7 +86,11 @@ public class EditorTests
     [Arguments("Text<>", "<>", "keyword.operator.glue.ink")]
     [Arguments("{ stopping:", "stopping", "keyword.control.sequence.ink")]
     [Arguments("VAR café = 1", "café", "variable.other.declaration.ink")]
-    public async Task Ink_grammar_tokenizes_core_constructs(string line, string token, string expectedScope) =>
+    public async Task Ink_grammar_tokenizes_core_constructs(
+        string line,
+        string token,
+        string expectedScope
+    ) =>
         await HeadlessSession.Run(async () =>
         {
             await Assert.That(ScopesOf(line, token)).Contains(expectedScope);
@@ -77,19 +100,40 @@ public class EditorTests
     public async Task Plain_story_text_is_left_unstyled() =>
         await HeadlessSession.Run(async () =>
         {
-            await Assert.That(ScopesOf("Once upon a time, you stood at a crossroads.", "Once upon a time, you stood at a crossroads.")).IsEquivalentTo(["source.ink"]);
+            await Assert
+                .That(
+                    ScopesOf(
+                        "Once upon a time, you stood at a crossroads.",
+                        "Once upon a time, you stood at a crossroads."
+                    )
+                )
+                .IsEquivalentTo(["source.ink"]);
         });
 
     [Test]
     public async Task Multi_line_conditionals_highlight_their_clauses() =>
         await HeadlessSession.Run(async () =>
         {
-            var lines = TokenizeLines("{ coins > 3:", "    - You are rich.", "- else:", "    You are poor.", "}");
+            var lines = TokenizeLines(
+                "{ coins > 3:",
+                "    - You are rich.",
+                "- else:",
+                "    You are poor.",
+                "}"
+            );
 
-            await Assert.That(lines[0].Single(t => t.Text == "coins").Scopes).Contains("variable.other.ink");
-            await Assert.That(lines[2].Single(t => t.Text == "else").Scopes).Contains("keyword.control.conditional.else.ink");
-            await Assert.That(lines[3].Single(t => t.Text.Trim() == "You are poor.").Scopes).Contains("meta.block.conditional.ink");
-            await Assert.That(lines[4].Single(t => t.Text == "}").Scopes).Contains("punctuation.section.block.end.ink");
+            await Assert
+                .That(lines[0].Single(t => t.Text == "coins").Scopes)
+                .Contains("variable.other.ink");
+            await Assert
+                .That(lines[2].Single(t => t.Text == "else").Scopes)
+                .Contains("keyword.control.conditional.else.ink");
+            await Assert
+                .That(lines[3].Single(t => t.Text.Trim() == "You are poor.").Scopes)
+                .Contains("meta.block.conditional.ink");
+            await Assert
+                .That(lines[4].Single(t => t.Text == "}").Scopes)
+                .Contains("punctuation.section.block.end.ink");
         });
 
     [Test]
@@ -123,7 +167,9 @@ public class EditorTests
             }
 
             await Assert.That(renderers.Count).IsEqualTo(before + 1);
-            await Assert.That(await UiTestHelpers.WaitUntil(() => !editor.IsFlashing, 3000)).IsTrue();
+            await Assert
+                .That(await UiTestHelpers.WaitUntil(() => !editor.IsFlashing, 3000))
+                .IsTrue();
             await Assert.That(renderers.Count).IsEqualTo(before);
         });
 
@@ -137,7 +183,15 @@ public class EditorTests
             var margins = editor.TextEditor.TextArea.LeftMargins;
 
             await Assert.That(editor.TextEditor.ShowLineNumbers).IsTrue();
-            await Assert.That(margins.Any(m => m is AvaloniaEdit.Editing.LineNumberMargin && m.IsVisible)).IsTrue();
-            await Assert.That(margins.Where(AvaloniaEdit.Editing.DottedLineMargin.IsDottedLineMargin).All(m => !m.IsVisible)).IsTrue();
+            await Assert
+                .That(margins.Any(m => m is AvaloniaEdit.Editing.LineNumberMargin && m.IsVisible))
+                .IsTrue();
+            await Assert
+                .That(
+                    margins
+                        .Where(AvaloniaEdit.Editing.DottedLineMargin.IsDottedLineMargin)
+                        .All(m => !m.IsVisible)
+                )
+                .IsTrue();
         });
 }

@@ -40,18 +40,23 @@ public static class ChevronTemplateFixes
                     path.Margin = new Thickness(16, 0, 0, 0);
                 }
             },
-            RoutingStrategies.Direct);
+            RoutingStrategies.Direct
+        );
 
         // The tree expander's chevron lives in the expander toggle's own template.
         TemplatedControl.TemplateAppliedEvent.AddClassHandler<ToggleButton>(
             (toggle, e) =>
             {
-                if (toggle.Name == "PART_ExpandCollapseChevron" && e.NameScope.Find<Avalonia.Controls.Shapes.Path>("ChevronPath") is { } path)
+                if (
+                    toggle.Name == "PART_ExpandCollapseChevron"
+                    && e.NameScope.Find<Avalonia.Controls.Shapes.Path>("ChevronPath") is { } path
+                )
                 {
                     Apply(path);
                 }
             },
-            RoutingStrategies.Direct);
+            RoutingStrategies.Direct
+        );
     }
 
     private static void Apply(Avalonia.Controls.Shapes.Path path)

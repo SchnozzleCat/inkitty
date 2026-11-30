@@ -18,8 +18,13 @@ public class ToolTipTests
     }
 
     private static TextBlock? MessageBlock(AppFixture app, string startsWith) =>
-        app.Window.GetVisualDescendants().OfType<TextBlock>()
-            .FirstOrDefault(t => TrimmedToolTip.GetIsEnabled(t) && t.Text?.StartsWith(startsWith, StringComparison.Ordinal) == true);
+        app
+            .Window.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .FirstOrDefault(t =>
+                TrimmedToolTip.GetIsEnabled(t)
+                && t.Text?.StartsWith(startsWith, StringComparison.Ordinal) == true
+            );
 
     [Test]
     public async Task Issue_message_only_has_a_tooltip_when_it_is_cut_off() =>
@@ -28,8 +33,15 @@ public class ToolTipTests
             await using var app = AppFixture.Create();
             await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
-            var longTodo = "TODO: " + string.Join(' ', Enumerable.Repeat("a very long note that will not fit in the pane", 8));
-            await app.WaitForCompileAfter(() => main.Document.Insert(main.Document.TextLength, "\n" + longTodo + "\n"));
+            var longTodo =
+                "TODO: "
+                + string.Join(
+                    ' ',
+                    Enumerable.Repeat("a very long note that will not fit in the pane", 8)
+                );
+            await app.WaitForCompileAfter(() =>
+                main.Document.Insert(main.Document.TextLength, "\n" + longTodo + "\n")
+            );
             await UiTestHelpers.WaitUntil(() => MessageBlock(app, "a very long") is not null);
 
             var shortMessage = MessageBlock(app, "write a better opening line")!;
@@ -56,7 +68,9 @@ public class ToolTipTests
 
             // Hovering the error shows it.
             await app.WaitForCompileAfter(() => doc.Insert(offset, bad));
-            await Assert.That(editor.ShowIssueTipAt(offset + bad.IndexOf("sjdk", StringComparison.Ordinal))).IsTrue();
+            await Assert
+                .That(editor.ShowIssueTipAt(offset + bad.IndexOf("sjdk", StringComparison.Ordinal)))
+                .IsTrue();
             await Assert.That(ToolTip.GetTip(editor.TextEditor) as string).Contains("sjdkfljas");
 
             // Deleting the line takes the tip with it: nothing would show if the pointer rested there now.
@@ -66,7 +80,9 @@ public class ToolTipTests
             // A new error on the same line shows its own message, not the old one.
             await app.WaitForCompileAfter(() => doc.Insert(offset, "~ ya"));
             await Assert.That(editor.ShowIssueTipAt(offset + 3)).IsTrue();
-            await Assert.That(ToolTip.GetTip(editor.TextEditor) as string).DoesNotContain("sjdkfljas");
+            await Assert
+                .That(ToolTip.GetTip(editor.TextEditor) as string)
+                .DoesNotContain("sjdkfljas");
 
             // Hovering where there's no issue clears it.
             await Assert.That(editor.ShowIssueTipAt(doc.GetLineByNumber(1).Offset)).IsFalse();

@@ -12,7 +12,11 @@ public class LiveCompileSchedulerTests
     {
         public ConcurrentQueue<string> Compiled { get; } = new();
 
-        public CompileResult Compile(ProjectSnapshot snapshot, int generation = 0, CancellationToken cancellationToken = default)
+        public CompileResult Compile(
+            ProjectSnapshot snapshot,
+            int generation = 0,
+            CancellationToken cancellationToken = default
+        )
         {
             Compiled.Enqueue(snapshot.MainText);
             return new InkCompilerService().Compile(snapshot, generation, cancellationToken);
@@ -33,7 +37,12 @@ public class LiveCompileSchedulerTests
         var time = new FakeTimeProvider();
         var compiler = new CountingCompiler();
         var text = "a";
-        await using var scheduler = new LiveCompileScheduler(compiler, _ => Task.FromResult(InMemoryProject.OneFile(text)), TimeSpan.FromMilliseconds(400), time);
+        await using var scheduler = new LiveCompileScheduler(
+            compiler,
+            _ => Task.FromResult(InMemoryProject.OneFile(text)),
+            TimeSpan.FromMilliseconds(400),
+            time
+        );
         var results = new ConcurrentQueue<CompileResult>();
         scheduler.Compiled += (_, r) => results.Enqueue(r);
 
@@ -57,7 +66,12 @@ public class LiveCompileSchedulerTests
     public async Task Request_now_skips_debounce()
     {
         var time = new FakeTimeProvider();
-        await using var scheduler = new LiveCompileScheduler(new InkCompilerService(), _ => Task.FromResult(InMemoryProject.OneFile("Hi")), TimeSpan.FromSeconds(10), time);
+        await using var scheduler = new LiveCompileScheduler(
+            new InkCompilerService(),
+            _ => Task.FromResult(InMemoryProject.OneFile("Hi")),
+            TimeSpan.FromSeconds(10),
+            time
+        );
         var results = new ConcurrentQueue<CompileResult>();
         scheduler.Compiled += (_, r) => results.Enqueue(r);
 
@@ -83,7 +97,8 @@ public class LiveCompileSchedulerTests
 
                 return InMemoryProject.OneFile($"call {calls}");
             },
-            TimeSpan.Zero);
+            TimeSpan.Zero
+        );
         var results = new ConcurrentQueue<CompileResult>();
         scheduler.Compiled += (_, r) => results.Enqueue(r);
 

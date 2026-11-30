@@ -33,7 +33,12 @@ public sealed class SettingsStore : ISettingsStore, IAsyncDisposable
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private ITimer? _pendingSave;
 
-    public SettingsStore(string directory, TimeProvider? time = null, ILogger<SettingsStore>? logger = null, TimeSpan? debounce = null)
+    public SettingsStore(
+        string directory,
+        TimeProvider? time = null,
+        ILogger<SettingsStore>? logger = null,
+        TimeSpan? debounce = null
+    )
     {
         _path = Path.Join(directory, FileName);
         _time = time ?? TimeProvider.System;
@@ -61,7 +66,12 @@ public sealed class SettingsStore : ISettingsStore, IAsyncDisposable
 
             Current = updated;
             _pendingSave?.Dispose();
-            _pendingSave = _time.CreateTimer(_ => _ = SaveNowAsync(), null, _debounce, Timeout.InfiniteTimeSpan);
+            _pendingSave = _time.CreateTimer(
+                _ => _ = SaveNowAsync(),
+                null,
+                _debounce,
+                Timeout.InfiniteTimeSpan
+            );
         }
 
         Changed?.Invoke(this, updated);
@@ -107,7 +117,8 @@ public sealed class SettingsStore : ISettingsStore, IAsyncDisposable
 
         try
         {
-            var loaded = JsonSerializer.Deserialize(json, SettingsJsonContext.Default.AppSettings) ?? new AppSettings();
+            var loaded = JsonSerializer.Deserialize(json, SettingsJsonContext.Default.AppSettings)
+                ?? new AppSettings();
             return Migrate(loaded, json);
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
@@ -135,9 +146,20 @@ public sealed class SettingsStore : ISettingsStore, IAsyncDisposable
         }
 
         // "theme": "Light"/"Dark" predates "colorTheme".
-        using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        using var document = JsonDocument.Parse(
+            json,
+            new JsonDocumentOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,
+            }
+        );
         var root = document.RootElement;
-        if (!root.TryGetProperty("colorTheme", out _) && root.TryGetProperty("theme", out var legacy) && legacy.ValueKind == JsonValueKind.String)
+        if (
+            !root.TryGetProperty("colorTheme", out _)
+            && root.TryGetProperty("theme", out var legacy)
+            && legacy.ValueKind == JsonValueKind.String
+        )
         {
             loaded = loaded with
             {
@@ -170,7 +192,11 @@ public sealed class SettingsStore : ISettingsStore, IAsyncDisposable
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             await using (var stream = File.Create(temp))
             {
-                await JsonSerializer.SerializeAsync(stream, snapshot, SettingsJsonContext.Default.AppSettings);
+                await JsonSerializer.SerializeAsync(
+                    stream,
+                    snapshot,
+                    SettingsJsonContext.Default.AppSettings
+                );
             }
 
             File.Move(temp, _path, overwrite: true);

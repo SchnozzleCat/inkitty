@@ -25,7 +25,8 @@ public static class ThemeCatalog
         Menu: Color.Parse("#F8F8F8"),
         Accent: Color.Parse("#0078D4"),
         Playhead: Color.Parse("#0078D4"),
-        Choice: Color.Parse("#F5B800"));
+        Choice: Color.Parse("#F5B800")
+    );
 
     private static readonly ThemeColors DarkPlusColors = new(
         Background: Color.Parse("#1E1E1E"),
@@ -35,7 +36,8 @@ public static class ThemeCatalog
         Menu: Color.Parse("#2D2D30"),
         Accent: Color.Parse("#0078D4"),
         Playhead: Color.Parse("#0078D4"),
-        Choice: Color.Parse("#FFD54F"));
+        Choice: Color.Parse("#FFD54F")
+    );
 
     // (id, name, TextMate theme) in the order shown in the UI. Duplicates and bare VS themes are skipped.
     private static readonly (string Id, string Name, ThemeName Theme)[] Sources =
@@ -60,7 +62,9 @@ public static class ThemeCatalog
         ("high-contrast-dark", "High Contrast Dark", ThemeName.HighContrastDark),
     ];
 
-    private static readonly Lazy<IReadOnlyList<ThemeDefinition>> LazyThemes = new(() => [.. Sources.Select(Build)]);
+    private static readonly Lazy<IReadOnlyList<ThemeDefinition>> LazyThemes = new(() =>
+        [.. Sources.Select(Build)]
+    );
 
     /// <summary>All concrete themes (excluding the "System" choice).</summary>
     public static IReadOnlyList<ThemeDefinition> Themes => LazyThemes.Value;
@@ -69,69 +73,141 @@ public static class ThemeCatalog
 
     public static ThemeDefinition DarkPlus => Get(DarkPlusId);
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ThemeName, string), Color?> SyntaxColors = [];
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<
+        (ThemeName, string),
+        Color?
+    > SyntaxColors = [];
 
     /// <summary>The colour a TextMate theme gives a scope (e.g. <c>string.quoted</c>), or null if it leaves it unstyled.</summary>
-    public static Color? SyntaxColor(ThemeName name, string scope) => SyntaxColors.GetOrAdd((name, scope), key =>
-    {
-        var registry = new RegistryOptions(key.Item1);
-        var theme = Theme.CreateFromRawTheme(registry.LoadTheme(key.Item1), registry);
-        var rule = theme.Match([key.Item2]).FirstOrDefault();
-        return rule is { foreground: > 0 } ? ColorMath.ParseVsCode(theme.GetColor(rule.foreground)) : null;
-    });
+    public static Color? SyntaxColor(ThemeName name, string scope) =>
+        SyntaxColors.GetOrAdd((name, scope), key =>
+        {
+            var registry = new RegistryOptions(key.Item1);
+            var theme = Theme.CreateFromRawTheme(registry.LoadTheme(key.Item1), registry);
+            var rule = theme.Match([key.Item2]).FirstOrDefault();
+            return rule is { foreground: > 0 }
+                ? ColorMath.ParseVsCode(theme.GetColor(rule.foreground))
+                : null;
+        });
 
     /// <summary>The theme with this id, or null if unknown.</summary>
     public static ThemeDefinition? Find(string? id) => Themes.FirstOrDefault(t => t.Id == id);
 
-    private static ThemeDefinition Get(string id) => Find(id) ?? throw new InvalidOperationException($"Missing built-in theme {id}");
+    private static ThemeDefinition Get(string id) =>
+        Find(id) ?? throw new InvalidOperationException($"Missing built-in theme {id}");
 
     private static ThemeDefinition Build((string Id, string Name, ThemeName Theme) source)
     {
         if (source.Id == LightPlusId)
         {
-            return new ThemeDefinition(source.Id, source.Name, source.Theme, IsDark: false, LightPlusColors);
+            return new ThemeDefinition(
+                source.Id,
+                source.Name,
+                source.Theme,
+                IsDark: false,
+                LightPlusColors
+            );
         }
 
         if (source.Id == DarkPlusId)
         {
-            return new ThemeDefinition(source.Id, source.Name, source.Theme, IsDark: true, DarkPlusColors);
+            return new ThemeDefinition(
+                source.Id,
+                source.Name,
+                source.Theme,
+                IsDark: true,
+                DarkPlusColors
+            );
         }
 
         var ui = ReadUiColors(source.Theme);
         Color? Get(params string[] keys) =>
-            keys.Select(k => ColorMath.ParseVsCode(ui.GetValueOrDefault(k))).FirstOrDefault(c => c is not null);
+            keys.Select(k => ColorMath.ParseVsCode(ui.GetValueOrDefault(k)))
+                .FirstOrDefault(c => c is not null);
 
         var background = Get("editor.background") ?? Color.Parse("#FFFFFF");
         var isDark = ColorMath.Luminance(background) < 0.5;
-        var foreground = ColorMath.Over(Get("editor.foreground", "foreground") ?? (isDark ? Color.Parse("#D4D4D4") : Color.Parse("#333333")), background);
+        var foreground = ColorMath.Over(
+            Get("editor.foreground", "foreground")
+                ?? (isDark ? Color.Parse("#D4D4D4") : Color.Parse("#333333")),
+            background
+        );
 
         // A slightly darker (light themes) or lighter (dark themes) step from the editor for panels.
-        Color Step(double amount) => ColorMath.Mix(background, isDark ? Colors.White : Colors.Black, amount);
+        Color Step(double amount) =>
+            ColorMath.Mix(background, isDark ? Colors.White : Colors.Black, amount);
 
         var sidebar = ColorMath.Over(Get("sideBar.background") ?? Step(0.04), background);
-        var chrome = ColorMath.Over(Get("titleBar.activeBackground", "editorGroupHeader.tabsBackground") ?? Step(0.08), background);
-        var menu = ColorMath.Over(Get("menu.background", "editorWidget.background", "dropdown.background") ?? Step(0.06), background);
-        var accent = ColorMath.Over(Get("focusBorder", "button.background", "activityBarBadge.background", "textLink.foreground") ?? Color.Parse("#0078D4"), background);
+        var chrome = ColorMath.Over(
+            Get("titleBar.activeBackground", "editorGroupHeader.tabsBackground") ?? Step(0.08),
+            background
+        );
+        var menu = ColorMath.Over(
+            Get("menu.background", "editorWidget.background", "dropdown.background") ?? Step(0.06),
+            background
+        );
+        var accent = ColorMath.Over(
+            Get(
+                "focusBorder",
+                "button.background",
+                "activityBarBadge.background",
+                "textLink.foreground"
+            ) ?? Color.Parse("#0078D4"),
+            background
+        );
 
         // The playthrough is blue and choices yellow in every theme, but in the theme's own blue and yellow
         // (its terminal palette, else a syntax colour), so they sit with its colours rather than on top of them.
-        var playhead = ThemeHue(source.Theme, Get("terminal.ansiBlue", "terminal.ansiBrightBlue"), background, 200, 250) ?? accent;
-        var choice = ThemeHue(source.Theme, Get("terminal.ansiYellow", "terminal.ansiBrightYellow"), background, 30, 65)
-            ?? (isDark ? Color.Parse("#FFD54F") : Color.Parse("#F5B800"));
+        var playhead = ThemeHue(
+            source.Theme,
+            Get("terminal.ansiBlue", "terminal.ansiBrightBlue"),
+            background,
+            200,
+            250
+        ) ?? accent;
+        var choice = ThemeHue(
+            source.Theme,
+            Get("terminal.ansiYellow", "terminal.ansiBrightYellow"),
+            background,
+            30,
+            65
+        ) ?? (isDark ? Color.Parse("#FFD54F") : Color.Parse("#F5B800"));
 
-        return new ThemeDefinition(source.Id, source.Name, source.Theme, isDark, new ThemeColors(background, foreground, sidebar, chrome, menu, accent, playhead, choice));
+        return new ThemeDefinition(
+            source.Id,
+            source.Name,
+            source.Theme,
+            isDark,
+            new ThemeColors(background, foreground, sidebar, chrome, menu, accent, playhead, choice)
+        );
     }
 
     // Syntax scopes tried, in order, for a theme colour of a given hue when its terminal palette has none.
     private static readonly string[] HueScopes =
     [
-        "entity.name.function", "support.function", "entity.name.type", "support.type", "storage.type",
-        "keyword.control", "keyword", "constant.numeric", "constant.language", "string", "variable",
-        "entity.name.tag", "entity.other.attribute-name",
+        "entity.name.function",
+        "support.function",
+        "entity.name.type",
+        "support.type",
+        "storage.type",
+        "keyword.control",
+        "keyword",
+        "constant.numeric",
+        "constant.language",
+        "string",
+        "variable",
+        "entity.name.tag",
+        "entity.other.attribute-name",
     ];
 
     /// <summary>A colour of the theme's with a hue in the range (degrees): the preferred colour, else a syntax colour.</summary>
-    private static Color? ThemeHue(ThemeName name, Color? preferred, Color background, double minHue, double maxHue)
+    private static Color? ThemeHue(
+        ThemeName name,
+        Color? preferred,
+        Color background,
+        double minHue,
+        double maxHue
+    )
     {
         if (Hued(preferred, background, minHue, maxHue) is { } color)
         {
@@ -142,7 +218,11 @@ public static class ThemeCatalog
         var registry = new RegistryOptions(name);
         var theme = Theme.CreateFromRawTheme(registry.LoadTheme(name), registry);
         return HueScopes
-            .Select(scope => theme.Match([scope]).FirstOrDefault() is { foreground: > 0 } rule ? ColorMath.ParseVsCode(theme.GetColor(rule.foreground)) : null)
+            .Select(scope =>
+                theme.Match([scope]).FirstOrDefault() is { foreground: > 0 } rule
+                    ? ColorMath.ParseVsCode(theme.GetColor(rule.foreground))
+                    : null
+            )
             .Select(c => Hued(c, background, minHue, maxHue))
             .FirstOrDefault(c => c is not null);
     }
@@ -179,7 +259,9 @@ public static class ThemeCatalog
                 }
             }
 
-            theme = theme.GetInclude() is { Length: > 0 } include ? registry.GetTheme(include) : null;
+            theme = theme.GetInclude() is { Length: > 0 } include
+                ? registry.GetTheme(include)
+                : null;
         }
 
         return result;

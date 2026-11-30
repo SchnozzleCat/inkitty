@@ -46,10 +46,13 @@ public partial class App : Application
             desktop.Exit += (_, _) => shell.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2));
 
             // Command line: Inkitty path/to/main.ink
-            var file = desktop.Args?.FirstOrDefault(a => a.EndsWith(".ink", StringComparison.OrdinalIgnoreCase) && File.Exists(a));
+            var file = desktop.Args?.FirstOrDefault(a =>
+                a.EndsWith(".ink", StringComparison.OrdinalIgnoreCase) && File.Exists(a)
+            );
             if (file is not null)
             {
-                window.Opened += async (_, _) => await shell.OpenProjectAsync(Path.GetFullPath(file));
+                window.Opened += async (_, _) =>
+                    await shell.OpenProjectAsync(Path.GetFullPath(file));
             }
             else if (Options.StartupProject is { } startup)
             {
@@ -57,7 +60,10 @@ public partial class App : Application
             }
 
             // Developer aid: INKITTY_SNAPSHOT=out.png renders the window to a PNG after startup.
-            if (Environment.GetEnvironmentVariable("INKITTY_SNAPSHOT") is { Length: > 0 } snapshotPath)
+            if (
+                Environment.GetEnvironmentVariable("INKITTY_SNAPSHOT") is
+                { Length: > 0 } snapshotPath
+            )
             {
                 window.Opened += async (_, _) =>
                 {
@@ -69,7 +75,6 @@ public partial class App : Application
                 };
             }
         }
-
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
             // Browser: the IDE is the page. Dialogs are overlays inside the view.
@@ -97,7 +102,11 @@ public partial class App : Application
         {
             activatable.Activated += async (_, e) =>
             {
-                if (e is FileActivatedEventArgs { Files: [var first, ..] } && first.TryGetLocalPath() is { } path && Services is { } sp)
+                if (
+                    e is FileActivatedEventArgs { Files: [var first, ..] }
+                    && first.TryGetLocalPath() is { } path
+                    && Services is { } sp
+                )
                 {
                     await sp.GetRequiredService<MainWindowViewModel>().OpenProjectAsync(path);
                 }
@@ -113,7 +122,11 @@ public partial class App : Application
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddDebug().SetMinimumLevel(LogLevel.Information));
         services.AddSingleton(options.TimeProvider ?? TimeProvider.System);
-        services.AddSingleton<ISettingsStore>(sp => new SettingsStore(configDirectory, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<SettingsStore>>()));
+        services.AddSingleton<ISettingsStore>(sp => new SettingsStore(
+            configDirectory,
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<SettingsStore>>()
+        ));
         services.AddSingleton<IMessenger>(_ => new WeakReferenceMessenger());
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton(options.Dialogs ?? new DialogService());
@@ -121,13 +134,24 @@ public partial class App : Application
         services.AddSingleton<ThemeService>();
         services.AddSingleton(sp => new ShortcutService(sp.GetRequiredService<ISettingsStore>()));
         services.AddSingleton<AutoSaveService>();
-        services.AddSingleton(sp => new DockLayoutService(configDirectory, sp.GetRequiredService<ILogger<DockLayoutService>>()));
+        services.AddSingleton(sp => new DockLayoutService(
+            configDirectory,
+            sp.GetRequiredService<ILogger<DockLayoutService>>()
+        ));
         services.AddSingleton<FileTreeToolViewModel>();
         services.AddSingleton<IssuesToolViewModel>();
-        services.AddSingleton(sp => new PlayerToolViewModel(sp.GetRequiredService<IUiDispatcher>(), sp.GetRequiredService<ISettingsStore>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new PlayerToolViewModel(
+            sp.GetRequiredService<IUiDispatcher>(),
+            sp.GetRequiredService<ISettingsStore>(),
+            sp.GetRequiredService<TimeProvider>()
+        ));
         services.AddSingleton<StoryMapToolViewModel>();
         services.AddSingleton<VariablesToolViewModel>();
-        services.AddSingleton(sp => new OutlineToolViewModel(sp.GetRequiredService<IMessenger>(), sp.GetRequiredService<IUiDispatcher>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new OutlineToolViewModel(
+            sp.GetRequiredService<IMessenger>(),
+            sp.GetRequiredService<IUiDispatcher>(),
+            sp.GetRequiredService<TimeProvider>()
+        ));
         services.AddSingleton<ReferencesToolViewModel>();
         services.AddSingleton<InkittyDockFactory>();
         services.AddSingleton(sp => new MainWindowViewModel(
@@ -143,7 +167,8 @@ public partial class App : Application
             sp.GetRequiredService<TimeProvider>(),
             options.WatchFiles,
             sp.GetRequiredService<ThemeService>(),
-            sp.GetRequiredService<ShortcutService>())
+            sp.GetRequiredService<ShortcutService>()
+        )
         {
             ProjectNamer = options.ProjectNamer,
         });

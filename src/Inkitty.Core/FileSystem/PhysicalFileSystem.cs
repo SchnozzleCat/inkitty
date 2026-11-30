@@ -26,7 +26,10 @@ public sealed class PhysicalFileSystem : IFileSystem
         }
     }
 
-    public async Task<byte[]> ReadAllBytesAsync(string path, CancellationToken cancellationToken = default)
+    public async Task<byte[]> ReadAllBytesAsync(
+        string path,
+        CancellationToken cancellationToken = default
+    )
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -41,7 +44,11 @@ public sealed class PhysicalFileSystem : IFileSystem
         }
     }
 
-    public async Task WriteAllBytesAtomicAsync(string path, byte[] contents, CancellationToken cancellationToken = default)
+    public async Task WriteAllBytesAtomicAsync(
+        string path,
+        byte[] contents,
+        CancellationToken cancellationToken = default
+    )
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".";
         Directory.CreateDirectory(directory);
@@ -51,7 +58,12 @@ public sealed class PhysicalFileSystem : IFileSystem
             await File.WriteAllBytesAsync(temp, contents, cancellationToken);
             if (OperatingSystem.IsWindows() && File.Exists(path))
             {
-                File.Replace(temp, path, destinationBackupFileName: null, ignoreMetadataErrors: true);
+                File.Replace(
+                    temp,
+                    path,
+                    destinationBackupFileName: null,
+                    ignoreMetadataErrors: true
+                );
             }
             else
             {
@@ -69,14 +81,22 @@ public sealed class PhysicalFileSystem : IFileSystem
 
     public void CreateDirectory(string path) => Directory.CreateDirectory(path);
 
-    public IEnumerable<string> EnumerateFiles(string directory, string searchPattern, bool recursive) =>
+    public IEnumerable<string> EnumerateFiles(
+        string directory,
+        string searchPattern,
+        bool recursive
+    ) =>
         Directory.Exists(directory)
-            ? Directory.EnumerateFiles(directory, searchPattern, new EnumerationOptions
-            {
-                RecurseSubdirectories = recursive,
-                IgnoreInaccessible = true,
-                MatchCasing = MatchCasing.PlatformDefault,
-                AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
-            })
+            ? Directory.EnumerateFiles(
+                directory,
+                searchPattern,
+                new EnumerationOptions
+                {
+                    RecurseSubdirectories = recursive,
+                    IgnoreInaccessible = true,
+                    MatchCasing = MatchCasing.PlatformDefault,
+                    AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
+                }
+            )
             : [];
 }

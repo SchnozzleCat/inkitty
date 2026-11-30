@@ -40,7 +40,12 @@ public sealed class FakeDialogService : IDialogService
     /// <summary>Messages of the text prompts shown.</summary>
     public List<string> TextPrompts { get; } = [];
 
-    public Task<string?> AskTextAsync(string title, string message, string initialText, string confirmLabel)
+    public Task<string?> AskTextAsync(
+        string title,
+        string message,
+        string initialText,
+        string confirmLabel
+    )
     {
         TextPrompts.Add(message);
         return Task.FromResult(NextText);

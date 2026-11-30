@@ -79,7 +79,12 @@ public sealed class IssueGutterMargin : AbstractMargin
 
         var position = e.GetPosition(this);
         var line = textView.GetVisualLineFromVisualTop(position.Y + textView.VerticalOffset);
-        var messages = line is null ? [] : IssuesOn(line.FirstDocumentLine.LineNumber).Where(i => i.Severity != IssueSeverity.Todo).Select(i => $"{Label(i.Severity)}: {i.Message}").ToList();
+        var messages = line is null
+            ? []
+            : IssuesOn(line.FirstDocumentLine.LineNumber)
+                .Where(i => i.Severity != IssueSeverity.Todo)
+                .Select(i => $"{Label(i.Severity)}: {i.Message}")
+                .ToList();
         ToolTip.SetTip(this, messages.Count > 0 ? string.Join("\n", messages) : null);
         ToolTip.SetIsOpen(this, messages.Count > 0);
     }
@@ -97,14 +102,15 @@ public sealed class IssueGutterMargin : AbstractMargin
         ClearValue(ToolTip.TipProperty);
     }
 
-    internal static string Label(IssueSeverity severity) => severity switch
-    {
-        IssueSeverity.Error => "Error",
-        IssueSeverity.Warning => "Warning",
-        IssueSeverity.Todo => "TODO",
-        IssueSeverity.RuntimeError => "Runtime error",
-        _ => "Runtime warning",
-    };
+    internal static string Label(IssueSeverity severity) =>
+        severity switch
+        {
+            IssueSeverity.Error => "Error",
+            IssueSeverity.Warning => "Warning",
+            IssueSeverity.Todo => "TODO",
+            IssueSeverity.RuntimeError => "Runtime error",
+            _ => "Runtime warning",
+        };
 
     private void OnVisualLinesChanged(object? sender, EventArgs e) => InvalidateVisual();
 
@@ -117,12 +123,19 @@ public sealed class IssueGutterMargin : AbstractMargin
 
         // Only the line's own text: including the delimiter would also match markers starting on the next line.
         var line = Document.GetLineByNumber(lineNumber);
-        return _renderer.Markers
-            .FindOverlappingSegments(line.Offset, line.Length)
-            .Where(m => m.StartOffset <= line.EndOffset && m.EndOffset >= line.Offset && (m.StartOffset < line.EndOffset || line.Length == 0 || m.Length == 0))
+        return _renderer
+            .Markers.FindOverlappingSegments(line.Offset, line.Length)
+            .Where(m =>
+                m.StartOffset <= line.EndOffset
+                && m.EndOffset >= line.Offset
+                && (m.StartOffset < line.EndOffset || line.Length == 0 || m.Length == 0)
+            )
             .Select(m => m.Issue);
     }
 
     private IssueSeverity? WorstOn(int lineNumber) =>
-        IssuesOn(lineNumber).OrderBy(i => i.Severity.Rank).Select(i => (IssueSeverity?)i.Severity).FirstOrDefault();
+        IssuesOn(lineNumber)
+            .OrderBy(i => i.Severity.Rank)
+            .Select(i => (IssueSeverity?)i.Severity)
+            .FirstOrDefault();
 }

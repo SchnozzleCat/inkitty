@@ -6,11 +6,11 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
-using TextMateSharp.Grammars;
 using Inkitty.App.ViewModels.Documents;
 using Inkitty.Core.Diagnostics;
 using Inkitty.Core.Settings;
 using Inkitty.Core.Symbols;
+using TextMateSharp.Grammars;
 
 namespace Inkitty.App.Controls.InkEditor;
 
@@ -18,7 +18,11 @@ namespace Inkitty.App.Controls.InkEditor;
 /// The ink editor: AvaloniaEdit with TextMate highlighting, issue squiggles and gutter, and
 /// modifier+click go-to-definition (the shortcut, F12 by default, is bound by the main view). Binds to an <see cref="EditorDocumentViewModel"/>.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The highlighter is disposed when the editor leaves the visual tree.")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design",
+    "CA1001",
+    Justification = "The highlighter is disposed when the editor leaves the visual tree."
+)]
 public sealed class InkEditor : UserControl
 {
     public static readonly StyledProperty<AppSettings?> SettingsProperty =
@@ -63,7 +67,11 @@ public sealed class InkEditor : UserControl
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         _completion = new InkCompletion(_editor, position => _viewModel?.CompleteAt(position));
 
-        _editor.AddHandler(PointerPressedEvent, OnEditorPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        _editor.AddHandler(
+            PointerPressedEvent,
+            OnEditorPointerPressed,
+            Avalonia.Interactivity.RoutingStrategies.Tunnel
+        );
         _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
         _editor.TextArea.TextView.PointerExited += (_, _) => ClearUnderline();
         _editor.PointerHover += OnPointerHover;
@@ -87,7 +95,11 @@ public sealed class InkEditor : UserControl
     /// </summary>
     private void HideLineNumberSeparator()
     {
-        foreach (var margin in _editor.TextArea.LeftMargins.Where(AvaloniaEdit.Editing.DottedLineMargin.IsDottedLineMargin))
+        foreach (
+            var margin in _editor.TextArea.LeftMargins.Where(
+                AvaloniaEdit.Editing.DottedLineMargin.IsDottedLineMargin
+            )
+        )
         {
             margin.IsVisible = false;
         }
@@ -201,7 +213,8 @@ public sealed class InkEditor : UserControl
             return;
         }
 
-        var theme = SyntaxTheme ?? (ActualThemeVariant == ThemeVariant.Dark ? ThemeName.DarkPlus : ThemeName.LightPlus);
+        var theme = SyntaxTheme
+            ?? (ActualThemeVariant == ThemeVariant.Dark ? ThemeName.DarkPlus : ThemeName.LightPlus);
         if (_textMate is not null && _textMateTheme == theme)
         {
             return;
@@ -221,7 +234,13 @@ public sealed class InkEditor : UserControl
             _textMateTheme = theme;
             ApplyThemeColors();
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException or NullReferenceException)
+        catch (Exception ex)
+            when (ex
+                    is IOException
+                        or InvalidOperationException
+                        or ArgumentException
+                        or NullReferenceException
+            )
         {
             // Highlighting is cosmetic; never let it break editing.
             System.Diagnostics.Trace.TraceWarning($"TextMate setup failed: {ex}");
@@ -237,7 +256,9 @@ public sealed class InkEditor : UserControl
         }
 
         Color? ThemeColor(string key) =>
-            _textMate.TryGetThemeColor(key, out var value) && value is not null ? Theming.ColorMath.ParseVsCode(value) : null;
+            _textMate.TryGetThemeColor(key, out var value) && value is not null
+                ? Theming.ColorMath.ParseVsCode(value)
+                : null;
 
         var background = ThemeColor("editor.background");
         var foreground = ThemeColor("editor.foreground");
@@ -252,7 +273,9 @@ public sealed class InkEditor : UserControl
 
         if (foreground is { } fg)
         {
-            _editor.Foreground = new SolidColorBrush(background is { } b ? Theming.ColorMath.Over(fg, b) : fg);
+            _editor.Foreground = new SolidColorBrush(
+                background is { } b ? Theming.ColorMath.Over(fg, b) : fg
+            );
         }
         else
         {
@@ -265,12 +288,21 @@ public sealed class InkEditor : UserControl
         }
         else if (foreground is { } f && background is { } b2)
         {
-            _editor.LineNumbersForeground = new SolidColorBrush(Theming.ColorMath.Mix(Theming.ColorMath.Over(f, b2), b2, 0.5));
+            _editor.LineNumbersForeground = new SolidColorBrush(
+                Theming.ColorMath.Mix(Theming.ColorMath.Over(f, b2), b2, 0.5)
+            );
         }
 
-        var highlight = ThemeColor("editor.lineHighlightBackground") ?? (background is { } b3
-            ? Theming.ColorMath.Mix(b3, Theming.ColorMath.Luminance(b3) < 0.5 ? Colors.White : Colors.Black, 0.05)
-            : null);
+        var highlight = ThemeColor("editor.lineHighlightBackground")
+            ?? (
+                background is { } b3
+                    ? Theming.ColorMath.Mix(
+                        b3,
+                        Theming.ColorMath.Luminance(b3) < 0.5 ? Colors.White : Colors.Black,
+                        0.05
+                    )
+                    : null
+            );
         if (highlight is { } hl)
         {
             _editor.TextArea.TextView.CurrentLineBackground = new SolidColorBrush(hl);
@@ -279,7 +311,9 @@ public sealed class InkEditor : UserControl
 
         if (ThemeColor("editor.selectionBackground") is { } sel)
         {
-            _editor.TextArea.SelectionBrush = new SolidColorBrush(sel.A == 255 ? Theming.ColorMath.WithAlpha(sel, 0x80) : sel);
+            _editor.TextArea.SelectionBrush = new SolidColorBrush(
+                sel.A == 255 ? Theming.ColorMath.WithAlpha(sel, 0x80) : sel
+            );
         }
 
         if (ThemeColor("editorCursor.foreground") is { } cursor)
@@ -305,7 +339,10 @@ public sealed class InkEditor : UserControl
             : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
     }
 
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnViewModelPropertyChanged(
+        object? sender,
+        System.ComponentModel.PropertyChangedEventArgs e
+    )
     {
         if (e.PropertyName == nameof(EditorDocumentViewModel.Issues))
         {
@@ -332,9 +369,10 @@ public sealed class InkEditor : UserControl
     }
 
     private void UpdatePlaythrough() =>
-        _playthrough.Progress = _viewModel is not null && Settings?.ShowPlaythroughInEditor != false
-            ? _viewModel.Playthrough
-            : Inkitty.Core.StoryMap.FileProgress.None;
+        _playthrough.Progress =
+            _viewModel is not null && Settings?.ShowPlaythroughInEditor != false
+                ? _viewModel.Playthrough
+                : Inkitty.Core.StoryMap.FileProgress.None;
 
     private void OnCompletionRequested(object? sender, EventArgs e)
     {
@@ -364,7 +402,11 @@ public sealed class InkEditor : UserControl
         var offset = line.Offset + column - 1;
 
         _editor.TextArea.Caret.Offset = offset;
-        if (!range.IsWholeLine && range.End.Line == range.Start.Line && range.End.Column > range.Start.Column)
+        if (
+            !range.IsWholeLine
+            && range.End.Line == range.Start.Line
+            && range.End.Column > range.Start.Column
+        )
         {
             var length = Math.Min(range.End.Column - range.Start.Column, line.EndOffset - offset);
             _editor.Select(offset, Math.Max(0, length));
@@ -386,11 +428,17 @@ public sealed class InkEditor : UserControl
         // One flash at a time: a new jump replaces the previous highlight rather than stacking on it.
         ClearFlash();
         var textView = _editor.TextArea.TextView;
-        _flash = new FlashRenderer(new TextSegment { StartOffset = line.Offset, Length = line.Length });
+        _flash = new FlashRenderer(
+            new TextSegment { StartOffset = line.Offset, Length = line.Length }
+        );
         textView.BackgroundRenderers.Add(_flash);
         textView.InvalidateLayer(AvaloniaEdit.Rendering.KnownLayer.Selection);
 
-        _flashTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(600), DispatcherPriority.Background, (_, _) => ClearFlash());
+        _flashTimer = new DispatcherTimer(
+            TimeSpan.FromMilliseconds(600),
+            DispatcherPriority.Background,
+            (_, _) => ClearFlash()
+        );
         _flashTimer.Start();
     }
 
@@ -418,13 +466,15 @@ public sealed class InkEditor : UserControl
 
     private bool IsNavigationModifier(KeyModifiers modifiers)
     {
-        var command = Application.Current?.PlatformSettings?.HotkeyConfiguration.CommandModifiers ?? KeyModifiers.Control;
+        var command = Application.Current?.PlatformSettings?.HotkeyConfiguration.CommandModifiers
+            ?? KeyModifiers.Control;
         if (modifiers.HasFlag(command))
         {
             return true;
         }
 
-        return (Settings?.AltClickNavigates ?? !OperatingSystem.IsLinux()) && modifiers.HasFlag(KeyModifiers.Alt);
+        return (Settings?.AltClickNavigates ?? !OperatingSystem.IsLinux())
+            && modifiers.HasFlag(KeyModifiers.Alt);
     }
 
     private SourcePosition? PositionAt(Point pointInEditor)
@@ -441,12 +491,19 @@ public sealed class InkEditor : UserControl
 
     private void OnEditorPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_viewModel is null || !e.GetCurrentPoint(_editor).Properties.IsLeftButtonPressed || !IsNavigationModifier(e.KeyModifiers))
+        if (
+            _viewModel is null
+            || !e.GetCurrentPoint(_editor).Properties.IsLeftButtonPressed
+            || !IsNavigationModifier(e.KeyModifiers)
+        )
         {
             return;
         }
 
-        if (PositionAt(e.GetPosition(_editor.TextArea.TextView)) is { } position && _viewModel.GoToDefinitionAt(position))
+        if (
+            PositionAt(e.GetPosition(_editor.TextArea.TextView)) is { } position
+            && _viewModel.GoToDefinitionAt(position)
+        )
         {
             ClearUnderline();
             e.Handled = true;
@@ -475,8 +532,14 @@ public sealed class InkEditor : UserControl
 
     private void UpdateUnderline(Point pointInTextView)
     {
-        var reference = PositionAt(pointInTextView) is { } position ? _viewModel?.FindReferenceAt(position) : null;
-        if (reference?.Target is null || _editor.Document is not { } document || reference.Range.Line > document.LineCount)
+        var reference = PositionAt(pointInTextView) is { } position
+            ? _viewModel?.FindReferenceAt(position)
+            : null;
+        if (
+            reference?.Target is null
+            || _editor.Document is not { } document
+            || reference.Range.Line > document.LineCount
+        )
         {
             ClearUnderline();
             return;
@@ -486,7 +549,11 @@ public sealed class InkEditor : UserControl
         var start = line.Offset + Math.Clamp(reference.Range.Start.Column - 1, 0, line.Length);
         var end = line.Offset + Math.Clamp(reference.Range.End.Column - 1, 0, line.Length);
         var segment = new TextSegment { StartOffset = start, Length = Math.Max(0, end - start) };
-        if (_underline.Segment is { } old && old.Offset == segment.StartOffset && old.Length == segment.Length)
+        if (
+            _underline.Segment is { } old
+            && old.Offset == segment.StartOffset
+            && old.Length == segment.Length
+        )
         {
             return;
         }
@@ -525,7 +592,12 @@ public sealed class InkEditor : UserControl
     internal bool ShowIssueTipAt(int? offset)
     {
         var messages = offset is { } o
-            ? _markers.MarkersAt(o).Where(m => m.Issue.Severity != IssueSeverity.Todo).Select(m => $"{IssueGutterMargin.Label(m.Issue.Severity)}: {m.Issue.Message}").Distinct().ToList()
+            ? _markers
+                .MarkersAt(o)
+                .Where(m => m.Issue.Severity != IssueSeverity.Todo)
+                .Select(m => $"{IssueGutterMargin.Label(m.Issue.Severity)}: {m.Issue.Message}")
+                .Distinct()
+                .ToList()
             : [];
         if (messages.Count == 0)
         {
@@ -549,17 +621,29 @@ public sealed class InkEditor : UserControl
     }
 
     /// <summary>Briefly highlights a navigation target line.</summary>
-    private sealed class FlashRenderer(ISegment segment) : AvaloniaEdit.Rendering.IBackgroundRenderer
+    private sealed class FlashRenderer(ISegment segment)
+        : AvaloniaEdit.Rendering.IBackgroundRenderer
     {
-        private static readonly IBrush Brush = new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xD5, 0x4F)).ToImmutable();
+        private static readonly IBrush Brush = new SolidColorBrush(
+            Color.FromArgb(0x55, 0xFF, 0xD5, 0x4F)
+        ).ToImmutable();
 
-        public AvaloniaEdit.Rendering.KnownLayer Layer => AvaloniaEdit.Rendering.KnownLayer.Background;
+        public AvaloniaEdit.Rendering.KnownLayer Layer =>
+            AvaloniaEdit.Rendering.KnownLayer.Background;
 
         public void Draw(AvaloniaEdit.Rendering.TextView textView, DrawingContext drawingContext)
         {
-            foreach (var rect in AvaloniaEdit.Rendering.BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
+            foreach (
+                var rect in AvaloniaEdit.Rendering.BackgroundGeometryBuilder.GetRectsForSegment(
+                    textView,
+                    segment
+                )
+            )
             {
-                drawingContext.FillRectangle(Brush, new Rect(0, rect.Top, textView.Bounds.Width, rect.Height));
+                drawingContext.FillRectangle(
+                    Brush,
+                    new Rect(0, rect.Top, textView.Bounds.Width, rect.Height)
+                );
             }
         }
     }

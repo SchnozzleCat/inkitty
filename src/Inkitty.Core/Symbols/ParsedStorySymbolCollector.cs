@@ -15,7 +15,11 @@ public static class ParsedStorySymbolCollector
     /// True if the compiler got as far as code generation (so named choices/gathers are indexed).
     /// If false, we index them here so label diverts still resolve.
     /// </param>
-    public static SymbolIndex Collect(Story story, Func<string?, string?> resolveFile, bool weavePointsResolved)
+    public static SymbolIndex Collect(
+        Story story,
+        Func<string?, string?> resolveFile,
+        bool weavePointsResolved
+    )
     {
         if (!weavePointsResolved)
         {
@@ -43,7 +47,10 @@ public static class ParsedStorySymbolCollector
 
     private sealed class Collector(Func<string?, string?> resolveFile)
     {
-        private readonly Dictionary<Ink.Parsed.Object, SymbolDefinition> _byObject = [with(ReferenceEqualityComparer.Instance)];
+        private readonly Dictionary<Ink.Parsed.Object, SymbolDefinition> _byObject =
+        [
+            with(ReferenceEqualityComparer.Instance),
+        ];
         private readonly Dictionary<string, SymbolDefinition> _globals = [];
         private readonly Dictionary<(FlowBase Flow, string Name), SymbolDefinition> _locals = [];
 
@@ -66,7 +73,15 @@ public static class ParsedStorySymbolCollector
 
                 foreach (var argument in flow.arguments ?? [])
                 {
-                    if (Define(argument.identifier, SymbolKind.Parameter, QualifiedNameOf(flow), qualified: false) is { } def)
+                    if (
+                        Define(
+                            argument.identifier,
+                            SymbolKind.Parameter,
+                            QualifiedNameOf(flow),
+                            qualified: false
+                        ) is
+                        { } def
+                    )
                     {
                         _locals[(flow, def.Name)] = def;
                     }
@@ -75,12 +90,22 @@ public static class ParsedStorySymbolCollector
 
             foreach (var choice in story.FindAll<Choice>(c => c.identifier is not null))
             {
-                Add(choice, choice.identifier, SymbolKind.Label, QualifiedNameOf(choice.ClosestFlowBase()));
+                Add(
+                    choice,
+                    choice.identifier,
+                    SymbolKind.Label,
+                    QualifiedNameOf(choice.ClosestFlowBase())
+                );
             }
 
             foreach (var gather in story.FindAll<Gather>(g => g.identifier is not null))
             {
-                Add(gather, gather.identifier, SymbolKind.Label, QualifiedNameOf(gather.ClosestFlowBase()));
+                Add(
+                    gather,
+                    gather.identifier,
+                    SymbolKind.Label,
+                    QualifiedNameOf(gather.ClosestFlowBase())
+                );
             }
 
             foreach (var assignment in story.FindAll<VariableAssignment>(a => a.isDeclaration))
@@ -92,13 +117,29 @@ public static class ParsedStorySymbolCollector
 
                 if (assignment.isGlobalDeclaration)
                 {
-                    if (Define(assignment.variableIdentifier, SymbolKind.Variable, null, qualified: false) is { } def)
+                    if (
+                        Define(
+                            assignment.variableIdentifier,
+                            SymbolKind.Variable,
+                            null,
+                            qualified: false
+                        ) is
+                        { } def
+                    )
                     {
                         _globals.TryAdd(def.Name, def);
                     }
                 }
-                else if (assignment.ClosestFlowBase() is { } owner
-                    && Define(assignment.variableIdentifier, SymbolKind.Temporary, QualifiedNameOf(owner), qualified: false) is { } temp)
+                else if (
+                    assignment.ClosestFlowBase() is { } owner
+                    && Define(
+                        assignment.variableIdentifier,
+                        SymbolKind.Temporary,
+                        QualifiedNameOf(owner),
+                        qualified: false
+                    )
+                        is { } temp
+                )
                 {
                     _locals.TryAdd((owner, temp.Name), temp);
                 }
@@ -106,7 +147,15 @@ public static class ParsedStorySymbolCollector
 
             foreach (var constant in story.FindAll<ConstantDeclaration>())
             {
-                if (Define(constant.constantIdentifier, SymbolKind.Constant, null, qualified: false) is { } def)
+                if (
+                    Define(
+                        constant.constantIdentifier,
+                        SymbolKind.Constant,
+                        null,
+                        qualified: false
+                    ) is
+                    { } def
+                )
                 {
                     _globals.TryAdd(def.Name, def);
                 }
@@ -114,7 +163,10 @@ public static class ParsedStorySymbolCollector
 
             foreach (var list in story.FindAll<ListDefinition>())
             {
-                if (Define(list.identifier, SymbolKind.List, null, qualified: false) is not { } listDef)
+                if (
+                    Define(list.identifier, SymbolKind.List, null, qualified: false)
+                    is not { } listDef
+                )
                 {
                     continue;
                 }
@@ -122,7 +174,15 @@ public static class ParsedStorySymbolCollector
                 _globals.TryAdd(listDef.Name, listDef);
                 foreach (var item in list.itemDefinitions ?? [])
                 {
-                    if (Define(item.identifier, SymbolKind.ListItem, listDef.Name, qualified: true) is { } itemDef)
+                    if (
+                        Define(
+                            item.identifier,
+                            SymbolKind.ListItem,
+                            listDef.Name,
+                            qualified: true
+                        ) is
+                        { } itemDef
+                    )
                     {
                         _globals.TryAdd(itemDef.QualifiedName, itemDef);
                         _globals.TryAdd(itemDef.Name, itemDef);
@@ -189,9 +249,10 @@ public static class ParsedStorySymbolCollector
                 }
 
                 SymbolDefinition? target = null;
-                var resolved = i == components.Count - 1 && divert.targetContent is not null
-                    ? divert.targetContent
-                    : TryResolve(new Ink.Parsed.Path(components.GetRange(0, i + 1)), divert);
+                var resolved =
+                    i == components.Count - 1 && divert.targetContent is not null
+                        ? divert.targetContent
+                        : TryResolve(new Ink.Parsed.Path(components.GetRange(0, i + 1)), divert);
 
                 if (resolved is not null)
                 {
@@ -220,7 +281,11 @@ public static class ParsedStorySymbolCollector
                 if (RangeOf(ids[0]) is { } range)
                 {
                     var target = ResolveVariable(ids[0].name, variable)
-                        ?? (TryResolve(new Ink.Parsed.Path(ids), variable) is { } obj ? _byObject.GetValueOrDefault(obj) : null);
+                        ?? (
+                            TryResolve(new Ink.Parsed.Path(ids), variable) is { } obj
+                                ? _byObject.GetValueOrDefault(obj)
+                                : null
+                        );
                     References.Add(new SymbolReference(ids[0].name, range, target));
                 }
 
@@ -243,7 +308,10 @@ public static class ParsedStorySymbolCollector
                 }
                 else
                 {
-                    var resolved = TryResolve(new Ink.Parsed.Path(ids.GetRange(0, i + 1)), variable);
+                    var resolved = TryResolve(
+                        new Ink.Parsed.Path(ids.GetRange(0, i + 1)),
+                        variable
+                    );
                     target = resolved is null ? null : _byObject.GetValueOrDefault(resolved);
                 }
 
@@ -260,7 +328,10 @@ public static class ParsedStorySymbolCollector
 
             // Same rules as FlowBase.ResolveVariableWithName: arguments and temporaries of the
             // owning knot/stitch, then globals.
-            if (context.ClosestFlowBase() is { } owner && _locals.TryGetValue((owner, name), out var local))
+            if (
+                context.ClosestFlowBase() is { } owner
+                && _locals.TryGetValue((owner, name), out var local)
+            )
             {
                 return local;
             }
@@ -268,7 +339,10 @@ public static class ParsedStorySymbolCollector
             return _globals.GetValueOrDefault(name);
         }
 
-        private static Ink.Parsed.Object? TryResolve(Ink.Parsed.Path path, Ink.Parsed.Object context)
+        private static Ink.Parsed.Object? TryResolve(
+            Ink.Parsed.Path path,
+            Ink.Parsed.Object context
+        )
         {
             try
             {
@@ -280,7 +354,12 @@ public static class ParsedStorySymbolCollector
             }
         }
 
-        private SymbolDefinition? Add(Ink.Parsed.Object obj, Identifier? identifier, SymbolKind kind, string? container)
+        private SymbolDefinition? Add(
+            Ink.Parsed.Object obj,
+            Identifier? identifier,
+            SymbolKind kind,
+            string? container
+        )
         {
             var def = Define(identifier, kind, container, qualified: true);
             if (def is not null)
@@ -291,9 +370,17 @@ public static class ParsedStorySymbolCollector
             return def;
         }
 
-        private SymbolDefinition? Define(Identifier? identifier, SymbolKind kind, string? container, bool qualified)
+        private SymbolDefinition? Define(
+            Identifier? identifier,
+            SymbolKind kind,
+            string? container,
+            bool qualified
+        )
         {
-            if (identifier?.name is not { Length: > 0 } name || RangeOf(identifier) is not { } range)
+            if (
+                identifier?.name is not { Length: > 0 } name
+                || RangeOf(identifier) is not { } range
+            )
             {
                 return null;
             }
@@ -315,11 +402,13 @@ public static class ParsedStorySymbolCollector
             return resolveFile(metadata.fileName) is { } file ? metadata.ToRange(file) : null;
         }
 
-        private static string? QualifiedNameOf(FlowBase? flow) => flow switch
-        {
-            null or Story => null,
-            Stitch { parent: FlowBase knot and not Story } => $"{knot.identifier?.name}.{flow.identifier?.name}",
-            _ => flow.identifier?.name,
-        };
+        private static string? QualifiedNameOf(FlowBase? flow) =>
+            flow switch
+            {
+                null or Story => null,
+                Stitch { parent: FlowBase knot and not Story } =>
+                    $"{knot.identifier?.name}.{flow.identifier?.name}",
+                _ => flow.identifier?.name,
+            };
     }
 }

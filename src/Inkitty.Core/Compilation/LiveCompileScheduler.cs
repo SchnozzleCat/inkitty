@@ -12,11 +12,13 @@ public sealed class LiveCompileScheduler : IAsyncDisposable
     private readonly IInkCompilerService _compiler;
     private readonly Func<CancellationToken, Task<ProjectSnapshot>> _snapshotProvider;
     private readonly TimeProvider _time;
-    private readonly Channel<int> _signals = Channel.CreateBounded<int>(new BoundedChannelOptions(1)
-    {
-        FullMode = BoundedChannelFullMode.DropOldest,
-        SingleReader = true,
-    });
+    private readonly Channel<int> _signals = Channel.CreateBounded<int>(
+        new BoundedChannelOptions(1)
+        {
+            FullMode = BoundedChannelFullMode.DropOldest,
+            SingleReader = true,
+        }
+    );
 
     private readonly CancellationTokenSource _shutdown = new();
     private readonly Lock _gate = new();
@@ -33,7 +35,8 @@ public sealed class LiveCompileScheduler : IAsyncDisposable
         IInkCompilerService compiler,
         Func<CancellationToken, Task<ProjectSnapshot>> snapshotProvider,
         TimeSpan debounce,
-        TimeProvider? time = null)
+        TimeProvider? time = null
+    )
     {
         _compiler = compiler;
         _snapshotProvider = snapshotProvider;
@@ -65,7 +68,12 @@ public sealed class LiveCompileScheduler : IAsyncDisposable
         {
             var generation = ++_requested;
             _debounceTimer?.Dispose();
-            _debounceTimer = _time.CreateTimer(_ => Signal(generation), null, Debounce, Timeout.InfiniteTimeSpan);
+            _debounceTimer = _time.CreateTimer(
+                _ => Signal(generation),
+                null,
+                Debounce,
+                Timeout.InfiniteTimeSpan
+            );
         }
     }
 
@@ -97,9 +105,7 @@ public sealed class LiveCompileScheduler : IAsyncDisposable
         {
             await _worker;
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
 
         _shutdown.Dispose();
     }

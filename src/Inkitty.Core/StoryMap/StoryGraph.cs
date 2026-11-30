@@ -50,7 +50,13 @@ public enum StoryEdgeKind
 /// <param name="Id">Dotted ink path (<c>forest</c>, <c>forest.clearing</c>), or <see cref="StoryGraph.StartId"/>/<see cref="StoryGraph.EndId"/>.</param>
 /// <param name="Range">The name in the source, for navigation.</param>
 /// <param name="Parent">The knot of a stitch.</param>
-public sealed record StoryNode(string Id, string Title, StoryNodeKind Kind, SourceRange? Range, string? Parent = null);
+public sealed record StoryNode(
+    string Id,
+    string Title,
+    StoryNodeKind Kind,
+    SourceRange? Range,
+    string? Parent = null
+);
 
 /// <summary>A way the story can move from one node to another.</summary>
 /// <param name="Range">Where the divert (or choice) is written.</param>
@@ -62,7 +68,15 @@ public sealed record StoryNode(string Id, string Title, StoryNodeKind Kind, Sour
 /// For a later part of a tunnel chain (<c>-> a -> b -> c</c>), the tunnels the story goes through first, in
 /// order (<c>[a]</c> for the edge to <c>b</c>, <c>[a, b]</c> for the edge to <c>c</c>); null otherwise.
 /// </param>
-public sealed record StoryEdge(string From, string To, StoryEdgeKind Kind, string? Label = null, SourceRange? Range = null, string? Condition = null, IReadOnlyList<string>? Via = null)
+public sealed record StoryEdge(
+    string From,
+    string To,
+    StoryEdgeKind Kind,
+    string? Label = null,
+    SourceRange? Range = null,
+    string? Condition = null,
+    IReadOnlyList<string>? Via = null
+)
 {
     public bool IsConditional => Condition is not null;
 
@@ -73,11 +87,15 @@ public sealed record StoryEdge(string From, string To, StoryEdgeKind Kind, strin
     public string? ViaKey => KeyOf(Via);
 
     /// <summary>The tunnels an edge goes into or through; shared with the map's laid-out edges.</summary>
-    public static IEnumerable<string> TunnelsOf(StoryEdgeKind kind, string to, IReadOnlyList<string>? via) =>
-        kind == StoryEdgeKind.Tunnel ? [.. via ?? [], to] : via ?? [];
+    public static IEnumerable<string> TunnelsOf(
+        StoryEdgeKind kind,
+        string to,
+        IReadOnlyList<string>? via
+    ) => kind == StoryEdgeKind.Tunnel ? [.. via ?? [], to] : via ?? [];
 
     /// <summary>A <see cref="Via"/> list as one string (null if it's empty); shared with the map's laid-out edges.</summary>
-    public static string? KeyOf(IReadOnlyList<string>? via) => via is { Count: > 0 } ? string.Join(", ", via) : null;
+    public static string? KeyOf(IReadOnlyList<string>? via) =>
+        via is { Count: > 0 } ? string.Join(", ", via) : null;
 }
 
 /// <summary>
@@ -95,9 +113,26 @@ public sealed class StoryGraph
     {
         Nodes = [.. nodes.DistinctBy(n => n.Id)];
         _byId = Nodes.ToFrozenDictionary(n => n.Id);
-        Edges = [.. edges.Where(e => _byId.ContainsKey(e.From) && _byId.ContainsKey(e.To) && (e.Via ?? []).All(_byId.ContainsKey))
-            .DistinctBy(e => (e.From, e.To, e.Kind, e.Label, e.Condition, e.ViaKey))];
-        StructureKey = string.Join('\n', [.. Nodes.Select(n => n.Id), "--", .. Edges.Select(e => $"{e.From}>{e.To}:{e.Kind}:{e.Label}:{e.Condition}:{e.ViaKey}")]);
+        Edges =
+        [
+            .. edges
+                .Where(e =>
+                    _byId.ContainsKey(e.From)
+                    && _byId.ContainsKey(e.To)
+                    && (e.Via ?? []).All(_byId.ContainsKey)
+                )
+                .DistinctBy(e => (e.From, e.To, e.Kind, e.Label, e.Condition, e.ViaKey)),
+        ];
+        StructureKey = string.Join(
+            '\n',
+            [
+                .. Nodes.Select(n => n.Id),
+                "--",
+                .. Edges.Select(e =>
+                    $"{e.From}>{e.To}:{e.Kind}:{e.Label}:{e.Condition}:{e.ViaKey}"
+                ),
+            ]
+        );
     }
 
     public static StoryGraph Empty { get; } = new([], []);

@@ -25,7 +25,9 @@ public class MenuTests
         await HeadlessSession.Run(async () =>
         {
             var main = TestProjects.WriteMultiFile();
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x.WithRecentProject(main)));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x => x.WithRecentProject(main))
+            );
             ShowInWindowMenu(app);
 
             var menu = app.Window.GetLogicalDescendants().OfType<Menu>().Single();
@@ -36,7 +38,10 @@ public class MenuTests
                 item.Close();
             }
 
-            var recent = app.Window.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Name == "RecentMenu");
+            var recent = app
+                .Window.GetLogicalDescendants()
+                .OfType<MenuItem>()
+                .Single(m => m.Name == "RecentMenu");
             await Assert.That(recent.Command).IsNull();
             var file = (MenuItem)recent.Parent!;
             file.Open();
@@ -47,7 +52,9 @@ public class MenuTests
             await Assert.That(entry.CommandParameter).IsEqualTo(main);
 
             entry.Command!.Execute(entry.CommandParameter);
-            await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.Project is not null)).IsTrue();
+            await Assert
+                .That(await UiTestHelpers.WaitUntil(() => app.Shell.Project is not null))
+                .IsTrue();
             recent.Close();
             file.Close();
         });
@@ -57,20 +64,29 @@ public class MenuTests
         await HeadlessSession.Run(async () =>
         {
             var main = TestProjects.WriteMultiFile();
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x.WithRecentProject(main)));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x => x.WithRecentProject(main))
+            );
             ShowInWindowMenu(app);
 
-            var recent = app.Window.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Name == "RecentMenu");
+            var recent = app
+                .Window.GetLogicalDescendants()
+                .OfType<MenuItem>()
+                .Single(m => m.Name == "RecentMenu");
             var file = (MenuItem)recent.Parent!;
             file.Open();
             await UiTestHelpers.WaitUntil(() => true);
             recent.Open();
-            await UiTestHelpers.WaitUntil(() => recent.ContainerFromIndex(0) is MenuItem { IsEffectivelyVisible: true });
+            await UiTestHelpers.WaitUntil(() =>
+                recent.ContainerFromIndex(0) is MenuItem { IsEffectivelyVisible: true }
+            );
             var entry = (MenuItem)recent.ContainerFromIndex(0)!;
             entry.UpdateLayout();
 
             var root = TopLevel.GetTopLevel(entry)!;
-            var point = entry.TranslatePoint(new Point(entry.Bounds.Width / 2, entry.Bounds.Height / 2), root)!.Value;
+            var point = entry
+                .TranslatePoint(new Point(entry.Bounds.Width / 2, entry.Bounds.Height / 2), root)!
+                .Value;
             if (root is Window window)
             {
                 window.MouseMove(point);
@@ -82,7 +98,9 @@ public class MenuTests
                 throw new InvalidOperationException($"menu root is {root.GetType()}");
             }
 
-            await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.Project is not null)).IsTrue();
+            await Assert
+                .That(await UiTestHelpers.WaitUntil(() => app.Shell.Project is not null))
+                .IsTrue();
             await UiTestHelpers.WaitUntil(() => !file.IsSubMenuOpen, 1000);
             await Assert.That(recent.IsSubMenuOpen).IsFalse();
             await Assert.That(file.IsSubMenuOpen).IsFalse();

@@ -41,7 +41,8 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
         IMessenger messenger,
         ILoggerFactory loggerFactory,
         TimeProvider? time = null,
-        bool watchFiles = true)
+        bool watchFiles = true
+    )
     {
         Project = project;
         Name = project.Name;
@@ -53,16 +54,23 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
             compiler,
             _ => _dispatcher.InvokeAsync(TakeSnapshot),
             TimeSpan.FromMilliseconds(settings.Current.CompileDebounceMs),
-            time);
+            time
+        );
         _scheduler.Compiled += (_, result) => _dispatcher.Post(() => ApplyCompileResult(result));
         _scheduler.BusyChanged += (_, busy) => _dispatcher.Post(() => IsCompiling = busy);
         _scheduler.Faulted += (_, ex) => _logger.LogError(ex, "Compilation failed unexpectedly");
-        settings.Changed += (_, s) => _scheduler.Debounce = TimeSpan.FromMilliseconds(s.CompileDebounceMs);
+        settings.Changed += (_, s) =>
+            _scheduler.Debounce = TimeSpan.FromMilliseconds(s.CompileDebounceMs);
 
         if (watchFiles)
         {
-            _watcher = new ProjectWatcher(project.RootDirectory, time, logger: loggerFactory.CreateLogger<ProjectWatcher>());
-            _watcher.FilesChanged += (_, paths) => _dispatcher.Post(() => _ = HandleExternalChangesAsync(paths));
+            _watcher = new ProjectWatcher(
+                project.RootDirectory,
+                time,
+                logger: loggerFactory.CreateLogger<ProjectWatcher>()
+            );
+            _watcher.FilesChanged += (_, paths) =>
+                _dispatcher.Post(() => _ = HandleExternalChangesAsync(paths));
             _watcher.Overflowed += (_, _) => _dispatcher.Post(() => _ = RescanAllAsync());
         }
 
@@ -161,9 +169,13 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
 
         _reachabilityIssues = report.ToIssues();
         UpdateIssues();
-        _messenger.Send(new StatusMessage(report.Unreached.Count == 0
-            ? $"Every line was reached ({report.CoverableLines} lines, {report.Runs} playthroughs)"
-            : $"{report.Unreached.Count} of {report.CoverableLines} lines not reached in {report.Runs} playthroughs"));
+        _messenger.Send(
+            new StatusMessage(
+                report.Unreached.Count == 0
+                    ? $"Every line was reached ({report.CoverableLines} lines, {report.Runs} playthroughs)"
+                    : $"{report.Unreached.Count} of {report.CoverableLines} lines not reached in {report.Runs} playthroughs"
+            )
+        );
         return true;
     }
 
@@ -219,12 +231,17 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
     /// <summary>Looks up the reference at a position, using the fallback scanner if the index is stale.</summary>
     public SymbolReference? FindReferenceAt(InkSourceFile file, SourcePosition position)
     {
-        if (CurrentSymbols is { } symbols && LastResult?.Snapshot.VersionOf(file.RelativePath) == file.Version)
+        if (
+            CurrentSymbols is { } symbols
+            && LastResult?.Snapshot.VersionOf(file.RelativePath) == file.Version
+        )
         {
             return symbols.FindReferenceAt(file.RelativePath, position);
         }
 
-        var definitions = FallbackSymbolScanner.ScanDefinitions(Project.Files.Select(f => (f.RelativePath, f.Text)));
+        var definitions = FallbackSymbolScanner.ScanDefinitions(
+            Project.Files.Select(f => (f.RelativePath, f.Text))
+        );
         return FallbackSymbolScanner.ResolveAt(file.RelativePath, file.Text, position, definitions);
     }
 
@@ -241,12 +258,18 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
         }
         else
         {
-            var scanned = FallbackSymbolScanner.ScanDefinitions(Project.Files.Select(f => (f.RelativePath, f.Text)));
-            var compiledOnly = LastResult?.Symbols.Definitions.Where(d => d.Kind is SymbolKind.Temporary or SymbolKind.Parameter or SymbolKind.ListItem) ?? [];
+            var scanned = FallbackSymbolScanner.ScanDefinitions(
+                Project.Files.Select(f => (f.RelativePath, f.Text))
+            );
+            var compiledOnly = LastResult?.Symbols.Definitions.Where(d =>
+                d.Kind is SymbolKind.Temporary or SymbolKind.Parameter or SymbolKind.ListItem
+            ) ?? [];
             definitions = [.. scanned, .. compiledOnly];
         }
 
-        return CompletionEngine.Complete(file.Text, position, definitions, path => Project.Files.FirstOrDefault(f => f.RelativePath == path)?.Text);
+        return CompletionEngine.Complete(file.Text, position, definitions, path =>
+            Project.Files.FirstOrDefault(f => f.RelativePath == path)?.Text
+        );
     }
 
     public bool GoToDefinition(InkSourceFile file, SourcePosition position)
@@ -271,7 +294,9 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
             return current;
         }
 
-        var arrived = new TaskCompletionSource<SymbolIndex>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var arrived = new TaskCompletionSource<SymbolIndex>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         void OnCompiled(object? sender, CompileResult result)
         {
             if (CurrentSymbols is { } symbols)
@@ -300,12 +325,23 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
     /// Renames a symbol everywhere the compiler saw it (see <see cref="SymbolRename"/>), as one undoable edit
     /// per file. The files are left unsaved. Returns the number of places and files changed.
     /// </summary>
-    public (int Places, int Files) Rename(SymbolIndex symbols, SymbolDefinition target, string newName)
+    public (int Places, int Files) Rename(
+        SymbolIndex symbols,
+        SymbolDefinition target,
+        string newName
+    )
     {
         var (places, files) = (0, 0);
-        foreach (var group in SymbolRename.EditsFor(symbols, target).GroupBy(e => e.Range.File, PathComparer.Default))
+        foreach (
+            var group in SymbolRename
+                .EditsFor(symbols, target)
+                .GroupBy(e => e.Range.File, PathComparer.Default)
+        )
         {
-            if (FindDocument(group.Key) is { } document && document.Replace(group, newName) is > 0 and var count)
+            if (
+                FindDocument(group.Key) is { } document
+                && document.Replace(group, newName) is > 0 and var count
+            )
             {
                 places += count;
                 files++;
@@ -358,7 +394,11 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
         }
 
         // The index is current only if no buffer changed since the snapshot was taken.
-        CurrentSymbols = Project.Files.All(f => result.Snapshot.VersionOf(f.RelativePath) == f.Version) ? result.Symbols : null;
+        CurrentSymbols = Project.Files.All(f =>
+            result.Snapshot.VersionOf(f.RelativePath) == f.Version
+        )
+            ? result.Symbols
+            : null;
         _compileIssues = result.Issues;
         UpdateIssues();
         Compiled?.Invoke(this, result);
@@ -366,7 +406,13 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
 
     private void UpdateIssues()
     {
-        List<Issue> all = [.. Project.IncludeIssues, .. _compileIssues, .. _runtimeIssues, .. _reachabilityIssues];
+        List<Issue> all =
+        [
+            .. Project.IncludeIssues,
+            .. _compileIssues,
+            .. _runtimeIssues,
+            .. _reachabilityIssues,
+        ];
         Issues =
         [
             .. all.Distinct()
@@ -390,7 +436,8 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
         RefreshUnincluded();
     }
 
-    private void RefreshUnincluded() => SyncCollection(UnincludedFiles, Project.FindUnincludedFiles());
+    private void RefreshUnincluded() =>
+        SyncCollection(UnincludedFiles, Project.FindUnincludedFiles());
 
     private static void SyncCollection<T>(ObservableCollection<T> target, IReadOnlyList<T> source)
     {
@@ -453,7 +500,9 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
             else
             {
                 file.LoadFromDisk(bytes);
-                _messenger.Send(new StatusMessage($"Reloaded {file.RelativePath} (changed on disk)"));
+                _messenger.Send(
+                    new StatusMessage($"Reloaded {file.RelativePath} (changed on disk)")
+                );
                 anyChange = true;
             }
         }

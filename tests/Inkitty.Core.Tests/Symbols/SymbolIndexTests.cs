@@ -38,7 +38,8 @@ public class SymbolIndexTests
     [Test]
     public async Task Qualified_stitch_resolves_each_component()
     {
-        const string text = "-> forest.clearing\n=== forest ===\nTrees\n-> END\n= clearing\nGrass\n-> END";
+        const string text =
+            "-> forest.clearing\n=== forest ===\nTrees\n-> END\n= clearing\nGrass\n-> END";
         var index = Index(("main.ink", text));
 
         var knotPart = index.FindReferenceAt("main.ink", At(text, "forest"));
@@ -87,7 +88,8 @@ public class SymbolIndexTests
     [Test]
     public async Task Variables_constants_and_functions_resolve()
     {
-        const string text = "VAR torch = false\nCONST MAX = 3\n~ torch = true\n{torch} {MAX} {double(2)}\n-> END\n=== function double(x) ===\n~ return x * 2";
+        const string text =
+            "VAR torch = false\nCONST MAX = 3\n~ torch = true\n{torch} {MAX} {double(2)}\n-> END\n=== function double(x) ===\n~ return x * 2";
         var index = Index(("main.ink", text));
 
         var torch = index.FindReferenceAt("main.ink", At(text, "{torch}", offset: 1));
@@ -104,7 +106,8 @@ public class SymbolIndexTests
     [Test]
     public async Task Lists_and_items_resolve()
     {
-        const string text = "LIST mood = happy, (sad)\n~ mood = happy\n{mood == mood.sad: x}\n-> END";
+        const string text =
+            "LIST mood = happy, (sad)\n~ mood = happy\n{mood == mood.sad: x}\n-> END";
         var index = Index(("main.ink", text));
 
         var item = index.FindReferenceAt("main.ink", At(text, "~ mood = happy", offset: 9));
@@ -117,9 +120,12 @@ public class SymbolIndexTests
     [Test]
     public async Task Outline_lists_knots_stitches_and_functions_in_order()
     {
-        var index = Index(("main.ink", "-> a\n=== a ===\n-> END\n= s\n-> END\n=== function f ===\n~ return 1"));
+        var index = Index(
+            ("main.ink", "-> a\n=== a ===\n-> END\n= s\n-> END\n=== function f ===\n~ return 1")
+        );
 
-        await Assert.That(index.OutlineOf("main.ink").Select(d => d.QualifiedName)).IsEquivalentTo(
-            ["a", "a.s", "f"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert
+            .That(index.OutlineOf("main.ink").Select(d => d.QualifiedName))
+            .IsEquivalentTo(["a", "a.s", "f"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 }

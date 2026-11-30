@@ -12,7 +12,9 @@ public static partial class OutlineScanner
 {
     private const int MaxNameLength = 60;
 
-    [GeneratedRegex(@"^(?<bars>={2,})\s*(?<func>function\b\s*)?(?<name>[^\W\d]\w*)?\s*(?:\((?<params>[^)]*)\))?")]
+    [GeneratedRegex(
+        @"^(?<bars>={2,})\s*(?<func>function\b\s*)?(?<name>[^\W\d]\w*)?\s*(?:\((?<params>[^)]*)\))?"
+    )]
     private static partial Regex KnotPattern();
 
     [GeneratedRegex(@"^=(?!=)\s*(?<name>[^\W\d]\w*)\s*(?:\((?<params>[^)]*)\))?")]
@@ -71,7 +73,8 @@ public static partial class OutlineScanner
                         knot.Groups["func"].Success ? OutlineKind.Function : OutlineKind.Knot,
                         name.Value,
                         Parameters(knot),
-                        Range(lineNumber, indent + name.Index, name.Length));
+                        Range(lineNumber, indent + name.Index, name.Length)
+                    );
                 }
 
                 continue;
@@ -81,7 +84,12 @@ public static partial class OutlineScanner
             {
                 blockDepth = 0;
                 var name = stitch.Groups["name"];
-                builder.Flow(OutlineKind.Stitch, name.Value, Parameters(stitch), Range(lineNumber, indent + name.Index, name.Length));
+                builder.Flow(
+                    OutlineKind.Stitch,
+                    name.Value,
+                    Parameters(stitch),
+                    Range(lineNumber, indent + name.Index, name.Length)
+                );
                 continue;
             }
 
@@ -98,13 +106,16 @@ public static partial class OutlineScanner
                 var (conditions, content) = SplitConditions(rest);
                 var choiceText = ChoiceText(content);
                 builder.Weave(
-                    bullets.Contains('+', StringComparison.Ordinal) ? OutlineKind.StickyChoice : OutlineKind.Choice,
+                    bullets.Contains('+', StringComparison.Ordinal)
+                        ? OutlineKind.StickyChoice
+                        : OutlineKind.Choice,
                     bullets.Count(c => c is '*' or '+'),
                     choiceText.Length > 0 ? choiceText : "(fallback)",
                     null,
                     SourceRange.WholeLine(string.Empty, lineNumber),
                     conditions.Count > 0 ? string.Join(' ', conditions) : null,
-                    label.Success ? $"({label.Groups["label"].Value})" : null);
+                    label.Success ? $"({label.Groups["label"].Value})" : null
+                );
                 continue;
             }
 
@@ -115,7 +126,13 @@ public static partial class OutlineScanner
                 if (label.Success)
                 {
                     var name = label.Groups["label"];
-                    builder.Weave(OutlineKind.Gather, depth, name.Value, null, Range(lineNumber, indent + gather.Length + name.Index, name.Length));
+                    builder.Weave(
+                        OutlineKind.Gather,
+                        depth,
+                        name.Value,
+                        null,
+                        Range(lineNumber, indent + gather.Length + name.Index, name.Length)
+                    );
                 }
                 else
                 {
@@ -129,25 +146,47 @@ public static partial class OutlineScanner
             {
                 var name = variable.Groups["name"];
                 builder.Declaration(
-                    variable.Groups["kind"].Value == "CONST" ? OutlineKind.Constant : OutlineKind.Variable,
+                    variable.Groups["kind"].Value == "CONST"
+                        ? OutlineKind.Constant
+                        : OutlineKind.Variable,
                     name.Value,
-                    variable.Groups["value"].Success ? Truncate(variable.Groups["value"].Value.Trim()) : null,
-                    Range(lineNumber, indent + name.Index, name.Length));
+                    variable.Groups["value"].Success
+                        ? Truncate(variable.Groups["value"].Value.Trim())
+                        : null,
+                    Range(lineNumber, indent + name.Index, name.Length)
+                );
             }
             else if (ListPattern().Match(trimmed) is { Success: true } list)
             {
                 var name = list.Groups["name"];
-                builder.Declaration(OutlineKind.List, name.Value, list.Groups["value"].Success ? Truncate(list.Groups["value"].Value.Trim()) : null, Range(lineNumber, indent + name.Index, name.Length));
+                builder.Declaration(
+                    OutlineKind.List,
+                    name.Value,
+                    list.Groups["value"].Success
+                        ? Truncate(list.Groups["value"].Value.Trim())
+                        : null,
+                    Range(lineNumber, indent + name.Index, name.Length)
+                );
             }
             else if (ExternalPattern().Match(trimmed) is { Success: true } external)
             {
                 var name = external.Groups["name"];
-                builder.Declaration(OutlineKind.External, name.Value, Parameters(external), Range(lineNumber, indent + name.Index, name.Length));
+                builder.Declaration(
+                    OutlineKind.External,
+                    name.Value,
+                    Parameters(external),
+                    Range(lineNumber, indent + name.Index, name.Length)
+                );
             }
             else if (IncludePattern().Match(trimmed) is { Success: true } include)
             {
                 var path = include.Groups["path"];
-                builder.Declaration(OutlineKind.Include, path.Value, null, Range(lineNumber, indent + path.Index, path.Length));
+                builder.Declaration(
+                    OutlineKind.Include,
+                    path.Value,
+                    null,
+                    Range(lineNumber, indent + path.Index, path.Length)
+                );
             }
         }
 
@@ -177,10 +216,16 @@ public static partial class OutlineScanner
 
     /// <summary>A range on one line; <paramref name="index0"/> is a 0-based column. The builder fills in the file.</summary>
     private static SourceRange Range(int line, int index0, int length) =>
-        new(string.Empty, new SourcePosition(line, index0 + 1), new SourcePosition(line, index0 + 1 + length));
+        new(
+            string.Empty,
+            new SourcePosition(line, index0 + 1),
+            new SourcePosition(line, index0 + 1 + length)
+        );
 
     private static string? Parameters(Match match) =>
-        match.Groups["params"] is { Success: true } p ? $"({string.Join(", ", p.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))})" : null;
+        match.Groups["params"] is { Success: true } p
+            ? $"({string.Join(", ", p.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))})"
+            : null;
 
     private static string Truncate(string text)
     {
@@ -228,7 +273,10 @@ public static partial class OutlineScanner
         if (open >= 0)
         {
             var close = text.IndexOf(']', open + 1);
-            text = close >= 0 ? text[..open] + text[(open + 1)..close] : text[..open] + text[(open + 1)..];
+            text =
+                close >= 0
+                    ? text[..open] + text[(open + 1)..close]
+                    : text[..open] + text[(open + 1)..];
         }
 
         return Truncate(text.Replace("<>", string.Empty, StringComparison.Ordinal).Trim());
@@ -351,7 +399,14 @@ public static partial class OutlineScanner
     /// <summary>Collects items into a tree: flows at the top, stitches in knots, weave by depth.</summary>
     private sealed class Builder(string file)
     {
-        private sealed class Node(OutlineKind kind, string name, string? detail, SourceRange range, string? condition = null, string? label = null)
+        private sealed class Node(
+            OutlineKind kind,
+            string name,
+            string? detail,
+            SourceRange range,
+            string? condition = null,
+            string? label = null
+        )
         {
             public string? Condition { get; } = condition;
 
@@ -397,11 +452,20 @@ public static partial class OutlineScanner
 
         public void CloseWeave(int depth) => _weave.RemoveAll(w => w.Depth >= depth);
 
-        public void Weave(OutlineKind kind, int depth, string name, string? detail, SourceRange range, string? condition = null, string? label = null)
+        public void Weave(
+            OutlineKind kind,
+            int depth,
+            string name,
+            string? detail,
+            SourceRange range,
+            string? condition = null,
+            string? label = null
+        )
         {
             CloseWeave(depth);
             var node = new Node(kind, name, detail, Fix(range), condition, label);
-            var parent = _weave.Count > 0 ? _weave[^1].Node.Children : (_stitch ?? _knot)?.Children ?? _root;
+            var parent =
+                _weave.Count > 0 ? _weave[^1].Node.Children : (_stitch ?? _knot)?.Children ?? _root;
             parent.Add(node);
             _weave.Add((depth, node));
         }
@@ -419,7 +483,20 @@ public static partial class OutlineScanner
                 var baseKey = $"{parentKey}/{node.Kind}:{node.Name}";
                 var n = seen[baseKey] = seen.GetValueOrDefault(baseKey) + 1;
                 var key = n == 1 ? baseKey : $"{baseKey}#{n}";
-                items.Add(new OutlineItem(node.Kind, node.Name, node.Detail, node.Range, Convert(node.Children, key), node.Condition, node.Label) { Key = key });
+                items.Add(
+                    new OutlineItem(
+                        node.Kind,
+                        node.Name,
+                        node.Detail,
+                        node.Range,
+                        Convert(node.Children, key),
+                        node.Condition,
+                        node.Label
+                    )
+                    {
+                        Key = key,
+                    }
+                );
             }
 
             return items;

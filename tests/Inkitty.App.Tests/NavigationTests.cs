@@ -18,18 +18,28 @@ public class NavigationTests
 
             var mainDoc = app.Shell.ActiveDocument!;
             var lines = mainDoc.Document.Text.Split('\n');
-            var line = Array.FindIndex(lines, l => l.Contains("-> forest.clearing", StringComparison.Ordinal)) + 1;
+            var line =
+                Array.FindIndex(lines, l =>
+                    l.Contains("-> forest.clearing", StringComparison.Ordinal)
+                ) + 1;
             var column = lines[line - 1].IndexOf("clearing", StringComparison.Ordinal) + 2;
 
             await Assert.That(mainDoc.GoToDefinitionAt(new SourcePosition(line, column))).IsTrue();
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/forest.ink" && app.Shell.ActiveDocument.Caret.Line > 1);
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "chapters/forest.ink"
+                && app.Shell.ActiveDocument.Caret.Line > 1
+            );
 
-            await Assert.That(app.Shell.ActiveDocument!.RelativePath).IsEqualTo("chapters/forest.ink");
+            await Assert
+                .That(app.Shell.ActiveDocument!.RelativePath)
+                .IsEqualTo("chapters/forest.ink");
             await Assert.That(app.Shell.ActiveDocument.Caret.Line).IsEqualTo(9); // "= clearing"
             await Assert.That(app.Shell.GoBackCommand.CanExecute(null)).IsTrue();
 
             app.Shell.GoBackCommand.Execute(null);
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "main.ink");
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "main.ink"
+            );
             await Assert.That(app.Shell.ActiveDocument!.RelativePath).IsEqualTo("main.ink");
         });
 
@@ -46,8 +56,12 @@ public class NavigationTests
             await Assert.That(app.Project.CurrentSymbols).IsNull();
 
             await Assert.That(main.GoToDefinitionAt(new SourcePosition(1, 5))).IsTrue();
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/town.ink");
-            await Assert.That(app.Shell.ActiveDocument!.RelativePath).IsEqualTo("chapters/town.ink");
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "chapters/town.ink"
+            );
+            await Assert
+                .That(app.Shell.ActiveDocument!.RelativePath)
+                .IsEqualTo("chapters/town.ink");
         });
 
     [Test]
@@ -65,7 +79,9 @@ public class NavigationTests
             app.Dialogs.NextText = " lit_torch ";
             await app.Shell.RenameSymbolCommand.ExecuteAsync(null);
 
-            await Assert.That(app.Dialogs.TextPrompts).IsEquivalentTo(["Rename the variable 'has_torch' to:"]);
+            await Assert
+                .That(app.Dialogs.TextPrompts)
+                .IsEquivalentTo(["Rename the variable 'has_torch' to:"]);
             await Assert.That(main.Document.Text).DoesNotContain("has_torch");
             await Assert.That(main.Document.Text).Contains("VAR lit_torch = false");
             await Assert.That(main.Document.Text).Contains("* {lit_torch} [Light the torch first]");
@@ -95,7 +111,9 @@ public class NavigationTests
             await app.Shell.RenameSymbolCommand.ExecuteAsync(null);
 
             await Assert.That(forest.Document.Text).Contains("* (torchlit) [Light a torch]");
-            await Assert.That(town.Document.Text).Contains("{forest.torchlit: Someone admires your torch.}");
+            await Assert
+                .That(town.Document.Text)
+                .Contains("{forest.torchlit: Someone admires your torch.}");
         });
 
     [Test]
@@ -123,7 +141,10 @@ public class NavigationTests
             await using var app = AppFixture.Create();
             await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
-            main.Document.Insert(main.Document.TextLength, "\n=== detour ===\n-> detour_end\n= detour_end\n-> END\n");
+            main.Document.Insert(
+                main.Document.TextLength,
+                "\n=== detour ===\n-> detour_end\n= detour_end\n-> END\n"
+            );
             await Assert.That(app.Project.CurrentSymbols).IsNull();
 
             main.Caret = PositionOf(main.Document.Text, "detour_end\n=");
@@ -147,19 +168,31 @@ public class NavigationTests
 
             await Assert.That(references.Target?.QualifiedName).IsEqualTo("has_torch");
             await Assert.That(app.Shell.Factory.IsToolVisible(references)).IsTrue();
-            await Assert.That(references.Items.Select(i => i.Location)).IsEquivalentTo(
-                ["main.ink:5", "main.ink:15", "main.ink:18", "chapters/forest.ink:4"]);
+            await Assert
+                .That(references.Items.Select(i => i.Location))
+                .IsEquivalentTo([
+                    "main.ink:5",
+                    "main.ink:15",
+                    "main.ink:18",
+                    "chapters/forest.ink:4",
+                ]);
             await Assert.That(references.Items[0].IsDefinition).IsTrue();
             await Assert.That(references.Items[1].Match).IsEqualTo("has_torch");
             await Assert.That(references.Items[1].Before).IsEqualTo("* {");
-            await Assert.That(references.Header).IsEqualTo("variable has_torch: 3 references in 2 files");
+            await Assert
+                .That(references.Header)
+                .IsEqualTo("variable has_torch: 3 references in 2 files");
 
             // Opening the last one goes to the other file; stepping on cycles back to the definition.
             references.OpenCommand.Execute(references.Items[3]);
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/forest.ink");
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "chapters/forest.ink"
+            );
             await Assert.That(app.Shell.ActiveDocument!.Caret.Line).IsEqualTo(4);
             app.Shell.NextReferenceCommand.Execute(null);
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "main.ink");
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "main.ink"
+            );
             await Assert.That(app.Shell.ActiveDocument!.Caret.Line).IsEqualTo(5);
         });
 
@@ -177,12 +210,19 @@ public class NavigationTests
             town.Caret = PositionOf(town.Document.Text, "light:");
             await app.Shell.FindReferencesCommand.ExecuteAsync(null);
             await Assert.That(references.Target?.QualifiedName).IsEqualTo("forest.light");
-            await Assert.That(references.Items.Select(i => i.Location)).IsEquivalentTo(["chapters/forest.ink:3", "chapters/town.ink:6"]);
+            await Assert
+                .That(references.Items.Select(i => i.Location))
+                .IsEquivalentTo(["chapters/forest.ink:3", "chapters/town.ink:6"]);
 
             // A new use of it shows up after the next compile.
-            forest.Document.Insert(forest.Document.Text.IndexOf("A quiet clearing", StringComparison.Ordinal), "{forest.light: Lit.}\n");
+            forest.Document.Insert(
+                forest.Document.Text.IndexOf("A quiet clearing", StringComparison.Ordinal),
+                "{forest.light: Lit.}\n"
+            );
             await UiTestHelpers.WaitUntil(() => references.Items.Count == 3);
-            await Assert.That(references.Items.Select(i => i.Location)).Contains("chapters/forest.ink:10");
+            await Assert
+                .That(references.Items.Select(i => i.Location))
+                .Contains("chapters/forest.ink:10");
         });
 
     [Test]
@@ -217,7 +257,12 @@ public class NavigationTests
 
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
             await app.WaitForCompileAfter(() =>
-                forest.Document.Text = forest.Document.Text.Replace("-> town.square", "-> town.sqare", StringComparison.Ordinal));
+                forest.Document.Text = forest.Document.Text.Replace(
+                    "-> town.square",
+                    "-> town.sqare",
+                    StringComparison.Ordinal
+                )
+            );
 
             var issues = app.Shell.Factory.IssuesTool;
             var error = issues.Items.FirstOrDefault(i => i.Severity == IssueSeverity.Error);
@@ -227,7 +272,9 @@ public class NavigationTests
 
             app.Shell.OpenDocument(app.Project.Project.Main);
             issues.OpenCommand.Execute(error);
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument == forest && forest.Caret.Line == error.Issue.Line);
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument == forest && forest.Caret.Line == error.Issue.Line
+            );
             await Assert.That(app.Shell.ActiveDocument).IsEqualTo(forest);
             await Assert.That(forest.Caret.Line).IsEqualTo(error.Issue.Line!.Value);
 

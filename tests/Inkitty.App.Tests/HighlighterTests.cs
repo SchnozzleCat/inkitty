@@ -20,14 +20,32 @@ public class HighlighterTests
         -> END
         """;
 
-    private static List<List<(int Start, string Scopes)>> AllTokens(InkHighlighter highlighter, TextDocument document) =>
-        [.. Enumerable.Range(1, document.LineCount).Select(n => highlighter.TokensForLine(n).Select(t => (t.StartIndex, string.Join(' ', t.Scopes))).ToList())];
+    private static List<List<(int Start, string Scopes)>> AllTokens(
+        InkHighlighter highlighter,
+        TextDocument document
+    ) =>
+        [
+            .. Enumerable
+                .Range(1, document.LineCount)
+                .Select(n =>
+                    highlighter
+                        .TokensForLine(n)
+                        .Select(t => (t.StartIndex, string.Join(' ', t.Scopes)))
+                        .ToList()
+                ),
+        ];
 
     private static (InkHighlighter Highlighter, TextDocument Document) Create(string text)
     {
         var document = new TextDocument(text);
         var editor = new TextEditor { Document = document };
-        return (new InkHighlighter(editor, new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.LightPlus)), document);
+        return (
+            new InkHighlighter(
+                editor,
+                new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.LightPlus)
+            ),
+            document
+        );
     }
 
     [Test]
@@ -36,8 +54,12 @@ public class HighlighterTests
         {
             var (highlighter, _) = Create(Story);
 
-            await Assert.That(string.Join(' ', highlighter.TokensForLine(2).SelectMany(t => t.Scopes))).Contains("entity.name.function.knot.ink");
-            await Assert.That(string.Join(' ', highlighter.TokensForLine(4).SelectMany(t => t.Scopes))).Contains("comment.block");
+            await Assert
+                .That(string.Join(' ', highlighter.TokensForLine(2).SelectMany(t => t.Scopes)))
+                .Contains("entity.name.function.knot.ink");
+            await Assert
+                .That(string.Join(' ', highlighter.TokensForLine(4).SelectMany(t => t.Scopes)))
+                .Contains("comment.block");
         });
 
     [Test]
@@ -70,11 +92,16 @@ public class HighlighterTests
         {
             var document = new TextDocument("Plain");
             var editor = new TextEditor { Document = document };
-            using var highlighter = new InkHighlighter(editor, new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.LightPlus));
+            using var highlighter = new InkHighlighter(
+                editor,
+                new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.LightPlus)
+            );
 
             editor.Document = new TextDocument("=== knot ===");
 
-            await Assert.That(string.Join(' ', highlighter.TokensForLine(1).SelectMany(t => t.Scopes))).Contains("entity.name.function.knot.ink");
+            await Assert
+                .That(string.Join(' ', highlighter.TokensForLine(1).SelectMany(t => t.Scopes)))
+                .Contains("entity.name.function.knot.ink");
         });
 
     [Test]
@@ -84,7 +111,9 @@ public class HighlighterTests
             var (highlighter, _) = Create(Story);
             highlighter.TryGetThemeColor("editor.background", out var light);
 
-            highlighter.SetTheme(new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.DarkPlus));
+            highlighter.SetTheme(
+                new InkTextMateRegistry(TextMateSharp.Grammars.ThemeName.DarkPlus)
+            );
             highlighter.TryGetThemeColor("editor.background", out var dark);
 
             await Assert.That(dark).IsNotNull();

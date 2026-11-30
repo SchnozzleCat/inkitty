@@ -12,7 +12,8 @@ public enum LineEnding
 /// <summary>How a text file was stored on disk, so saving can round-trip it.</summary>
 public readonly record struct TextFormat(LineEnding LineEnding, bool HasBom)
 {
-    public static TextFormat Default { get; } = new(OperatingSystem.IsWindows() ? LineEnding.CrLf : LineEnding.Lf, HasBom: false);
+    public static TextFormat Default { get; } =
+        new(OperatingSystem.IsWindows() ? LineEnding.CrLf : LineEnding.Lf, HasBom: false);
 }
 
 /// <summary>
@@ -48,9 +49,10 @@ public static class TextFileCodec
             }
         }
 
-        var lineEnding = crlf == 0 && lf == 0
-            ? TextFormat.Default.LineEnding
-            : crlf > lf ? LineEnding.CrLf : LineEnding.Lf;
+        var lineEnding =
+            crlf == 0 && lf == 0 ? TextFormat.Default.LineEnding
+            : crlf > lf ? LineEnding.CrLf
+            : LineEnding.Lf;
 
         return (NormalizeNewlines(raw), new TextFormat(lineEnding, hasBom));
     }
@@ -58,7 +60,10 @@ public static class TextFileCodec
     public static byte[] Encode(string text, TextFormat format)
     {
         var normalized = NormalizeNewlines(text);
-        var withEndings = format.LineEnding == LineEnding.CrLf ? normalized.Replace("\n", "\r\n", StringComparison.Ordinal) : normalized;
+        var withEndings =
+            format.LineEnding == LineEnding.CrLf
+                ? normalized.Replace("\n", "\r\n", StringComparison.Ordinal)
+                : normalized;
         var body = Utf8NoBom.GetBytes(withEndings);
         return format.HasBom ? [.. Utf8Bom, .. body] : body;
     }
@@ -68,5 +73,6 @@ public static class TextFileCodec
             ? text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n')
             : text;
 
-    public static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+    public static string Hash(ReadOnlySpan<byte> bytes) =>
+        Convert.ToHexString(SHA256.HashData(bytes));
 }

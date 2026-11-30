@@ -38,15 +38,23 @@ public class CompletionEngineTests
         return CompletionEngine.Complete(text, new SourcePosition(insertAt + 1, column), defs);
     }
 
-    private static IEnumerable<string> Names(CompletionResult? result) => result?.Items.Select(i => i.Text) ?? [];
+    private static IEnumerable<string> Names(CompletionResult? result) =>
+        result?.Items.Select(i => i.Text) ?? [];
 
     [Test]
     public async Task Divert_offers_knots_stitches_and_labels_but_not_variables()
     {
         var result = At("-> |");
         await Assert.That(result?.Context).IsEqualTo(CompletionContext.Divert);
-        await Assert.That(Names(result)).Contains("forest").And.Contains("town").And.Contains("forest.clearing")
-            .And.Contains("town.square").And.Contains("forest.light").And.Contains("END").And.Contains("DONE");
+        await Assert
+            .That(Names(result))
+            .Contains("forest")
+            .And.Contains("town")
+            .And.Contains("forest.clearing")
+            .And.Contains("town.square")
+            .And.Contains("forest.light")
+            .And.Contains("END")
+            .And.Contains("DONE");
         await Assert.That(Names(result)).DoesNotContain("coins").And.DoesNotContain("double");
     }
 
@@ -54,9 +62,18 @@ public class CompletionEngineTests
     public async Task Divert_inside_a_knot_names_its_own_stitches_and_labels_briefly()
     {
         var result = At("-> |", afterLine: 10); // inside forest.clearing
-        await Assert.That(Names(result)).Contains("path").And.Contains("light").And.Contains("town.square");
+        await Assert
+            .That(Names(result))
+            .Contains("path")
+            .And.Contains("light")
+            .And.Contains("town.square");
         await Assert.That(Names(result)).DoesNotContain("forest.path");
-        await Assert.That(result!.Items[0].Text).IsEqualTo("clearing").Or.IsEqualTo("path").Or.IsEqualTo("light").Or.IsEqualTo("regroup");
+        await Assert
+            .That(result!.Items[0].Text)
+            .IsEqualTo("clearing")
+            .Or.IsEqualTo("path")
+            .Or.IsEqualTo("light")
+            .Or.IsEqualTo("regroup");
     }
 
     [Test]
@@ -87,9 +104,18 @@ public class CompletionEngineTests
     {
         var result = At("You have {|");
         await Assert.That(result?.Context).IsEqualTo(CompletionContext.Logic);
-        await Assert.That(Names(result)).Contains("double").And.Contains("playSound").And.Contains("RANDOM")
-            .And.Contains("TURNS_SINCE").And.Contains("coins").And.Contains("MAX").And.Contains("mood")
-            .And.Contains("forest").And.Contains("forest.clearing").And.Contains("forest.light");
+        await Assert
+            .That(Names(result))
+            .Contains("double")
+            .And.Contains("playSound")
+            .And.Contains("RANDOM")
+            .And.Contains("TURNS_SINCE")
+            .And.Contains("coins")
+            .And.Contains("MAX")
+            .And.Contains("mood")
+            .And.Contains("forest")
+            .And.Contains("forest.clearing")
+            .And.Contains("forest.light");
     }
 
     [Test]
@@ -194,8 +220,19 @@ public class CompletionEngineTests
     {
         var defs = new List<SymbolDefinition>
         {
-            new("mood", "mood", SymbolKind.List, new SourceRange("main.ink", new(1, 6), new(1, 10))),
-            new("calm", "mood.calm", SymbolKind.ListItem, new SourceRange("main.ink", new(1, 13), new(1, 17)), "mood"),
+            new(
+                "mood",
+                "mood",
+                SymbolKind.List,
+                new SourceRange("main.ink", new(1, 6), new(1, 10))
+            ),
+            new(
+                "calm",
+                "mood.calm",
+                SymbolKind.ListItem,
+                new SourceRange("main.ink", new(1, 13), new(1, 17)),
+                "mood"
+            ),
         };
         var result = CompletionEngine.Complete("{mood.}", new SourcePosition(1, 7), defs);
         await Assert.That(Names(result)).IsEquivalentTo(["calm"]);

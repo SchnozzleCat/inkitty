@@ -24,5 +24,4 @@ public static class UiTestHelpers
         Dispatcher.UIThread.RunJobs();
         return true;
     }
-
 }

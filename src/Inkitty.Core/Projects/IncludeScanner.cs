@@ -46,14 +46,18 @@ public static class IncludeScanner
     }
 
     /// <summary>Removes comment text from one line, tracking block comments across lines.</summary>
-    private static ReadOnlySpan<char> StripComments(ReadOnlySpan<char> line, ref bool inBlockComment)
+    private static ReadOnlySpan<char> StripComments(
+        ReadOnlySpan<char> line,
+        ref bool inBlockComment
+    )
     {
         if (!inBlockComment && line.IndexOf('/') < 0)
         {
             return line;
         }
 
-        Span<char> buffer = line.Length <= 512 ? stackalloc char[line.Length] : new char[line.Length];
+        Span<char> buffer =
+            line.Length <= 512 ? stackalloc char[line.Length] : new char[line.Length];
         var length = 0;
 
         for (var i = 0; i < line.Length; i++)

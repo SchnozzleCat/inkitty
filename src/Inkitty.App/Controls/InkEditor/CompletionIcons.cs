@@ -68,7 +68,12 @@ internal static partial class CompletionIcons
         };
         foreach (var geometry in GeometryOf(kind))
         {
-            var path = new Path { Data = geometry, Stretch = Stretch.None, Fill = Brushes.Gray };
+            var path = new Path
+            {
+                Data = geometry,
+                Stretch = Stretch.None,
+                Fill = Brushes.Gray,
+            };
 
             // Follows theme changes; the popup's logical parent is the window, so app resources resolve.
             path.Bind(Shape.FillProperty, path.GetResourceObservable(BrushKey(kind)));
@@ -80,7 +85,9 @@ internal static partial class CompletionIcons
 
     private static Geometry[] Load(string icon)
     {
-        using var stream = AssetLoader.Open(new Uri($"avares://Inkitty.App/Assets/Icons/Codicons/{icon}.svg"));
+        using var stream = AssetLoader.Open(
+            new Uri($"avares://Inkitty.App/Assets/Icons/Codicons/{icon}.svg")
+        );
         using var reader = new StreamReader(stream);
         var svg = reader.ReadToEnd();
 

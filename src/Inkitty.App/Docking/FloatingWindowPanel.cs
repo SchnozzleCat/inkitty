@@ -37,13 +37,19 @@ public sealed class FloatingWindowPanel : MdiLayoutPanel
 
     private static Size SizeFor(Control child, Size available)
     {
-        if (child.DataContext is not IMdiDocument { MdiState: MdiWindowState.Normal } document
+        if (
+            child.DataContext is not IMdiDocument { MdiState: MdiWindowState.Normal } document
             || document.MdiBounds is not { Width: > 0, Height: > 0 } bounds
-            || double.IsNaN(bounds.Width) || double.IsNaN(bounds.Height))
+            || double.IsNaN(bounds.Width)
+            || double.IsNaN(bounds.Height)
+        )
         {
             return available;
         }
 
-        return new Size(Math.Min(bounds.Width, available.Width), Math.Min(bounds.Height, available.Height));
+        return new Size(
+            Math.Min(bounds.Width, available.Width),
+            Math.Min(bounds.Height, available.Height)
+        );
     }
 }

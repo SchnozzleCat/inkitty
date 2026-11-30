@@ -1,6 +1,6 @@
-using Avalonia.VisualTree;
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.VisualTree;
 using Inkitty.App.Docking;
 using Inkitty.App.StoryMap;
 using Inkitty.App.Tests.Infrastructure;
@@ -14,7 +14,9 @@ public class StoryMapTests
 {
     private static async Task Choose(PlayerToolViewModel player, string text)
     {
-        player.ChooseCommand.Execute(player.Choices.Single(c => c.Text.Contains(text, StringComparison.Ordinal)));
+        player.ChooseCommand.Execute(
+            player.Choices.Single(c => c.Text.Contains(text, StringComparison.Ordinal))
+        );
         await UiTestHelpers.WaitUntil(() => !player.IsBusy);
     }
 
@@ -59,7 +61,13 @@ public class StoryMapTests
 
             // The control renders the same graph and progress.
             var control = MapControl(app)!;
-            await Assert.That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Nodes.Count == map.Graph.Nodes.Count)).IsTrue();
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() =>
+                        control.MapLayout.Nodes.Count == map.Graph.Nodes.Count
+                    )
+                )
+                .IsTrue();
             await Assert.That(control.Progress).IsSameReferenceAs(map.Progress);
         });
 
@@ -71,10 +79,21 @@ public class StoryMapTests
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var control = MapControl(app)!;
-            await Assert.That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Nodes.Count > 0 && control.MapDrawCount > 0)).IsTrue();
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() =>
+                        control.MapLayout.Nodes.Count > 0 && control.MapDrawCount > 0
+                    )
+                )
+                .IsTrue();
 
             // Point at the map first (hovering a knot redraws it, to highlight the knot).
-            var centre = control.TranslatePoint(new Avalonia.Point(control.Bounds.Width / 2, control.Bounds.Height / 2), app.Window)!.Value;
+            var centre = control
+                .TranslatePoint(
+                    new Avalonia.Point(control.Bounds.Width / 2, control.Bounds.Height / 2),
+                    app.Window
+                )!
+                .Value;
             app.Window.MouseMove(centre, Avalonia.Input.RawInputModifiers.None);
             await UiTestHelpers.WaitUntil(() => false, 200); // let any follow-up frames settle
             var draws = control.MapDrawCount;
@@ -84,11 +103,18 @@ public class StoryMapTests
             app.Window.MouseDown(centre, Avalonia.Input.MouseButton.Left);
             for (var i = 1; i <= 10; i++)
             {
-                app.Window.MouseMove(centre + new Avalonia.Point(i * 8, i * 5), Avalonia.Input.RawInputModifiers.LeftMouseButton);
+                app.Window.MouseMove(
+                    centre + new Avalonia.Point(i * 8, i * 5),
+                    Avalonia.Input.RawInputModifiers.LeftMouseButton
+                );
                 Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             }
 
-            app.Window.MouseUp(centre + new Avalonia.Point(80, 50), Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.LeftMouseButton);
+            app.Window.MouseUp(
+                centre + new Avalonia.Point(80, 50),
+                Avalonia.Input.MouseButton.Left,
+                Avalonia.Input.RawInputModifiers.LeftMouseButton
+            );
             control.ZoomBy(1.25);
             await UiTestHelpers.WaitUntil(() => false, 200);
 
@@ -108,7 +134,9 @@ public class StoryMapTests
             var main = app.Shell.ActiveDocument!;
             await app.WaitForCompileAfter(() => main.Document.Insert(0, "// edited\n"));
 
-            await Assert.That(app.Shell.Factory.StoryMapTool.Progress.CurrentNode).IsEqualTo("forest");
+            await Assert
+                .That(app.Shell.Factory.StoryMapTool.Progress.CurrentNode)
+                .IsEqualTo("forest");
         });
 
     [Test]
@@ -119,10 +147,18 @@ public class StoryMapTests
             await app.OpenAsync(TestProjects.WriteMultiFile());
 
             app.Shell.Factory.StoryMapTool.OpenNodeCommand.Execute("town.square");
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/town.ink");
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "chapters/town.ink"
+            );
 
-            await Assert.That(app.Shell.ActiveDocument?.RelativePath).IsEqualTo("chapters/town.ink");
-            await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.Caret.Line == 4)).IsTrue();
+            await Assert
+                .That(app.Shell.ActiveDocument?.RelativePath)
+                .IsEqualTo("chapters/town.ink");
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.Caret.Line == 4)
+                )
+                .IsTrue();
         });
 
     [Test]
@@ -163,10 +199,18 @@ public class StoryMapTests
             await Choose(player, "forest");
 
             app.Shell.RevealStoryPositionCommand.Execute(null);
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/forest.ink");
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "chapters/forest.ink"
+            );
 
-            await Assert.That(app.Shell.ActiveDocument?.RelativePath).IsEqualTo("chapters/forest.ink");
-            await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.Caret.Line == 2)).IsTrue();
+            await Assert
+                .That(app.Shell.ActiveDocument?.RelativePath)
+                .IsEqualTo("chapters/forest.ink");
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.Caret.Line == 2)
+                )
+                .IsTrue();
 
             // Each transcript line can be revealed too.
             var paragraph = player.Items.OfType<PlayerParagraph>().First();
@@ -182,7 +226,12 @@ public class StoryMapTests
             var graph = app.Shell.Factory.StoryMapTool.Graph;
             var sizes = new StoryMapLayoutEngine.Measurements(
                 graph.Nodes.ToDictionary(n => n.Id, _ => new Avalonia.Size(80, 30)),
-                graph.Edges.Select(e => e.Label).OfType<string>().Distinct().ToDictionary(l => l, _ => new Avalonia.Size(60, 14)));
+                graph
+                    .Edges.Select(e => e.Label)
+                    .OfType<string>()
+                    .Distinct()
+                    .ToDictionary(l => l, _ => new Avalonia.Size(60, 14))
+            );
 
             var layout = StoryMapLayoutEngine.Compute(graph, sizes);
             var bounds = new Avalonia.Rect(layout.Size).Inflate(1);
@@ -190,8 +239,12 @@ public class StoryMapTests
             await Assert.That(layout.Nodes.Count).IsEqualTo(graph.Nodes.Count);
             await Assert.That(layout.Edges.Count).IsEqualTo(graph.Edges.Count);
             await Assert.That(layout.Nodes.All(n => bounds.Contains(n.Bounds))).IsTrue();
-            await Assert.That(layout.Edges.All(e => e.Route.Count > 0 && bounds.Contains(e.ArrowTip))).IsTrue();
-            await Assert.That(layout.Find(StoryGraph.StartId)!.Bounds.Top).IsLessThan(layout.Find(StoryGraph.EndId)!.Bounds.Top);
+            await Assert
+                .That(layout.Edges.All(e => e.Route.Count > 0 && bounds.Contains(e.ArrowTip)))
+                .IsTrue();
+            await Assert
+                .That(layout.Find(StoryGraph.StartId)!.Bounds.Top)
+                .IsLessThan(layout.Find(StoryGraph.EndId)!.Bounds.Top);
         });
 
     [Test]
@@ -204,9 +257,18 @@ public class StoryMapTests
 
             async Task AllLinked(string when)
             {
-                await Assert.That(player.Items.OfType<PlayerParagraph>().All(p => p.HasSource)).IsTrue().Because($"paragraphs after {when}");
-                await Assert.That(player.Items.OfType<PlayerChoiceEcho>().All(c => c.HasSource)).IsTrue().Because($"choices after {when}");
-                await Assert.That(app.Shell.Factory.StoryMapTool.Progress.CurrentNode).IsNotNull().Because($"map after {when}");
+                await Assert
+                    .That(player.Items.OfType<PlayerParagraph>().All(p => p.HasSource))
+                    .IsTrue()
+                    .Because($"paragraphs after {when}");
+                await Assert
+                    .That(player.Items.OfType<PlayerChoiceEcho>().All(c => c.HasSource))
+                    .IsTrue()
+                    .Because($"choices after {when}");
+                await Assert
+                    .That(app.Shell.Factory.StoryMapTool.Progress.CurrentNode)
+                    .IsNotNull()
+                    .Because($"map after {when}");
             }
 
             await Choose(player, "forest");
@@ -242,9 +304,17 @@ public class StoryMapTests
             await Assert.That(plain.IsConditional).IsFalse();
 
             var control = MapControl(app)!;
-            await Assert.That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Edges.Count == graph.Edges.Count)).IsTrue();
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() =>
+                        control.MapLayout.Edges.Count == graph.Edges.Count
+                    )
+                )
+                .IsTrue();
             var drawnTorch = control.MapLayout.Edges.Single(e => e.To == "light_torch");
-            var drawnPlain = control.MapLayout.Edges.Single(e => e.From == "start" && e.To == "forest");
+            var drawnPlain = control.MapLayout.Edges.Single(e =>
+                e.From == "start" && e.To == "forest"
+            );
 
             await Assert.That(drawnTorch.Condition).IsEqualTo("{has_torch}");
             await Assert.That(drawnTorch.LabelCenter).IsNotNull();
@@ -255,14 +325,17 @@ public class StoryMapTests
     [Test]
     public async Task Tunnels_threads_and_auto_enters_are_drawn_differently()
     {
-        static MapEdge Edge(StoryEdgeKind kind, string? condition = null) => new("a", "b", kind, null, [], default, null, condition);
+        static MapEdge Edge(StoryEdgeKind kind, string? condition = null) =>
+            new("a", "b", kind, null, [], default, null, condition);
 
         var conditional = StoryMapControl.DashFor(Edge(StoryEdgeKind.Choice, "{x}"));
         var tunnel = StoryMapControl.DashFor(Edge(StoryEdgeKind.Tunnel, "{x}"));
         var thread = StoryMapControl.DashFor(Edge(StoryEdgeKind.Thread));
 
         await Assert.That(tunnel).IsNotNull();
-        await Assert.That(StoryMapControl.DashFor(Edge(StoryEdgeKind.TunnelOnwards))).IsSameReferenceAs(tunnel);
+        await Assert
+            .That(StoryMapControl.DashFor(Edge(StoryEdgeKind.TunnelOnwards)))
+            .IsSameReferenceAs(tunnel);
         await Assert.That(StoryMapControl.DashFor(Edge(StoryEdgeKind.AfterTunnel))).IsNull(); // the way on is an ordinary line
         await Assert.That(new[] { conditional, tunnel, thread }.Distinct().Count()).IsEqualTo(3);
 
@@ -288,21 +361,39 @@ public class StoryMapTests
         ];
 
         var forShared = StoryMapControl.TunnelEdges(edges, "shared");
-        await Assert.That(forShared!.Select(e => $"{e.From}->{e.To}").Order()).IsEquivalentTo(["one->shared", "one->two", "shared->escape", "two->shared", "two->three"]);
+        await Assert
+            .That(forShared!.Select(e => $"{e.From}->{e.To}").Order())
+            .IsEquivalentTo([
+                "one->shared",
+                "one->two",
+                "shared->escape",
+                "two->shared",
+                "two->three",
+            ]);
         await Assert.That(StoryMapControl.TunnelEdges(edges, "two")).IsNull(); // not a tunnel
 
         // Hovering one caller's line picks out only that caller's call and way on.
         var fromTwo = StoryMapControl.TunnelGroup(edges, edges[3]);
-        await Assert.That(fromTwo!.Select(e => $"{e.From}->{e.To}").Order()).IsEquivalentTo(["two->shared", "two->three"]);
+        await Assert
+            .That(fromTwo!.Select(e => $"{e.From}->{e.To}").Order())
+            .IsEquivalentTo(["two->shared", "two->three"]);
         await Assert.That(StoryMapControl.TunnelGroup(edges, edges[4])).IsNull();
     }
 
     [Test]
     public async Task Tunnel_lines_explain_themselves()
     {
-        await Assert.That(StoryMapControl.TooltipFor(E("hub", "b", StoryEdgeKind.Tunnel, "a"))).IsEqualTo("hub calls the tunnel b once a returns");
-        await Assert.That(StoryMapControl.TooltipFor(E("hub", "after", StoryEdgeKind.AfterTunnel, "a", "b"))).IsEqualTo("hub carries on to after once a, then b return");
-        await Assert.That(StoryMapControl.TooltipFor(E("b", "(end)", StoryEdgeKind.TunnelOnwards))).Contains("->->");
+        await Assert
+            .That(StoryMapControl.TooltipFor(E("hub", "b", StoryEdgeKind.Tunnel, "a")))
+            .IsEqualTo("hub calls the tunnel b once a returns");
+        await Assert
+            .That(
+                StoryMapControl.TooltipFor(E("hub", "after", StoryEdgeKind.AfterTunnel, "a", "b"))
+            )
+            .IsEqualTo("hub carries on to after once a, then b return");
+        await Assert
+            .That(StoryMapControl.TooltipFor(E("b", "(end)", StoryEdgeKind.TunnelOnwards)))
+            .Contains("->->");
     }
 
     [Test]
@@ -325,7 +416,8 @@ public class StoryMapTests
     public async Task Map_draws_a_shared_tunnel_from_each_caller() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = TestProjects.Write("""
+            var main = TestProjects.Write(
+                """
                 VAR yarn = 3
                 -> cat
                 === cat ===
@@ -339,21 +431,30 @@ public class StoryMapTests
                 + {yarn > 0} [Throw]
                     -> yarnthrow -> attracted
                 * [Leave] -> END
-                """);
+                """
+            );
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var control = MapControl(app)!;
-            await Assert.That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Edges.Count > 0)).IsTrue();
+            await Assert
+                .That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Edges.Count > 0))
+                .IsTrue();
 
             var yarn = StoryMapControl.TunnelEdges(control.MapLayout.Edges, "cat.yarnthrow")!;
-            await Assert.That(yarn.Select(e => $"{e.From}->{e.To}:{e.Kind}").Order()).IsEquivalentTo([
-                "cat->cat.yarnthrow:Tunnel",
-                "cat.attracted->cat.yarnthrow:Tunnel",
-            ]);
-            await Assert.That(control.MapLayout.Edges.Any(e => e.From == "cat.yarnthrow")).IsFalse();
+            await Assert
+                .That(yarn.Select(e => $"{e.From}->{e.To}:{e.Kind}").Order())
+                .IsEquivalentTo([
+                    "cat->cat.yarnthrow:Tunnel",
+                    "cat.attracted->cat.yarnthrow:Tunnel",
+                ]);
+            await Assert
+                .That(control.MapLayout.Edges.Any(e => e.From == "cat.yarnthrow"))
+                .IsFalse();
 
             // The pointer on a tunnel line finds it.
-            var call = control.MapLayout.Edges.Single(e => e.From == "cat.attracted" && e.To == "cat.yarnthrow");
+            var call = control.MapLayout.Edges.Single(e =>
+                e.From == "cat.attracted" && e.To == "cat.yarnthrow"
+            );
             var middle = call.Route[call.Route.Count / 2];
             await Assert.That(control.HitTestTunnelEdge(middle.End, 2)).IsEqualTo(call);
         });

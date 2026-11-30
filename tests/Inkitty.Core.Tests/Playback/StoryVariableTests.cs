@@ -44,7 +44,9 @@ public class StoryVariableTests
         var vars = ByName(session);
 
         // Constants are inlined by the compiler and temporaries aren't global, so neither is listed.
-        await Assert.That(vars.Keys).IsEquivalentTo(["coins", "lit", "mood", "name", "next", "price"]);
+        await Assert
+            .That(vars.Keys)
+            .IsEquivalentTo(["coins", "lit", "mood", "name", "next", "price"]);
         await Assert.That(vars["coins"].Value).IsEqualTo("3");
         await Assert.That(vars["coins"].Kind).IsEqualTo(StoryVariableKind.WholeNumber);
         await Assert.That(vars["price"].Value).IsEqualTo("1.5");

@@ -22,7 +22,8 @@ public sealed class StoryProgress
         StoryLocation? current,
         IReadOnlyList<StoryLocation> trail,
         IReadOnlyList<StoryLocation> offeredChoices,
-        bool hasEnded)
+        bool hasEnded
+    )
     {
         Path = path;
         VisitCounts = visitCounts;
@@ -34,7 +35,8 @@ public sealed class StoryProgress
         _takenSteps = [.. takenEdges.Select(e => (e.From, e.To))];
     }
 
-    public static StoryProgress Empty { get; } = new([], [], new Dictionary<string, int>(), null, [], [], hasEnded: false);
+    public static StoryProgress Empty { get; } =
+        new([], [], new Dictionary<string, int>(), null, [], [], hasEnded: false);
 
     /// <summary>Knots/stitches in the order the playthrough entered them (repeats kept, consecutive duplicates collapsed).</summary>
     public IReadOnlyList<string> Path { get; }
@@ -64,12 +66,17 @@ public sealed class StoryProgress
     public bool TookEdge(string from, string to) => _takenSteps.Contains((from, to));
 
     /// <summary>True if the playthrough took this edge (<paramref name="via"/> is its <see cref="StoryEdge.ViaKey"/>).</summary>
-    public bool TookEdge(string from, string to, string? via) => _takenEdges.Contains((from, to, via));
+    public bool TookEdge(string from, string to, string? via) =>
+        _takenEdges.Contains((from, to, via));
 
     /// <param name="graph">The graph of the story being played.</param>
     /// <param name="events">Everything the player has shown, in order.</param>
     /// <param name="visitCount">The runtime's visit count for a knot/stitch path (more accurate than counting output).</param>
-    public static StoryProgress Build(StoryGraph graph, IReadOnlyList<StoryEvent> events, Func<string, int>? visitCount = null)
+    public static StoryProgress Build(
+        StoryGraph graph,
+        IReadOnlyList<StoryEvent> events,
+        Func<string, int>? visitCount = null
+    )
     {
         List<string> path = [];
         List<StoryLocation> trail = [];
@@ -90,7 +97,10 @@ public sealed class StoryProgress
                 trail.Add(location);
             }
 
-            if (graph.NodeForRuntimePath(location.RuntimePath) is { } node && (path.Count == 0 || path[^1] != node))
+            if (
+                graph.NodeForRuntimePath(location.RuntimePath) is { } node
+                && (path.Count == 0 || path[^1] != node)
+            )
             {
                 path.Add(node);
             }
@@ -125,9 +135,10 @@ public sealed class StoryProgress
         Dictionary<string, int> counts = [];
         foreach (var node in graph.Nodes)
         {
-            var count = node.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch && visitCount is not null
-                ? visitCount(node.Id)
-                : 0;
+            var count =
+                node.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch && visitCount is not null
+                    ? visitCount(node.Id)
+                    : 0;
             count = Math.Max(count, path.Count(p => p == node.Id));
             if (count > 0)
             {
@@ -135,7 +146,12 @@ public sealed class StoryProgress
             }
         }
 
-        var (filled, takenEdges) = Trace(graph, path, counts, ended && graph.Find(StoryGraph.EndId) is not null);
+        var (filled, takenEdges) = Trace(
+            graph,
+            path,
+            counts,
+            ended && graph.Find(StoryGraph.EndId) is not null
+        );
         if (filled.Count > 0 && filled[^1] == StoryGraph.EndId)
         {
             counts[StoryGraph.EndId] = 1;
@@ -161,7 +177,11 @@ public sealed class StoryProgress
     /// </summary>
     /// <param name="ended">The story ended: add the edge to END from wherever it's written.</param>
     private static (List<string> Path, HashSet<(string, string, string?)> Taken) Trace(
-        StoryGraph graph, List<string> path, Dictionary<string, int> counts, bool ended)
+        StoryGraph graph,
+        List<string> path,
+        Dictionary<string, int> counts,
+        bool ended
+    )
     {
         HashSet<(string, string, string?)> taken = [];
         Stack<Frame> stack = [];
@@ -276,13 +296,20 @@ public sealed class StoryProgress
 
     /// <summary>An edge from the caller that carries on after the tunnels in <paramref name="frame"/>.</summary>
     private static StoryEdge? FindAfter(StoryGraph graph, Frame frame, string to) =>
-        graph.Edges.FirstOrDefault(e => e.From == frame.Caller && e.To == to && e.ViaKey == frame.ViaKey);
+        graph.Edges.FirstOrDefault(e =>
+            e.From == frame.Caller && e.To == to && e.ViaKey == frame.ViaKey
+        );
 
     /// <summary>An edge straight from one node to another, not part of a tunnel chain.</summary>
     private static StoryEdge? DirectEdge(StoryGraph graph, string from, string to) =>
         graph.Edges.FirstOrDefault(e => e.From == from && e.To == to && e.Via is null);
 
-    private static List<string>? ShortestVisitedChain(ILookup<string, string> outgoing, string from, string to, Dictionary<string, int> counts)
+    private static List<string>? ShortestVisitedChain(
+        ILookup<string, string> outgoing,
+        string from,
+        string to,
+        Dictionary<string, int> counts
+    )
     {
         const int MaxDepth = 4;
         Dictionary<string, string> cameFrom = [];
@@ -324,7 +351,8 @@ public sealed class StoryProgress
         return new FileProgress(
             Trail.Where(InFile).Select(l => l.Line).ToHashSet(),
             Current is { } c && InFile(c) && !HasEnded ? c.Line : null,
-            OfferedChoices.Where(InFile).Select(l => l.Line).ToHashSet());
+            OfferedChoices.Where(InFile).Select(l => l.Line).ToHashSet()
+        );
     }
 }
 
@@ -332,7 +360,11 @@ public sealed class StoryProgress
 /// <param name="VisitedLines">Lines the story produced output from.</param>
 /// <param name="CurrentLine">The line the story most recently output, if it's in this file.</param>
 /// <param name="ChoiceLines">Lines with choices on offer right now.</param>
-public sealed record FileProgress(IReadOnlySet<int> VisitedLines, int? CurrentLine, IReadOnlySet<int> ChoiceLines)
+public sealed record FileProgress(
+    IReadOnlySet<int> VisitedLines,
+    int? CurrentLine,
+    IReadOnlySet<int> ChoiceLines
+)
 {
     public static FileProgress None { get; } = new(new HashSet<int>(), null, new HashSet<int>());
 

@@ -14,17 +14,33 @@ public static class StoryGraphBuilder
     /// <param name="mainFile">Project-relative main file, where the start node points.</param>
     /// <param name="resolveFile">Maps the file name in ink debug metadata to a project-relative path.</param>
     /// <param name="sourceText">Text of a project file, used to show conditions exactly as written.</param>
-    public static StoryGraph Build(Story story, string mainFile, Func<string?, string?> resolveFile, Func<string, string?>? sourceText = null)
+    public static StoryGraph Build(
+        Story story,
+        string mainFile,
+        Func<string?, string?> resolveFile,
+        Func<string, string?>? sourceText = null
+    )
     {
         var conditions = new ConditionFormatter(resolveFile, sourceText);
         SourceRange? RangeOf(Ink.Parsed.Object? obj) => RangeOfMetadata(obj?.debugMetadata);
         SourceRange? IdRange(Identifier? id) => RangeOfMetadata(id?.debugMetadata);
         SourceRange? RangeOfMetadata(Ink.Runtime.DebugMetadata? metadata)
         {
-            return metadata is { startLineNumber: > 0 } && resolveFile(metadata.fileName) is { } file ? metadata.ToRange(file) : null;
+            return
+                metadata is { startLineNumber: > 0 } && resolveFile(metadata.fileName) is { } file
+                ? metadata.ToRange(file)
+                : null;
         }
 
-        List<StoryNode> nodes = [new(StoryGraph.StartId, "Beginning", StoryNodeKind.Start, SourceRange.WholeLine(mainFile, 1))];
+        List<StoryNode> nodes =
+        [
+            new(
+                StoryGraph.StartId,
+                "Beginning",
+                StoryNodeKind.Start,
+                SourceRange.WholeLine(mainFile, 1)
+            ),
+        ];
         foreach (var flow in story.FindAll<FlowBase>(f => f is Knot or Stitch && !f.isFunction))
         {
             if (IdOf(flow) is not { } id)
@@ -32,14 +48,29 @@ public static class StoryGraphBuilder
                 continue;
             }
 
-            nodes.Add(flow is Stitch
-                ? new StoryNode(id, flow.identifier.name, StoryNodeKind.Stitch, IdRange(flow.identifier), IdOf(flow.parent as FlowBase))
-                : new StoryNode(id, flow.identifier.name, StoryNodeKind.Knot, IdRange(flow.identifier)));
+            nodes.Add(
+                flow is Stitch
+                    ? new StoryNode(
+                        id,
+                        flow.identifier.name,
+                        StoryNodeKind.Stitch,
+                        IdRange(flow.identifier),
+                        IdOf(flow.parent as FlowBase)
+                    )
+                    : new StoryNode(
+                        id,
+                        flow.identifier.name,
+                        StoryNodeKind.Knot,
+                        IdRange(flow.identifier)
+                    )
+            );
         }
 
         List<StoryEdge> edges = [];
         // A divert inside a DivertTarget ("<- t(-> back)", "VAR x = -> a") is a value, not a way out of where it's written.
-        var diverts = story.FindAll<Divert>(d => !d.isFunctionCall && !d.isEmpty && d.target is not null && d.parent is not DivertTarget);
+        var diverts = story.FindAll<Divert>(d =>
+            !d.isFunctionCall && !d.isEmpty && d.target is not null && d.parent is not DivertTarget
+        );
         var threaded = ThreadedFlows(diverts);
         foreach (var divert in diverts)
         {
@@ -72,7 +103,9 @@ public static class StoryGraphBuilder
             if (divert.parent is TunnelOnwards)
             {
                 // "->-> target": leave the tunnel for somewhere other than the caller.
-                edges.Add(new StoryEdge(ownerId, to, StoryEdgeKind.TunnelOnwards, Range: RangeOf(divert)));
+                edges.Add(
+                    new StoryEdge(ownerId, to, StoryEdgeKind.TunnelOnwards, Range: RangeOf(divert))
+                );
                 continue;
             }
 
@@ -90,28 +123,58 @@ public static class StoryGraphBuilder
             {
                 if (divert.isTunnel)
                 {
-                    edges.Add(new StoryEdge(ownerId, to, StoryEdgeKind.Tunnel, Range: RangeOf(divert), Via: via));
+                    edges.Add(
+                        new StoryEdge(
+                            ownerId,
+                            to,
+                            StoryEdgeKind.Tunnel,
+                            Range: RangeOf(divert),
+                            Via: via
+                        )
+                    );
                 }
                 else if (to != ownerId) // "-> a -> here" is just coming back
                 {
-                    edges.Add(new StoryEdge(ownerId, to, StoryEdgeKind.AfterTunnel, Range: RangeOf(divert), Via: via));
+                    edges.Add(
+                        new StoryEdge(
+                            ownerId,
+                            to,
+                            StoryEdgeKind.AfterTunnel,
+                            Range: RangeOf(divert),
+                            Via: via
+                        )
+                    );
                 }
 
                 continue;
             }
 
             var choice = EnclosingChoice(divert);
-            var kind = divert.isTunnel ? StoryEdgeKind.Tunnel
+            var kind =
+                divert.isTunnel ? StoryEdgeKind.Tunnel
                 : divert.isThread ? StoryEdgeKind.Thread
                 : choice is not null ? StoryEdgeKind.Choice
                 : StoryEdgeKind.Divert;
-            edges.Add(new StoryEdge(ownerId, to, kind, choice is null ? null : LabelOf(choice), RangeOf(choice ?? (Ink.Parsed.Object)divert), conditions.For(divert, choice)));
+            edges.Add(
+                new StoryEdge(
+                    ownerId,
+                    to,
+                    kind,
+                    choice is null ? null : LabelOf(choice),
+                    RangeOf(choice ?? (Ink.Parsed.Object)divert),
+                    conditions.For(divert, choice)
+                )
+            );
         }
 
         // A knot that starts straight with a stitch flows into it (ink's auto-enter rule).
         foreach (var knot in story.FindAll<Knot>(k => !k.isFunction))
         {
-            if (knot.content.FirstOrDefault() is Stitch { hasParameters: false } first && IdOf(knot) is { } from && IdOf(first) is { } to)
+            if (
+                knot.content.FirstOrDefault() is Stitch { hasParameters: false } first
+                && IdOf(knot) is { } from
+                && IdOf(first) is { } to
+            )
             {
                 edges.Add(new StoryEdge(from, to, StoryEdgeKind.Auto));
             }
@@ -146,16 +209,18 @@ public static class StoryGraphBuilder
     }
 
     /// <summary>The graph node for a knot, stitch or the top level of the story.</summary>
-    private static string? NodeOf(FlowBase? flow) => flow is Story ? StoryGraph.StartId : IdOf(flow);
+    private static string? NodeOf(FlowBase? flow) =>
+        flow is Story ? StoryGraph.StartId : IdOf(flow);
 
     /// <summary>The node a divert leads to, or null for variable or unresolved targets.</summary>
-    private static string? TargetOf(Divert divert) => divert switch
-    {
-        { isEnd: true } or { isDone: true } => StoryGraph.EndId,
-        { targetContent: FlowBase { isFunction: false } flow } => NodeOf(flow),
-        { targetContent: Choice or Gather } => NodeOf(divert.targetContent.ClosestFlowBase()),
-        _ => null,
-    };
+    private static string? TargetOf(Divert divert) =>
+        divert switch
+        {
+            { isEnd: true } or { isDone: true } => StoryGraph.EndId,
+            { targetContent: FlowBase { isFunction: false } flow } => NodeOf(flow),
+            { targetContent: Choice or Gather } => NodeOf(divert.targetContent.ClosestFlowBase()),
+            _ => null,
+        };
 
     /// <summary>
     /// The tunnels before this divert in a chain like <c>-> a -> b -> c</c>, in order (ink parses a chain as
@@ -174,7 +239,10 @@ public static class StoryGraphBuilder
         var current = divert;
         for (var i = siblings.IndexOf(divert) - 1; i >= 0; i--)
         {
-            if (siblings[i] is not Divert { isTunnel: true } previous || !OnSameLine(previous, current))
+            if (
+                siblings[i] is not Divert { isTunnel: true } previous
+                || !OnSameLine(previous, current)
+            )
             {
                 break;
             }
@@ -195,15 +263,21 @@ public static class StoryGraphBuilder
     }
 
     private static bool OnSameLine(Ink.Parsed.Object a, Ink.Parsed.Object b) =>
-        a.debugMetadata is { } first && b.debugMetadata is { } second
-        && first.fileName == second.fileName && first.endLineNumber == second.startLineNumber;
+        a.debugMetadata is { } first
+        && b.debugMetadata is { } second
+        && first.fileName == second.fileName
+        && first.endLineNumber == second.startLineNumber;
 
-    private static string? IdOf(FlowBase? flow) => flow switch
-    {
-        null or Story => null,
-        Stitch { parent: Knot knot } => knot.identifier?.name is { } k && flow.identifier?.name is { } s ? $"{k}.{s}" : null,
-        _ => flow.identifier?.name,
-    };
+    private static string? IdOf(FlowBase? flow) =>
+        flow switch
+        {
+            null or Story => null,
+            Stitch { parent: Knot knot } => knot.identifier?.name is { } k
+            && flow.identifier?.name is { } s
+                ? $"{k}.{s}"
+                : null,
+            _ => flow.identifier?.name,
+        };
 
     /// <summary>
     /// The choice a divert belongs to. Content on lines after a choice is a sibling of the choice in the
@@ -247,7 +321,9 @@ public static class StoryGraphBuilder
         }
 
         var text = new StringBuilder();
-        foreach (var part in (IEnumerable<ContentList?>)[choice.startContent, choice.choiceOnlyContent])
+        foreach (
+            var part in (IEnumerable<ContentList?>)[choice.startContent, choice.choiceOnlyContent]
+        )
         {
             foreach (var piece in part?.FindAll<Text>() ?? [])
             {
@@ -255,7 +331,10 @@ public static class StoryGraphBuilder
             }
         }
 
-        var label = string.Join(' ', text.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var label = string.Join(
+            ' ',
+            text.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        );
         return label.Length switch
         {
             0 => null,
@@ -268,14 +347,24 @@ public static class StoryGraphBuilder
     /// Works out which conditions guard a divert: the choice's own <c>{conditions}</c>, and any conditional
     /// blocks (<c>{ cond: -> a | -> b }</c>, <c>- cond:</c> / <c>- else:</c> branches) it sits inside.
     /// </summary>
-    private sealed class ConditionFormatter(Func<string?, string?> resolveFile, Func<string, string?>? sourceText)
+    private sealed class ConditionFormatter(
+        Func<string?, string?> resolveFile,
+        Func<string, string?>? sourceText
+    )
     {
         public string? For(Divert divert, Choice? choice)
         {
             List<string> parts = [];
-            for (Ink.Parsed.Object? node = divert; node is not null and not FlowBase; node = node.parent)
+            for (
+                Ink.Parsed.Object? node = divert;
+                node is not null and not FlowBase;
+                node = node.parent
+            )
             {
-                if (node is ConditionalSingleBranch branch && node.parent is Conditional conditional)
+                if (
+                    node is ConditionalSingleBranch branch
+                    && node.parent is Conditional conditional
+                )
                 {
                     if (DescribeBranch(conditional, branch) is { } text)
                     {
@@ -286,7 +375,10 @@ public static class StoryGraphBuilder
 
             if (choice?.condition is { } choiceCondition)
             {
-                var subs = choiceCondition is MultipleConditionExpression ? choiceCondition.content.OfType<Expression>() : [choiceCondition];
+                var subs =
+                    choiceCondition is MultipleConditionExpression
+                        ? choiceCondition.content.OfType<Expression>()
+                        : [choiceCondition];
                 parts.InsertRange(0, subs.Select(Written));
             }
 
@@ -296,7 +388,9 @@ public static class StoryGraphBuilder
             }
 
             var joined = string.Join(" ", parts.Select(p => "{" + p + "}"));
-            return joined.Length > MaxConditionLength ? joined[..(MaxConditionLength - 1)].TrimEnd() + "…" : joined;
+            return joined.Length > MaxConditionLength
+                ? joined[..(MaxConditionLength - 1)].TrimEnd() + "…"
+                : joined;
         }
 
         private string? DescribeBranch(Conditional conditional, ConditionalSingleBranch branch)
@@ -312,7 +406,11 @@ public static class StoryGraphBuilder
                 return Written(initial);
             }
 
-            if (branch.matchingEquality && conditional.initialCondition is { } subject && branch.ownExpression is { } value)
+            if (
+                branch.matchingEquality
+                && conditional.initialCondition is { } subject
+                && branch.ownExpression is { } value
+            )
             {
                 return $"{Written(subject)} == {Written(value)}";
             }
@@ -324,8 +422,12 @@ public static class StoryGraphBuilder
         private string Written(Expression expression)
         {
             var metadata = expression.debugMetadata;
-            if (metadata is { startLineNumber: > 0 } && metadata.startLineNumber == metadata.endLineNumber
-                && resolveFile(metadata.fileName) is { } file && sourceText?.Invoke(file) is { } text)
+            if (
+                metadata is { startLineNumber: > 0 }
+                && metadata.startLineNumber == metadata.endLineNumber
+                && resolveFile(metadata.fileName) is { } file
+                && sourceText?.Invoke(file) is { } text
+            )
             {
                 var lines = text.Split('\n');
                 if (metadata.startLineNumber <= lines.Length)
@@ -344,6 +446,7 @@ public static class StoryGraphBuilder
             return Squash(expression.ToString() ?? string.Empty);
         }
 
-        private static string Squash(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        private static string Squash(string text) =>
+            string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 }

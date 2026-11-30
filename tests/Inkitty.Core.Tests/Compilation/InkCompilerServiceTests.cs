@@ -24,7 +24,8 @@ public class InkCompilerServiceTests
     {
         var snapshot = InMemoryProject.Snapshot(
             ("main.ink", "INCLUDE chapters/forest.ink\n-> forest"),
-            ("chapters/forest.ink", "=== forest ===\nTrees.\n-> END"));
+            ("chapters/forest.ink", "=== forest ===\nTrees.\n-> END")
+        );
 
         var result = _compiler.Compile(snapshot);
 
@@ -37,7 +38,8 @@ public class InkCompilerServiceTests
     {
         var snapshot = InMemoryProject.Snapshot(
             ("main.ink", "INCLUDE forest.ink\n-> forest"),
-            ("forest.ink", "=== forest ===\nTrees.\n-> foresst"));
+            ("forest.ink", "=== forest ===\nTrees.\n-> foresst")
+        );
 
         var result = _compiler.Compile(snapshot);
 
@@ -76,7 +78,9 @@ public class InkCompilerServiceTests
         var result = _compiler.Compile(InMemoryProject.OneFile("INCLUDE nope.ink\nHello"));
 
         await Assert.That(result).IsTypeOf<CompileFailed>();
-        await Assert.That(result.Issues.Any(i => i.Message.Contains("nope.ink", StringComparison.Ordinal))).IsTrue();
+        await Assert
+            .That(result.Issues.Any(i => i.Message.Contains("nope.ink", StringComparison.Ordinal)))
+            .IsTrue();
     }
 
     [Test]
@@ -123,7 +127,11 @@ public class InkCompilerServiceTests
 
     internal static string FindSample(string relative)
     {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        for (
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            dir is not null;
+            dir = dir.Parent
+        )
         {
             var candidate = Path.Join(dir.FullName, "samples", relative);
             if (File.Exists(candidate))

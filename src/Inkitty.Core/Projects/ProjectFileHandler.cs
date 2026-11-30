@@ -12,5 +12,8 @@ public sealed class ProjectFileHandler(ProjectSnapshot snapshot) : Ink.IFileHand
 
     public string LoadInkFileContents(string fullFilename) =>
         snapshot.TextOf(fullFilename)
-        ?? throw new FileNotFoundException($"'{fullFilename}' is not part of the project.", fullFilename);
+        ?? throw new FileNotFoundException(
+            $"'{fullFilename}' is not part of the project.",
+            fullFilename
+        );
 }

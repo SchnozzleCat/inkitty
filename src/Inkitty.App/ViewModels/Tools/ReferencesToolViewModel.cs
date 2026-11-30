@@ -31,7 +31,12 @@ public sealed record ReferenceItem(SymbolUsage Usage, string Before, string Matc
             return new ReferenceItem(usage, lineText.Trim(), string.Empty, string.Empty);
         }
 
-        return new ReferenceItem(usage, lineText[..start].TrimStart(), lineText.Substring(start, length), lineText[(start + length)..].TrimEnd());
+        return new ReferenceItem(
+            usage,
+            lineText[..start].TrimStart(),
+            lineText.Substring(start, length),
+            lineText[(start + length)..].TrimEnd()
+        );
     }
 }
 
@@ -82,24 +87,38 @@ public sealed partial class ReferencesToolViewModel : Tool
         }
     }
 
-    public string Placeholder => !HasProject ? Placeholders.NoProject
+    public string Placeholder =>
+        !HasProject ? Placeholders.NoProject
         : Target is null ? "Put the cursor on a name and use Find All References"
         : "Not found";
 
     /// <summary>Shows the places <paramref name="target"/> is defined and used, reading lines through <paramref name="lineAt"/>.</summary>
-    public void Show(SymbolDefinition target, IReadOnlyList<SymbolUsage> usages, Func<string, int, string?> lineAt)
+    public void Show(
+        SymbolDefinition target,
+        IReadOnlyList<SymbolUsage> usages,
+        Func<string, int, string?> lineAt
+    )
     {
         var selected = SelectedItem?.Range;
         Items.Clear();
-        foreach (var usage in usages.OrderBy(u => u.Range.File == target.Range.File ? 0 : 1).ThenBy(u => u.Range.File, StringComparer.Ordinal).ThenBy(u => u.Range.Start))
+        foreach (
+            var usage in usages
+                .OrderBy(u => u.Range.File == target.Range.File ? 0 : 1)
+                .ThenBy(u => u.Range.File, StringComparer.Ordinal)
+                .ThenBy(u => u.Range.Start)
+        )
         {
             Items.Add(ReferenceItem.Create(usage, lineAt(usage.Range.File, usage.Range.Line)));
         }
 
         // Keep the selection on a refresh after an edit, as long as the same place is still there.
-        SelectedItem = Target is { } previous && previous.QualifiedName == target.QualifiedName && previous.Kind == target.Kind && selected is { } range
-            ? Items.FirstOrDefault(i => i.Range == range)
-            : null;
+        SelectedItem =
+            Target is { } previous
+            && previous.QualifiedName == target.QualifiedName
+            && previous.Kind == target.Kind
+            && selected is { } range
+                ? Items.FirstOrDefault(i => i.Range == range)
+                : null;
         _cursor = SelectedItem is null ? -1 : Items.IndexOf(SelectedItem);
         Target = target;
         OnPropertyChanged(nameof(Header));
@@ -142,9 +161,10 @@ public sealed partial class ReferencesToolViewModel : Tool
             return;
         }
 
-        var next = _cursor < 0 || _cursor >= Items.Count
-            ? (direction > 0 ? 0 : Items.Count - 1)
-            : (_cursor + direction + Items.Count) % Items.Count;
+        var next =
+            _cursor < 0 || _cursor >= Items.Count
+                ? (direction > 0 ? 0 : Items.Count - 1)
+                : (_cursor + direction + Items.Count) % Items.Count;
         SelectedItem = Items[next];
         Open(Items[next]);
         _messenger.Send(new StatusMessage($"{next + 1} of {Items.Count}: {Items[next].Location}"));

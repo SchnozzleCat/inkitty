@@ -12,13 +12,21 @@ public sealed class ProjectSnapshot
     private readonly FrozenDictionary<string, string> _texts;
     private readonly FrozenDictionary<string, int> _versions;
 
-    public ProjectSnapshot(string rootDirectory, string mainFile, IEnumerable<(string RelativePath, string Text, int Version)> files)
+    public ProjectSnapshot(
+        string rootDirectory,
+        string mainFile,
+        IEnumerable<(string RelativePath, string Text, int Version)> files
+    )
     {
         RootDirectory = rootDirectory;
         MainFile = mainFile;
         var list = files.ToList();
         _texts = list.ToFrozenDictionary(f => f.RelativePath, f => f.Text, PathComparer.Default);
-        _versions = list.ToFrozenDictionary(f => f.RelativePath, f => f.Version, PathComparer.Default);
+        _versions = list.ToFrozenDictionary(
+            f => f.RelativePath,
+            f => f.Version,
+            PathComparer.Default
+        );
     }
 
     public string RootDirectory { get; }

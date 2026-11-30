@@ -8,7 +8,11 @@ namespace Inkitty.Core.Compilation;
 
 public interface IInkCompilerService
 {
-    CompileResult Compile(ProjectSnapshot snapshot, int generation = 0, CancellationToken cancellationToken = default);
+    CompileResult Compile(
+        ProjectSnapshot snapshot,
+        int generation = 0,
+        CancellationToken cancellationToken = default
+    );
 }
 
 /// <summary>
@@ -23,7 +27,11 @@ public sealed class InkCompilerService : IInkCompilerService
     /// </summary>
     private static readonly Lock CompilerLock = new();
 
-    public CompileResult Compile(ProjectSnapshot snapshot, int generation = 0, CancellationToken cancellationToken = default)
+    public CompileResult Compile(
+        ProjectSnapshot snapshot,
+        int generation = 0,
+        CancellationToken cancellationToken = default
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (CompilerLock)
@@ -39,13 +47,17 @@ public sealed class InkCompilerService : IInkCompilerService
         List<Issue> issues = [];
         string? ResolveFile(string? inkFileName) => snapshot.ResolveFileName(inkFileName);
 
-        var compiler = new Ink.Compiler(snapshot.MainText, new Ink.Compiler.Options
-        {
-            sourceFilename = snapshot.MainFile,
-            countAllVisits = true,
-            errorHandler = (message, type) => issues.Add(IssueMessageParser.Parse(message, type, ResolveFile)),
-            fileHandler = new ProjectFileHandler(snapshot),
-        });
+        var compiler = new Ink.Compiler(
+            snapshot.MainText,
+            new Ink.Compiler.Options
+            {
+                sourceFilename = snapshot.MainFile,
+                countAllVisits = true,
+                errorHandler = (message, type) =>
+                    issues.Add(IssueMessageParser.Parse(message, type, ResolveFile)),
+                fileHandler = new ProjectFileHandler(snapshot),
+            }
+        );
 
         Ink.Runtime.Story? story;
         try
@@ -57,7 +69,14 @@ public sealed class InkCompilerService : IInkCompilerService
             // The compiler shouldn't throw with an error handler attached, but half-written ink
             // occasionally trips internal asserts. Report it rather than crash the IDE.
             story = null;
-            issues.Add(new Issue(IssueSeverity.Error, $"Internal compiler error: {ex.Message}", null, IssueOrigin.Compiler));
+            issues.Add(
+                new Issue(
+                    IssueSeverity.Error,
+                    $"Internal compiler error: {ex.Message}",
+                    null,
+                    IssueOrigin.Compiler
+                )
+            );
         }
 
         var symbols = compiler.parsedStory is { } parsed
@@ -69,7 +88,9 @@ public sealed class InkCompilerService : IInkCompilerService
         // Some compile failures (e.g. errors in code generation) are reported only via a null story.
         if (story is null && !issues.Any(i => i.Severity.IsError))
         {
-            issues.Add(new Issue(IssueSeverity.Error, "Compilation failed.", null, IssueOrigin.Compiler));
+            issues.Add(
+                new Issue(IssueSeverity.Error, "Compilation failed.", null, IssueOrigin.Compiler)
+            );
         }
 
         var graph = compiler.parsedStory is { } parsedStory
@@ -78,11 +99,21 @@ public sealed class InkCompilerService : IInkCompilerService
 
         stopwatch.Stop();
         return story is not null
-            ? new CompileSucceeded(generation, snapshot, issues, symbols, stopwatch.Elapsed, story) { Graph = graph }
-            : new CompileFailed(generation, snapshot, issues, symbols, stopwatch.Elapsed) { Graph = graph };
+            ? new CompileSucceeded(generation, snapshot, issues, symbols, stopwatch.Elapsed, story)
+            {
+                Graph = graph,
+            }
+            : new CompileFailed(generation, snapshot, issues, symbols, stopwatch.Elapsed)
+            {
+                Graph = graph,
+            };
     }
 
-    private static SymbolIndex SafeCollect(Ink.Parsed.Story parsed, Func<string?, string?> resolveFile, bool weavePointsResolved)
+    private static SymbolIndex SafeCollect(
+        Ink.Parsed.Story parsed,
+        Func<string?, string?> resolveFile,
+        bool weavePointsResolved
+    )
     {
         try
         {
@@ -94,7 +125,11 @@ public sealed class InkCompilerService : IInkCompilerService
         }
     }
 
-    private static StoryGraph SafeBuildGraph(Ink.Parsed.Story parsed, ProjectSnapshot snapshot, Func<string?, string?> resolveFile)
+    private static StoryGraph SafeBuildGraph(
+        Ink.Parsed.Story parsed,
+        ProjectSnapshot snapshot,
+        Func<string?, string?> resolveFile
+    )
     {
         try
         {
@@ -114,17 +149,22 @@ public sealed class InkCompilerService : IInkCompilerService
     {
         for (var i = 0; i < issues.Count; i++)
         {
-            if (issues[i] is not { Range: { IsWholeLine: true } range } issue || !issue.Severity.IsError)
+            if (
+                issues[i] is not { Range: { IsWholeLine: true } range } issue
+                || !issue.Severity.IsError
+            )
             {
                 continue;
             }
 
-            var candidates = symbols.ReferencesIn(range.File)
+            var candidates = symbols
+                .ReferencesIn(range.File)
                 .Where(r => r.Target is null && r.Range.Start.Line == range.Line)
                 .ToList();
 
-            var match = candidates.FirstOrDefault(r => issue.Message.Contains(r.Text, StringComparison.Ordinal))
-                ?? (candidates.Count == 1 ? candidates[0] : null);
+            var match = candidates.FirstOrDefault(r =>
+                issue.Message.Contains(r.Text, StringComparison.Ordinal)
+            ) ?? (candidates.Count == 1 ? candidates[0] : null);
 
             if (match is not null)
             {

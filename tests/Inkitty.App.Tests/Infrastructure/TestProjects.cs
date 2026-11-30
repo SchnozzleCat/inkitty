@@ -11,7 +11,9 @@ public static class TestProjects
     /// </summary>
     public static readonly (string Path, string Text)[] MultiFile =
     [
-        ("main.ink", """
+        (
+            "main.ink",
+            """
             // A small multi-file story.
             INCLUDE chapters/forest.ink
             INCLUDE chapters/town.ink
@@ -33,8 +35,11 @@ public static class TestProjects
             The torch flickers into life.
             -> start
 
-            """),
-        ("chapters/forest.ink", """
+            """
+        ),
+        (
+            "chapters/forest.ink",
+            """
             === forest ===
             The forest is dark. # mood: gloomy
             * (light) [Light a torch]
@@ -51,8 +56,11 @@ public static class TestProjects
             === function courage() ===
             ~ return MAX_COURAGE - 1
 
-            """),
-        ("chapters/town.ink", """
+            """
+        ),
+        (
+            "chapters/town.ink",
+            """
             === town ===
             -> square
 
@@ -62,7 +70,8 @@ public static class TestProjects
             * [Visit the inn] The inn is warm. -> END
             * [Head back to the crossroads] -> start
 
-            """),
+            """
+        ),
     ];
 
     /// <summary>Writes <see cref="MultiFile"/> to a temp folder; returns the path of its main.ink.</summary>
@@ -98,7 +107,8 @@ public static class TestProjects
         for (var k = 0; k < knots; k++)
         {
             var next = k + 1 < knots ? $"knot_{k + 1}" : "END";
-            ink.Append($"""
+            ink.Append(
+                $"""
 
                 === knot_{k} ===
                 Knot {k} begins.
@@ -114,7 +124,8 @@ public static class TestProjects
                 * [Go back to {k}] -> first
                 * [Stop at {k}] -> END
 
-                """);
+                """
+            );
         }
 
         return Write(ink.ToString());

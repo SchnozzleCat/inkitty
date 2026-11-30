@@ -12,14 +12,21 @@ namespace Inkitty.Core.FileSystem;
 public sealed class ProjectWatcher : IAsyncDisposable
 {
     private readonly FileSystemWatcher? _watcher;
-    private readonly Channel<string> _raw = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<string> _raw = Channel.CreateUnbounded<string>(
+        new UnboundedChannelOptions { SingleReader = true }
+    );
     private readonly TimeProvider _time;
     private readonly TimeSpan _coalesce;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly Task _pump;
 
-    public ProjectWatcher(string rootDirectory, TimeProvider? time = null, TimeSpan? coalesce = null, ILogger<ProjectWatcher>? logger = null)
+    public ProjectWatcher(
+        string rootDirectory,
+        TimeProvider? time = null,
+        TimeSpan? coalesce = null,
+        ILogger<ProjectWatcher>? logger = null
+    )
     {
         RootDirectory = rootDirectory;
         _time = time ?? TimeProvider.System;
@@ -31,7 +38,11 @@ public sealed class ProjectWatcher : IAsyncDisposable
             _watcher = new FileSystemWatcher(rootDirectory, "*.ink")
             {
                 IncludeSubdirectories = true,
-                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.DirectoryName,
+                NotifyFilter =
+                    NotifyFilters.LastWrite
+                    | NotifyFilters.FileName
+                    | NotifyFilters.Size
+                    | NotifyFilters.DirectoryName,
                 InternalBufferSize = 64 * 1024,
             };
             _watcher.Changed += (_, e) => Enqueue(e.FullPath);
@@ -50,10 +61,20 @@ public sealed class ProjectWatcher : IAsyncDisposable
             _watcher.EnableRaisingEvents = true;
             IsWatching = true;
         }
-        catch (Exception ex) when (ex is IOException or ArgumentException or PlatformNotSupportedException or UnauthorizedAccessException)
+        catch (Exception ex)
+            when (ex
+                    is IOException
+                        or ArgumentException
+                        or PlatformNotSupportedException
+                        or UnauthorizedAccessException
+            )
         {
             // e.g. inotify watch limit reached on Linux. Fall back to rescans on window focus.
-            _logger.LogWarning(ex, "Could not watch {Root}; external changes are detected on window focus only", rootDirectory);
+            _logger.LogWarning(
+                ex,
+                "Could not watch {Root}; external changes are detected on window focus only",
+                rootDirectory
+            );
             _watcher?.Dispose();
             _watcher = null;
         }
@@ -81,16 +102,17 @@ public sealed class ProjectWatcher : IAsyncDisposable
         {
             await _pump;
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
 
         _shutdown.Dispose();
     }
 
     private void Enqueue(string fullPath)
     {
-        if (fullPath.EndsWith(".ink", PathComparer.Comparison) && !Path.GetFileName(fullPath).StartsWith('.'))
+        if (
+            fullPath.EndsWith(".ink", PathComparer.Comparison)
+            && !Path.GetFileName(fullPath).StartsWith('.')
+        )
         {
             _raw.Writer.TryWrite(Path.GetFullPath(fullPath));
         }

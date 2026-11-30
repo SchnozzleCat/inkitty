@@ -15,10 +15,16 @@ public sealed class PlaySession : IDisposable
     private readonly List<StoryEvent> _pendingIssues = [];
 
     /// <summary>Compiled stories currently owned by a live session (a Story is single-threaded and stateful).</summary>
-    private static readonly HashSet<Ink.Runtime.Story> InUse = [with(ReferenceEqualityComparer.Instance)];
+    private static readonly HashSet<Ink.Runtime.Story> InUse =
+    [
+        with(ReferenceEqualityComparer.Instance),
+    ];
 
     /// <summary>Cached JSON of compiled stories, used to make independent copies cheaply.</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Ink.Runtime.Story, string> JsonCache = [];
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        Ink.Runtime.Story,
+        string
+    > JsonCache = [];
 
     private readonly bool _ownsOriginal;
 
@@ -26,7 +32,12 @@ public sealed class PlaySession : IDisposable
     /// Seeds the story's randomness (<c>RANDOM</c>, shuffles). The same seed and choices give the same
     /// output, so a replay after an edit matches the original. Null lets ink pick one from the clock.
     /// </param>
-    public PlaySession(Ink.Runtime.Story story, ProjectSnapshot snapshot, TimeProvider? time = null, int? seed = null)
+    public PlaySession(
+        Ink.Runtime.Story story,
+        ProjectSnapshot snapshot,
+        TimeProvider? time = null,
+        int? seed = null
+    )
     {
         // Each session needs exclusive use of its Story. Take the compiled one if it's free and
         // resettable; otherwise (another session may be running it on a background thread, or a run
@@ -78,7 +89,10 @@ public sealed class PlaySession : IDisposable
         var count = Math.Min(from.content.Count, to.content.Count);
         for (var i = 0; i < count; i++)
         {
-            if (from.content[i] is Ink.Runtime.Container fromChild && to.content[i] is Ink.Runtime.Container toChild)
+            if (
+                from.content[i] is Ink.Runtime.Container fromChild
+                && to.content[i] is Ink.Runtime.Container toChild
+            )
             {
                 CopyDebugMetadata(fromChild, toChild);
             }
@@ -91,8 +105,11 @@ public sealed class PlaySession : IDisposable
         // Knots, stitches and labelled weave points that only exist by name (not in the content list).
         foreach (var (name, fromNamed) in from.namedOnlyContent ?? [])
         {
-            if (fromNamed is Ink.Runtime.Container fromChild
-                && to.namedContent.TryGetValue(name, out var toNamed) && toNamed is Ink.Runtime.Container toChild)
+            if (
+                fromNamed is Ink.Runtime.Container fromChild
+                && to.namedContent.TryGetValue(name, out var toNamed)
+                && toNamed is Ink.Runtime.Container toChild
+            )
             {
                 CopyDebugMetadata(fromChild, toChild);
             }
@@ -116,7 +133,14 @@ public sealed class PlaySession : IDisposable
     public bool HasEnded { get; private set; }
 
     public IReadOnlyList<ChoiceOption> CurrentChoices =>
-        [.. _story.currentChoices.Select(c => new ChoiceOption(c.index, c.text ?? string.Empty, c.tags ?? [], ChoiceLocation(c)))];
+        [
+            .. _story.currentChoices.Select(c => new ChoiceOption(
+                c.index,
+                c.text ?? string.Empty,
+                c.tags ?? [],
+                ChoiceLocation(c)
+            )),
+        ];
 
     /// <summary>Every global variable's current value, in name order.</summary>
     public IReadOnlyList<StoryVariable> Variables()
@@ -125,7 +149,13 @@ public sealed class PlaySession : IDisposable
         List<StoryVariable> result = [];
         foreach (var name in state)
         {
-            result.Add(StoryVariable.From(name, state.GetVariableWithName(name), state.TryGetDefaultVariableValue(name)));
+            result.Add(
+                StoryVariable.From(
+                    name,
+                    state.GetVariableWithName(name),
+                    state.TryGetDefaultVariableValue(name)
+                )
+            );
         }
 
         return [.. result.OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)];
@@ -148,7 +178,10 @@ public sealed class PlaySession : IDisposable
     /// Runs the story until it presents choices or ends, returning everything that happened.
     /// The last event is always <see cref="ChoicesOffered"/>, <see cref="StoryEnded"/>, or a <see cref="RuntimeIssue"/>.
     /// </summary>
-    public IReadOnlyList<StoryEvent> ContinueUntilChoice(PlaybackBudget budget, CancellationToken cancellationToken = default)
+    public IReadOnlyList<StoryEvent> ContinueUntilChoice(
+        PlaybackBudget budget,
+        CancellationToken cancellationToken = default
+    )
     {
         var start = _time.GetTimestamp();
         List<StoryEvent> events = [];
@@ -161,12 +194,19 @@ public sealed class PlaySession : IDisposable
     {
         var choice = _story.currentChoices[index];
         var source = ChoiceLocation(choice);
-        History = History.Add(new RecordedChoice(index, RecordedChoice.Fingerprint(choice.text ?? string.Empty)));
+        History = History.Add(
+            new RecordedChoice(index, RecordedChoice.Fingerprint(choice.text ?? string.Empty))
+        );
         _story.ChooseChoiceIndex(index);
         return new ChoiceTaken(index, choice.text ?? string.Empty, source);
     }
 
-    internal void Continue(List<StoryEvent> events, PlaybackBudget budget, long startTimestamp, CancellationToken cancellationToken)
+    internal void Continue(
+        List<StoryEvent> events,
+        PlaybackBudget budget,
+        long startTimestamp,
+        CancellationToken cancellationToken
+    )
     {
         var lines = 0;
         while (_story.canContinue)
@@ -179,22 +219,25 @@ public sealed class PlaySession : IDisposable
                 if (_time.GetElapsedTime(startTimestamp) > budget.TimeBudget)
                 {
                     throw new StoryBudgetExceededException(
-                        $"Story appears to loop endlessly near '{CurrentLocation()}' (ran for more than {budget.TimeBudget.TotalSeconds:0.#} s).");
+                        $"Story appears to loop endlessly near '{CurrentLocation()}' (ran for more than {budget.TimeBudget.TotalSeconds:0.#} s)."
+                    );
                 }
-            }
-            while (!_story.asyncContinueComplete);
+            } while (!_story.asyncContinueComplete);
 
             FlushIssues(events);
             var text = _story.currentText;
             if (!string.IsNullOrWhiteSpace(text) || _story.currentTags.Count > 0)
             {
-                events.Add(new TextOutput(text.TrimEnd('\n'), [.. _story.currentTags], OutputLocation()));
+                events.Add(
+                    new TextOutput(text.TrimEnd('\n'), [.. _story.currentTags], OutputLocation())
+                );
             }
 
             if (++lines > budget.MaxLines)
             {
                 throw new StoryBudgetExceededException(
-                    $"Story produced more than {budget.MaxLines} lines without a choice near '{CurrentLocation()}'.");
+                    $"Story produced more than {budget.MaxLines} lines without a choice near '{CurrentLocation()}'."
+                );
             }
 
             if (_story.hasError)
@@ -248,7 +291,8 @@ public sealed class PlaySession : IDisposable
         {
             if (obj is Ink.Runtime.ControlCommand { commandType: var command })
             {
-                inTag = command == Ink.Runtime.ControlCommand.CommandType.BeginTag
+                inTag =
+                    command == Ink.Runtime.ControlCommand.CommandType.BeginTag
                     || (inTag && command != Ink.Runtime.ControlCommand.CommandType.EndTag);
                 continue;
             }
@@ -258,7 +302,10 @@ public sealed class PlaySession : IDisposable
                 continue;
             }
 
-            if (obj is Ink.Runtime.StringValue { value: var value } && !string.IsNullOrWhiteSpace(value))
+            if (
+                obj is Ink.Runtime.StringValue { value: var value }
+                && !string.IsNullOrWhiteSpace(value)
+            )
             {
                 best = obj;
                 break;
@@ -267,7 +314,9 @@ public sealed class PlaySession : IDisposable
             best ??= obj;
         }
 
-        return best is null ? null : LocationOf(best.ownDebugMetadata, best.parent?.path?.ToString());
+        return best is null
+            ? null
+            : LocationOf(best.ownDebugMetadata, best.parent?.path?.ToString());
     }
 
     private StoryLocation? ChoiceLocation(Ink.Runtime.Choice choice)
@@ -285,11 +334,19 @@ public sealed class PlaySession : IDisposable
 
     private StoryLocation? LocationOf(Ink.Runtime.DebugMetadata? metadata, string? runtimePath) =>
         metadata is { startLineNumber: > 0 }
-            ? new StoryLocation(_snapshot.ResolveFileName(metadata.fileName), metadata.startLineNumber, runtimePath)
+            ? new StoryLocation(
+                _snapshot.ResolveFileName(metadata.fileName),
+                metadata.startLineNumber,
+                runtimePath
+            )
             : null;
 
     private void OnStoryError(string message, Ink.ErrorType type) =>
-        _pendingIssues.Add(new RuntimeIssue(IssueMessageParser.Parse(message, type, _snapshot.ResolveFileName, isRuntime: true)));
+        _pendingIssues.Add(
+            new RuntimeIssue(
+                IssueMessageParser.Parse(message, type, _snapshot.ResolveFileName, isRuntime: true)
+            )
+        );
 
     private void FlushIssues(List<StoryEvent> events)
     {

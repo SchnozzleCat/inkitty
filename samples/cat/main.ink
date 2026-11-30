@@ -11,7 +11,7 @@ A small cat is awaiting your next move.
 <- attemptpet
 + (ps) [Pspspsps]
 
-- 
+-
 {ps <= 3:
 It stares into your soul. {!|You are nervous.|You begin to sweat.}
 -> cat

@@ -20,7 +20,8 @@ public sealed record ReachabilityOptions(
     int MaxSavedPoints = 20_000,
     TimeSpan? RunTimeBudget = null,
     int MaxLinesPerRun = 10_000,
-    int Seed = 0)
+    int Seed = 0
+)
 {
     public const int DefaultRuns = 5000;
 
@@ -31,19 +32,24 @@ public sealed record ReachabilityOptions(
 /// <param name="Unreached">Lines with story text or choices that no playthrough reached, in file/line order.</param>
 /// <param name="CoverableLines">Lines with story text or choices.</param>
 /// <param name="Runs">Playthroughs made (fewer than asked for if every line was reached early).</param>
-public sealed record ReachabilityReport(IReadOnlyList<SourceRange> Unreached, int CoverableLines, int Runs)
+public sealed record ReachabilityReport(
+    IReadOnlyList<SourceRange> Unreached,
+    int CoverableLines,
+    int Runs
+)
 {
     public int ReachedLines => CoverableLines - Unreached.Count;
 
     /// <summary>One warning per line that wasn't reached.</summary>
     public IReadOnlyList<Issue> ToIssues() =>
-    [
-        .. Unreached.Select(range => new Issue(
-            IssueSeverity.Warning,
-            $"Not reached in {Runs} test {(Runs == 1 ? "playthrough" : "playthroughs")}",
-            range,
-            IssueOrigin.Reachability)),
-    ];
+        [
+            .. Unreached.Select(range => new Issue(
+                IssueSeverity.Warning,
+                $"Not reached in {Runs} test {(Runs == 1 ? "playthrough" : "playthroughs")}",
+                range,
+                IssueOrigin.Reachability
+            )),
+        ];
 }
 
 /// <summary>
@@ -75,9 +81,16 @@ public static class ReachabilityChecker
         ReachabilityOptions options,
         Action<int>? progress = null,
         TimeProvider? time = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var explorer = new Explorer(compiled, snapshot, options, time ?? TimeProvider.System, cancellationToken);
+        var explorer = new Explorer(
+            compiled,
+            snapshot,
+            options,
+            time ?? TimeProvider.System,
+            cancellationToken
+        );
         var runs = 0;
         try
         {
@@ -131,7 +144,13 @@ public static class ReachabilityChecker
         private bool _errored;
         private int _restarts;
 
-        public Explorer(Ink.Runtime.Story compiled, ProjectSnapshot snapshot, ReachabilityOptions options, TimeProvider time, CancellationToken cancellationToken)
+        public Explorer(
+            Ink.Runtime.Story compiled,
+            ProjectSnapshot snapshot,
+            ReachabilityOptions options,
+            TimeProvider time,
+            CancellationToken cancellationToken
+        )
         {
             _compiled = compiled;
             _options = options;
@@ -145,15 +164,17 @@ public static class ReachabilityChecker
 
         public int CoverableLines => _coverable.Count;
 
-        public bool ReachedEverything => _reached.Count >= _coverable.Count && _coverable.IsSubsetOf(_reached);
+        public bool ReachedEverything =>
+            _reached.Count >= _coverable.Count && _coverable.IsSubsetOf(_reached);
 
         public IReadOnlyList<SourceRange> Unreached() =>
-        [
-            .. _coverable.Except(_reached)
-                .OrderBy(l => l.File, StringComparer.Ordinal)
-                .ThenBy(l => l.Line)
-                .Select(l => SourceRange.WholeLine(l.File, l.Line)),
-        ];
+            [
+                .. _coverable
+                    .Except(_reached)
+                    .OrderBy(l => l.File, StringComparer.Ordinal)
+                    .ThenBy(l => l.Line)
+                    .Select(l => SourceRange.WholeLine(l.File, l.Line)),
+            ];
 
         public void Dispose() => _story.onError -= OnError;
 
@@ -165,7 +186,10 @@ public static class ReachabilityChecker
             bool clean;
             try
             {
-                clean = Play(fromStart || _points.Count == 0 || _random.NextDouble() < RestartChance, start);
+                clean = Play(
+                    fromStart || _points.Count == 0 || _random.NextDouble() < RestartChance,
+                    start
+                );
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -246,8 +270,7 @@ public static class ReachabilityChecker
                     {
                         return false;
                     }
-                }
-                while (!_story.asyncContinueComplete);
+                } while (!_story.asyncContinueComplete);
 
                 _lines.MarkOutput(_story.state.outputStream, _reached);
                 if (_errored || ++outputLines > _options.MaxLinesPerRun)
@@ -327,9 +350,14 @@ public static class ReachabilityChecker
                 return _random.Next(choices.Count);
             }
 
-            var fewest = choices.Min(c => _timesTaken.GetValueOrDefault(c.sourcePath ?? string.Empty));
-            var candidates = Enumerable.Range(0, choices.Count)
-                .Where(i => _timesTaken.GetValueOrDefault(choices[i].sourcePath ?? string.Empty) == fewest)
+            var fewest = choices.Min(c =>
+                _timesTaken.GetValueOrDefault(c.sourcePath ?? string.Empty)
+            );
+            var candidates = Enumerable
+                .Range(0, choices.Count)
+                .Where(i =>
+                    _timesTaken.GetValueOrDefault(choices[i].sourcePath ?? string.Empty) == fewest
+                )
                 .ToList();
             return candidates[_random.Next(candidates.Count)];
         }
@@ -342,7 +370,8 @@ public static class ReachabilityChecker
             return story;
         }
 
-        private void OnError(string message, Ink.ErrorType type) => _errored |= type == Ink.ErrorType.Error;
+        private void OnError(string message, Ink.ErrorType type) =>
+            _errored |= type == Ink.ErrorType.Error;
     }
 
     private readonly record struct LineKey(string File, int Line);
@@ -364,25 +393,38 @@ public static class ReachabilityChecker
         /// Walks the content in order, tracking expression evaluation: text there (string literals,
         /// <c>VAR</c> values, choice-only text) is data, not output, so it isn't a line to reach.
         /// </summary>
-        private void Collect(Ink.Runtime.Container container, bool inEvaluation, HashSet<LineKey> lines, bool isRoot = false)
+        private void Collect(
+            Ink.Runtime.Container container,
+            bool inEvaluation,
+            HashSet<LineKey> lines,
+            bool isRoot = false
+        )
         {
             foreach (var obj in container.content)
             {
                 switch (obj)
                 {
-                    case Ink.Runtime.ControlCommand { commandType: Ink.Runtime.ControlCommand.CommandType.EvalStart }:
+                    case Ink.Runtime.ControlCommand
+                    {
+                        commandType: Ink.Runtime.ControlCommand.CommandType.EvalStart
+                    }:
                         inEvaluation = true;
                         break;
-                    case Ink.Runtime.ControlCommand { commandType: Ink.Runtime.ControlCommand.CommandType.EvalEnd }:
+                    case Ink.Runtime.ControlCommand
+                    {
+                        commandType: Ink.Runtime.ControlCommand.CommandType.EvalEnd
+                    }:
                         inEvaluation = false;
                         break;
                     case Ink.Runtime.Container child:
                         Collect(child, inEvaluation, lines);
                         break;
-                    case Ink.Runtime.StringValue { value: var text } when !inEvaluation && !string.IsNullOrWhiteSpace(text):
+                    case Ink.Runtime.StringValue { value: var text }
+                        when !inEvaluation && !string.IsNullOrWhiteSpace(text):
                         Add(obj, lines);
                         break;
-                    case Ink.Runtime.ChoicePoint { isInvisibleDefault: false } choicePoint when KeyOf(obj) is { } key:
+                    case Ink.Runtime.ChoicePoint { isInvisibleDefault: false } choicePoint
+                        when KeyOf(obj) is { } key:
                         lines.Add(key);
                         _choiceLines[choicePoint.path.ToString()] = key;
                         break;
@@ -428,7 +470,8 @@ public static class ReachabilityChecker
         }
 
         private LineKey? KeyOf(Ink.Runtime.Object obj) =>
-            obj.debugMetadata is { startLineNumber: > 0 } metadata && snapshot.ResolveFileName(metadata.fileName) is { } file
+            obj.debugMetadata is { startLineNumber: > 0 } metadata
+            && snapshot.ResolveFileName(metadata.fileName) is { } file
                 ? new LineKey(file, metadata.startLineNumber)
                 : null;
     }

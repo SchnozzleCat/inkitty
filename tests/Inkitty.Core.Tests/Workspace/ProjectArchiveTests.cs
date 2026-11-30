@@ -11,11 +11,14 @@ public class ProjectArchiveTests
     private static Dictionary<string, string> Entries(byte[] zip)
     {
         using var archive = new ZipArchive(new MemoryStream(zip));
-        return archive.Entries.ToDictionary(e => e.FullName, e =>
-        {
-            using var reader = new StreamReader(e.Open());
-            return reader.ReadToEnd();
-        });
+        return archive.Entries.ToDictionary(
+            e => e.FullName,
+            e =>
+            {
+                using var reader = new StreamReader(e.Open());
+                return reader.ReadToEnd();
+            }
+        );
     }
 
     [Test]
@@ -34,7 +37,9 @@ public class ProjectArchiveTests
 
         var entries = Entries(ProjectArchive.Create(project));
 
-        await Assert.That(entries.Keys).IsEquivalentTo(["chapters/a.ink", "loose.ink", "main.ink", "new.ink"]);
+        await Assert
+            .That(entries.Keys)
+            .IsEquivalentTo(["chapters/a.ink", "loose.ink", "main.ink", "new.ink"]);
         await Assert.That(entries["chapters/a.ink"]).IsEqualTo("A edited");
         await Assert.That(entries["new.ink"]).IsEqualTo(string.Empty);
     }
@@ -42,11 +47,18 @@ public class ProjectArchiveTests
     [Test]
     public async Task Reads_ink_files_from_a_zip_stripping_a_single_top_folder()
     {
-        var zip = Zip(("story/main.ink", "M"), ("story/ch/a.ink", "A"), ("story/readme.md", "-"), ("story/../../evil.ink", "E"));
+        var zip = Zip(
+            ("story/main.ink", "M"),
+            ("story/ch/a.ink", "A"),
+            ("story/readme.md", "-"),
+            ("story/../../evil.ink", "E")
+        );
 
         var files = ProjectArchive.ReadInkFiles(new MemoryStream(zip));
 
-        await Assert.That(files.Select(f => (f.Path, Encoding.UTF8.GetString(f.Contents)))).IsEquivalentTo([("main.ink", "M"), ("ch/a.ink", "A")]);
+        await Assert
+            .That(files.Select(f => (f.Path, Encoding.UTF8.GetString(f.Contents))))
+            .IsEquivalentTo([("main.ink", "M"), ("ch/a.ink", "A")]);
     }
 
     [Test]
@@ -68,9 +80,13 @@ public class ProjectArchiveTests
         var zip = ProjectArchive.Create(InkProject.Open(main));
 
         var workspace = new ProjectWorkspace(Path.Join(dir.Path, "ws"));
-        var imported = InkProject.Open(await workspace.ImportAsync("copy", ProjectArchive.ReadInkFiles(new MemoryStream(zip))));
+        var imported = InkProject.Open(
+            await workspace.ImportAsync("copy", ProjectArchive.ReadInkFiles(new MemoryStream(zip)))
+        );
 
-        await Assert.That(imported.Files.Select(f => (f.RelativePath, f.Text))).IsEquivalentTo([("main.ink", "INCLUDE b.ink\nHi"), ("b.ink", "B")]);
+        await Assert
+            .That(imported.Files.Select(f => (f.RelativePath, f.Text)))
+            .IsEquivalentTo([("main.ink", "INCLUDE b.ink\nHi"), ("b.ink", "B")]);
     }
 
     private static byte[] Zip(params (string Name, string Text)[] entries)

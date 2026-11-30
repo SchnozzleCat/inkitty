@@ -36,7 +36,9 @@ public class StoryLocationTests
         var events = session.ContinueUntilChoice(PlaybackBudget.Default);
 
         var hello = events.OfCase<TextOutput>().Single();
-        await Assert.That(hello.Source).IsEqualTo(new StoryLocation("main.ink", 2, hello.Source!.RuntimePath));
+        await Assert
+            .That(hello.Source)
+            .IsEqualTo(new StoryLocation("main.ink", 2, hello.Source!.RuntimePath));
 
         var choice = events.OfCase<ChoicesOffered>().Single().Choices.Single();
         await Assert.That(choice.Source?.File).IsEqualTo("main.ink");
@@ -45,25 +47,40 @@ public class StoryLocationTests
         var taken = session.Choose(0);
         await Assert.That(taken.Source?.Line).IsEqualTo(3);
 
-        var texts = session.ContinueUntilChoice(PlaybackBudget.Default).OfCase<TextOutput>().ToList();
-        await Assert.That(texts.Select(t => (t.Text, t.Source?.File, t.Source?.Line)))
-            .IsEquivalentTo([("Trees.", (string?)"forest.ink", (int?)2), ("Darker.", "forest.ink", 5)]);
+        var texts = session
+            .ContinueUntilChoice(PlaybackBudget.Default)
+            .OfCase<TextOutput>()
+            .ToList();
+        await Assert
+            .That(texts.Select(t => (t.Text, t.Source?.File, t.Source?.Line)))
+            .IsEquivalentTo([
+                ("Trees.", (string?)"forest.ink", (int?)2),
+                ("Darker.", "forest.ink", 5),
+            ]);
         await Assert.That(texts[1].Source?.RuntimePath).StartsWith("forest.deeper");
     }
 
     [Test]
     public async Task Text_after_tags_on_their_own_lines_points_at_the_text()
     {
-        var snapshot = InMemoryProject.Snapshot(("main.ink", """
-            # first
-            # second
-            Hello.
-            """));
+        var snapshot = InMemoryProject.Snapshot(
+            (
+                "main.ink",
+                """
+                # first
+                # second
+                Hello.
+                """
+            )
+        );
         using var session = new InkCompilerService().Compile(snapshot) is CompileSucceeded ok
             ? new PlaySession(ok.Story, snapshot)
             : throw new InvalidOperationException("compile failed");
 
-        var hello = session.ContinueUntilChoice(PlaybackBudget.Default).OfCase<TextOutput>().Single();
+        var hello = session
+            .ContinueUntilChoice(PlaybackBudget.Default)
+            .OfCase<TextOutput>()
+            .Single();
 
         await Assert.That(hello.Tags).IsEquivalentTo(["first", "second"]);
         await Assert.That(hello.Source?.Line).IsEqualTo(3);
@@ -96,11 +113,17 @@ public class StoryLocationTests
 
         var events = second.ContinueUntilChoice(PlaybackBudget.Default);
         await Assert.That(events.OfCase<TextOutput>().Single().Source?.Line).IsEqualTo(2);
-        await Assert.That(events.OfCase<ChoicesOffered>().Single().Choices.Single().Source?.Line).IsEqualTo(3);
+        await Assert
+            .That(events.OfCase<ChoicesOffered>().Single().Choices.Single().Source?.Line)
+            .IsEqualTo(3);
 
         await Assert.That(second.Choose(0).Source?.Line).IsEqualTo(3);
-        var texts = second.ContinueUntilChoice(PlaybackBudget.Default).OfCase<TextOutput>().ToList();
-        await Assert.That(texts.Select(t => (t.Source?.File, t.Source?.Line)))
+        var texts = second
+            .ContinueUntilChoice(PlaybackBudget.Default)
+            .OfCase<TextOutput>()
+            .ToList();
+        await Assert
+            .That(texts.Select(t => (t.Source?.File, t.Source?.Line)))
             .IsEquivalentTo([((string?)"forest.ink", (int?)2), ("forest.ink", 5)]);
         await Assert.That(texts[1].Source?.RuntimePath).StartsWith("forest.deeper");
     }

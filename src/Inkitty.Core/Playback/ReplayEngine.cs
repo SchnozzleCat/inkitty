@@ -6,7 +6,12 @@ namespace Inkitty.Core.Playback;
 /// <param name="Events">Everything that was output, including echoes of replayed choices.</param>
 /// <param name="ReplayedChoices">How many recorded choices could be followed.</param>
 /// <param name="Diverged">True if the history couldn't be followed to the end (it was truncated).</param>
-public sealed record ReplayResult(PlaySession Session, IReadOnlyList<StoryEvent> Events, int ReplayedChoices, bool Diverged);
+public sealed record ReplayResult(
+    PlaySession Session,
+    IReadOnlyList<StoryEvent> Events,
+    int ReplayedChoices,
+    bool Diverged
+);
 
 /// <summary>
 /// Implements "play as you write": after a recompile, a fresh story is driven along the
@@ -14,7 +19,13 @@ public sealed record ReplayResult(PlaySession Session, IReadOnlyList<StoryEvent>
 /// </summary>
 public static class ReplayEngine
 {
-    public static ReplayResult Replay(PlaySession session, ChoiceHistory history, PlaybackBudget budget, TimeProvider? time = null, CancellationToken cancellationToken = default)
+    public static ReplayResult Replay(
+        PlaySession session,
+        ChoiceHistory history,
+        PlaybackBudget budget,
+        TimeProvider? time = null,
+        CancellationToken cancellationToken = default
+    )
     {
         time ??= TimeProvider.System;
         var start = time.GetTimestamp();
@@ -54,7 +65,11 @@ public static class ReplayEngine
         }
         catch (StoryBudgetExceededException ex)
         {
-            events.Add(new RuntimeIssue(new Issue(IssueSeverity.RuntimeError, ex.Message, null, IssueOrigin.Runtime)));
+            events.Add(
+                new RuntimeIssue(
+                    new Issue(IssueSeverity.RuntimeError, ex.Message, null, IssueOrigin.Runtime)
+                )
+            );
             events.Add(new StoryEnded());
             diverged = true;
         }
@@ -62,7 +77,11 @@ public static class ReplayEngine
         {
             // StoryException, but also plain .NET exceptions: ink's runtime throws System.Exception
             // from its asserts, and lets e.g. DivideByZeroException escape from story maths.
-            events.Add(new RuntimeIssue(new Issue(IssueSeverity.RuntimeError, ex.Message, null, IssueOrigin.Runtime)));
+            events.Add(
+                new RuntimeIssue(
+                    new Issue(IssueSeverity.RuntimeError, ex.Message, null, IssueOrigin.Runtime)
+                )
+            );
             events.Add(new StoryEnded());
             diverged = true;
         }
@@ -76,7 +95,10 @@ public static class ReplayEngine
     /// </summary>
     internal static int MatchChoice(IReadOnlyList<ChoiceOption> choices, RecordedChoice recorded)
     {
-        if (recorded.Index < choices.Count && RecordedChoice.Fingerprint(choices[recorded.Index].Text) == recorded.TextFingerprint)
+        if (
+            recorded.Index < choices.Count
+            && RecordedChoice.Fingerprint(choices[recorded.Index].Text) == recorded.TextFingerprint
+        )
         {
             return recorded.Index;
         }

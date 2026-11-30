@@ -7,8 +7,14 @@ namespace Inkitty.App.Tests;
 public class FileTreeTests
 {
     private static string Shape(IEnumerable<FileNode> nodes, int depth = 0) =>
-        string.Concat(nodes.Where(n => n.IsFolder || n.IsFile || n.IsUnincluded || n.IsHeader).Select(n =>
-            $"{new string(' ', depth * 2)}{n.Label}{(n.IsFolder ? "/" : string.Empty)}\n" + Shape(n.Children, depth + 1)));
+        string.Concat(
+            nodes
+                .Where(n => n.IsFolder || n.IsFile || n.IsUnincluded || n.IsHeader)
+                .Select(n =>
+                    $"{new string(' ', depth * 2)}{n.Label}{(n.IsFolder ? "/" : string.Empty)}\n"
+                    + Shape(n.Children, depth + 1)
+                )
+        );
 
     [Test]
     public async Task Files_are_grouped_by_folder() =>
@@ -16,8 +22,15 @@ public class FileTreeTests
         {
             var main = TestProjects.WriteMultiFile(out var root);
             Directory.CreateDirectory(Path.Join(root, "chapters", "act2"));
-            File.WriteAllText(Path.Join(root, "chapters", "act2", "castle.ink"), "=== castle ===\n-> END\n");
-            File.WriteAllText(Path.Join(root, "chapters", "town.ink"), File.ReadAllText(Path.Join(root, "chapters", "town.ink")) + "\nINCLUDE chapters/act2/castle.ink\n");
+            File.WriteAllText(
+                Path.Join(root, "chapters", "act2", "castle.ink"),
+                "=== castle ===\n-> END\n"
+            );
+            File.WriteAllText(
+                Path.Join(root, "chapters", "town.ink"),
+                File.ReadAllText(Path.Join(root, "chapters", "town.ink"))
+                    + "\nINCLUDE chapters/act2/castle.ink\n"
+            );
             Directory.CreateDirectory(Path.Join(root, "notes"));
             File.WriteAllText(Path.Join(root, "notes", "ideas.ink"), "Some idea\n");
 
@@ -26,22 +39,28 @@ public class FileTreeTests
             var tree = app.Shell.Factory.FilesTool;
             await UiTestHelpers.WaitUntil(() => tree.Nodes.Any(n => n.IsHeader));
 
-            await Assert.That(Shape(tree.Nodes)).IsEqualTo("""
-                chapters/
-                  act2/
-                    castle.ink
-                  forest.ink
-                  town.ink
-                main.ink
-                Not included
-                  notes/
-                    ideas.ink
+            await Assert
+                .That(Shape(tree.Nodes))
+                .IsEqualTo(
+                    """
+                    chapters/
+                      act2/
+                        castle.ink
+                      forest.ink
+                      town.ink
+                    main.ink
+                    Not included
+                      notes/
+                        ideas.ink
 
-                """.ReplaceLineEndings("\n"));
+                    """.ReplaceLineEndings("\n")
+                );
 
             var chapters = tree.Nodes.Single(n => n.IsFolder);
             await Assert.That(chapters.IsExpanded).IsTrue();
-            await Assert.That(chapters.Children.Single(n => n.Label == "forest.ink").File).IsEqualTo("chapters/forest.ink");
+            await Assert
+                .That(chapters.Children.Single(n => n.Label == "forest.ink").File)
+                .IsEqualTo("chapters/forest.ink");
         });
 
     [Test]
@@ -55,12 +74,16 @@ public class FileTreeTests
 
             // Break forest.ink: the folder shows the error even while collapsed.
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
-            await app.WaitForCompileAfter(() => forest.Document.Insert(forest.Document.TextLength, "\n-> nowhere\n"));
+            await app.WaitForCompileAfter(() =>
+                forest.Document.Insert(forest.Document.TextLength, "\n-> nowhere\n")
+            );
 
             var chapters = tree.Nodes.Single(n => n.IsFolder);
             await Assert.That(chapters.IsExpanded).IsFalse();
             await Assert.That(chapters.HasErrors).IsTrue();
-            await Assert.That(chapters.Children.Single(n => n.Label == "forest.ink").IsDirty).IsTrue();
+            await Assert
+                .That(chapters.Children.Single(n => n.Label == "forest.ink").IsDirty)
+                .IsTrue();
         });
 
     [Test]
@@ -70,11 +93,17 @@ public class FileTreeTests
             await using var app = AppFixture.Create();
             await app.OpenAsync(TestProjects.WriteMultiFile());
             var tree = app.Shell.Factory.FilesTool;
-            var town = tree.Nodes.Single(n => n.IsFolder).Children.Single(n => n.Label == "town.ink");
+            var town = tree
+                .Nodes.Single(n => n.IsFolder)
+                .Children.Single(n => n.Label == "town.ink");
 
             tree.OpenCommand.Execute(town);
-            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/town.ink");
+            await UiTestHelpers.WaitUntil(() =>
+                app.Shell.ActiveDocument?.RelativePath == "chapters/town.ink"
+            );
 
-            await Assert.That(app.Shell.ActiveDocument?.RelativePath).IsEqualTo("chapters/town.ink");
+            await Assert
+                .That(app.Shell.ActiveDocument?.RelativePath)
+                .IsEqualTo("chapters/town.ink");
         });
 }

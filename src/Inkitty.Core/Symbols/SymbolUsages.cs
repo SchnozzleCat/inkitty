@@ -10,11 +10,18 @@ public static class SymbolUsages
 {
     /// <summary>The definition first, then every reference to it in index order, each place once.</summary>
     public static IReadOnlyList<SymbolUsage> Find(SymbolIndex symbols, SymbolDefinition target) =>
-    [
-        .. ((IEnumerable<SymbolUsage>)[new SymbolUsage(target.Range, target.Name, IsDefinition: true)])
-            .Concat(symbols.References.Where(r => r.Target == target).Select(r => new SymbolUsage(r.Range, r.Text, IsDefinition: false)))
-            .DistinctBy(u => u.Range),
-    ];
+        [
+            .. (
+                (IEnumerable<SymbolUsage>)
+                    [new SymbolUsage(target.Range, target.Name, IsDefinition: true)]
+            )
+                .Concat(
+                    symbols
+                        .References.Where(r => r.Target == target)
+                        .Select(r => new SymbolUsage(r.Range, r.Text, IsDefinition: false))
+                )
+                .DistinctBy(u => u.Range),
+        ];
 
     /// <summary>
     /// The same symbol in a newer index (after an edit its range, and so its record, changes), matched by
@@ -22,7 +29,9 @@ public static class SymbolUsages
     /// </summary>
     public static SymbolDefinition? Resolve(SymbolIndex symbols, SymbolDefinition previous) =>
         symbols.Definitions.FirstOrDefault(d => d == previous)
-        ?? symbols.Definitions.FirstOrDefault(d => d.Kind == previous.Kind && d.QualifiedName == previous.QualifiedName);
+        ?? symbols.Definitions.FirstOrDefault(d =>
+            d.Kind == previous.Kind && d.QualifiedName == previous.QualifiedName
+        );
 
     /// <summary>Where in its line a usage's name is: (0-based start, length), or null if it isn't there any more.</summary>
     public static (int Start, int Length)? Locate(SymbolUsage usage, string lineText) =>

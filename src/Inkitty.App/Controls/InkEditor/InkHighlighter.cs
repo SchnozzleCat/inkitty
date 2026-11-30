@@ -49,9 +49,11 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
     }
 
     /// <summary>Colours from the theme's "colors" section (editor.background, ...).</summary>
-    public ReadOnlyDictionary<string, string> GuiColors { get; private set; } = new(new Dictionary<string, string>());
+    public ReadOnlyDictionary<string, string> GuiColors { get; private set; } =
+        new(new Dictionary<string, string>());
 
-    public bool TryGetThemeColor(string key, out string? value) => GuiColors.TryGetValue(key, out value);
+    public bool TryGetThemeColor(string key, out string? value) =>
+        GuiColors.TryGetValue(key, out value);
 
     /// <summary>Switches theme (keeps cached tokens; only colours change).</summary>
     public void SetTheme(InkTextMateRegistry registryOptions)
@@ -63,7 +65,8 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
     }
 
     /// <summary>Tokens for a line (1-based), tokenizing any earlier lines first. Exposed for tests.</summary>
-    internal IReadOnlyList<IToken> TokensForLine(int lineNumber) => EnsureTokenized(lineNumber - 1).Tokens ?? [];
+    internal IReadOnlyList<IToken> TokensForLine(int lineNumber) =>
+        EnsureTokenized(lineNumber - 1).Tokens ?? [];
 
     public void Dispose()
     {
@@ -84,7 +87,10 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
         {
             var token = tokens[i];
             var start = Math.Min(token.StartIndex, line.Length);
-            var end = Math.Min(i + 1 < tokens.Count ? tokens[i + 1].StartIndex : line.Length, line.Length);
+            var end = Math.Min(
+                i + 1 < tokens.Count ? tokens[i + 1].StartIndex : line.Length,
+                line.Length
+            );
             if (end <= start || token.Scopes is not { Count: > 0 } scopes)
             {
                 continue;
@@ -111,11 +117,16 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
                 if (fontStyle > 0)
                 {
                     var typeface = element.TextRunProperties.Typeface;
-                    element.TextRunProperties.SetTypeface(new Typeface(
-                        typeface.FontFamily,
-                        (fontStyle & TmFontStyle.Italic) != 0 ? Avalonia.Media.FontStyle.Italic : typeface.Style,
-                        (fontStyle & TmFontStyle.Bold) != 0 ? FontWeight.Bold : typeface.Weight,
-                        typeface.Stretch));
+                    element.TextRunProperties.SetTypeface(
+                        new Typeface(
+                            typeface.FontFamily,
+                            (fontStyle & TmFontStyle.Italic) != 0
+                                ? Avalonia.Media.FontStyle.Italic
+                                : typeface.Style,
+                            (fontStyle & TmFontStyle.Bold) != 0 ? FontWeight.Bold : typeface.Weight,
+                            typeface.Stretch
+                        )
+                    );
                     if ((fontStyle & TmFontStyle.Underline) != 0)
                     {
                         element.TextRunProperties.SetTextDecorations(TextDecorations.Underline);
@@ -125,9 +136,12 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
         }
     }
 
-    private (IBrush? Foreground, IBrush? Background, TmFontStyle FontStyle) Style(IList<string> scopes)
+    private (IBrush? Foreground, IBrush? Background, TmFontStyle FontStyle) Style(
+        IList<string> scopes
+    )
     {
-        int foreground = 0, background = 0;
+        int foreground = 0,
+            background = 0;
         var fontStyle = TmFontStyle.NotSet;
         foreach (var rule in _theme.Match(scopes))
         {
@@ -147,7 +161,11 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
             }
         }
 
-        return (_brushes.GetValueOrDefault(foreground), _brushes.GetValueOrDefault(background), fontStyle);
+        return (
+            _brushes.GetValueOrDefault(foreground),
+            _brushes.GetValueOrDefault(background),
+            fontStyle
+        );
     }
 
     /// <summary>Tokenizes lines up to <paramref name="index"/> (0-based) as needed and returns its state.</summary>
@@ -166,7 +184,11 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
             }
             else
             {
-                var result = _grammar.TokenizeLine(document.GetText(line.Offset, line.Length), previous, LineTimeLimit);
+                var result = _grammar.TokenizeLine(
+                    document.GetText(line.Offset, line.Length),
+                    previous,
+                    LineTimeLimit
+                );
                 state = new LineState(result.Tokens, result.RuleStack, Valid: true);
             }
 
@@ -177,7 +199,10 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
             _validUpTo++;
             if (endsAsBefore)
             {
-                while (_validUpTo < _lines.Count && _lines[_validUpTo] is { Valid: false, Tokens: not null } stale)
+                while (
+                    _validUpTo < _lines.Count
+                    && _lines[_validUpTo] is { Valid: false, Tokens: not null } stale
+                )
                 {
                     _lines[_validUpTo] = stale with { Valid = true };
                     _validUpTo++;
@@ -216,7 +241,8 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
         };
     }
 
-    private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e) => SetDocument(e.NewDocument);
+    private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e) =>
+        SetDocument(e.NewDocument);
 
     private void SetDocument(TextDocument? document)
     {
@@ -245,8 +271,12 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
     private void OnTextChanged(object? sender, DocumentChangeEventArgs e)
     {
         var document = _document!;
-        var first = document.GetLineByOffset(Math.Min(e.Offset, document.TextLength)).LineNumber - 1;
-        var removedLines = Math.Min(CountNewlines(e.RemovedText.Text), Math.Max(0, _lines.Count - first - 1));
+        var first =
+            document.GetLineByOffset(Math.Min(e.Offset, document.TextLength)).LineNumber - 1;
+        var removedLines = Math.Min(
+            CountNewlines(e.RemovedText.Text),
+            Math.Max(0, _lines.Count - first - 1)
+        );
         var insertedLines = CountNewlines(e.InsertedText.Text);
 
         // Lines first..first+removed merge into one, which now ends where the last of them ended:
@@ -270,9 +300,17 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
 
         for (var i = first; i < _lines.Count; i++)
         {
-            _lines[i] = i <= first + insertedLines
-                ? _lines[i] with { Valid = false, Tokens = null }
-                : _lines[i] with { Valid = false };
+            _lines[i] =
+                i <= first + insertedLines
+                    ? _lines[i] with
+                    {
+                        Valid = false,
+                        Tokens = null,
+                    }
+                    : _lines[i] with
+                    {
+                        Valid = false,
+                    };
         }
 
         _validUpTo = Math.Min(_validUpTo, first);
@@ -283,7 +321,10 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
         var count = 0;
         for (var i = 0; i < text.Length; i++)
         {
-            if (text[i] == '\n' || (text[i] == '\r' && (i + 1 >= text.Length || text[i + 1] != '\n')))
+            if (
+                text[i] == '\n'
+                || (text[i] == '\r' && (i + 1 >= text.Length || text[i + 1] != '\n'))
+            )
             {
                 count++;
             }
@@ -295,7 +336,11 @@ public sealed class InkHighlighter : DocumentColorizingTransformer, IDisposable
     /// <param name="Tokens">The line's tokens; null once its text changed (it must be re-tokenized).</param>
     /// <param name="EndState">The tokenizer state at the end of the line.</param>
     /// <param name="Valid">False if the line may need re-tokenizing (an earlier line changed).</param>
-    private sealed record LineState(IReadOnlyList<IToken>? Tokens, IStateStack? EndState, bool Valid)
+    private sealed record LineState(
+        IReadOnlyList<IToken>? Tokens,
+        IStateStack? EndState,
+        bool Valid
+    )
     {
         public static LineState Invalid { get; } = new(null, null, Valid: false);
     }

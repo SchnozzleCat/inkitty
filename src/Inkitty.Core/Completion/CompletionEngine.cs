@@ -43,7 +43,8 @@ public sealed record CompletionItem(
     string? Detail = null,
     string? InsertText = null,
     int? CaretOffset = null,
-    double Priority = 0)
+    double Priority = 0
+)
 {
     public string Insert => InsertText ?? Text;
 }
@@ -57,7 +58,8 @@ public sealed record CompletionResult(
     int StartColumn,
     string Prefix,
     string? Qualifier,
-    IReadOnlyList<CompletionItem> Items);
+    IReadOnlyList<CompletionItem> Items
+);
 
 /// <summary>
 /// Works out what can be written at a position in an ink file: divert targets after <c>-&gt;</c>, and
@@ -91,14 +93,34 @@ public static partial class CompletionEngine
     private static partial Regex InitialiserPattern();
 
     /// <summary>ink's built-in functions, with signatures. Names that take no arguments insert <c>NAME()</c>.</summary>
-    public static IReadOnlyList<(string Name, string Signature, string Summary)> BuiltInFunctions { get; } =
+    public static IReadOnlyList<(
+        string Name,
+        string Signature,
+        string Summary
+    )> BuiltInFunctions { get; } =
     [
-        ("CHOICE_COUNT", "CHOICE_COUNT()", "Number of choices offered so far on this line of the story."),
+        (
+            "CHOICE_COUNT",
+            "CHOICE_COUNT()",
+            "Number of choices offered so far on this line of the story."
+        ),
         ("TURNS", "TURNS()", "Number of turns (choices made) since the story began."),
-        ("TURNS_SINCE", "TURNS_SINCE(-> target)", "Turns since a knot or stitch was last visited; -1 if never."),
-        ("READ_COUNT", "READ_COUNT(-> target)", "How many times a knot, stitch or label has been visited."),
+        (
+            "TURNS_SINCE",
+            "TURNS_SINCE(-> target)",
+            "Turns since a knot or stitch was last visited; -1 if never."
+        ),
+        (
+            "READ_COUNT",
+            "READ_COUNT(-> target)",
+            "How many times a knot, stitch or label has been visited."
+        ),
         ("RANDOM", "RANDOM(min, max)", "A random whole number from min to max, inclusive."),
-        ("SEED_RANDOM", "SEED_RANDOM(seed)", "Seeds the random number generator, for repeatable results."),
+        (
+            "SEED_RANDOM",
+            "SEED_RANDOM(seed)",
+            "Seeds the random number generator, for repeatable results."
+        ),
         ("INT", "INT(value)", "Converts to a whole number, rounding towards zero."),
         ("FLOAT", "FLOAT(value)", "Converts to a decimal number."),
         ("FLOOR", "FLOOR(value)", "Rounds down to a whole number (as a decimal)."),
@@ -111,8 +133,16 @@ public static partial class CompletionEngine
         ("LIST_MIN", "LIST_MIN(list)", "The lowest-valued item in a list."),
         ("LIST_MAX", "LIST_MAX(list)", "The highest-valued item in a list."),
         ("LIST_ALL", "LIST_ALL(list)", "Every item the list's type could contain."),
-        ("LIST_INVERT", "LIST_INVERT(list)", "The items of the list's type that are not in the list."),
-        ("LIST_RANGE", "LIST_RANGE(list, min, max)", "The items of a list between min and max, inclusive."),
+        (
+            "LIST_INVERT",
+            "LIST_INVERT(list)",
+            "The items of the list's type that are not in the list."
+        ),
+        (
+            "LIST_RANGE",
+            "LIST_RANGE(list, min, max)",
+            "The items of a list between min and max, inclusive."
+        ),
         ("LIST_RANDOM", "LIST_RANDOM(list)", "A random item from a list."),
     ];
 
@@ -141,7 +171,8 @@ public static partial class CompletionEngine
         string text,
         SourcePosition caret,
         IEnumerable<SymbolDefinition> definitions,
-        Func<string, string?>? fileText = null)
+        Func<string, string?>? fileText = null
+    )
     {
         var lines = text.Split('\n');
         if (caret.Line < 1 || caret.Line > lines.Length)
@@ -179,7 +210,10 @@ public static partial class CompletionEngine
             return null;
         }
 
-        if (context == CompletionContext.Logic && DeclarationPattern().IsMatch(before[..(before.Length - path.Length)]))
+        if (
+            context == CompletionContext.Logic
+            && DeclarationPattern().IsMatch(before[..(before.Length - path.Length)])
+        )
         {
             return null; // naming something new
         }
@@ -193,11 +227,10 @@ public static partial class CompletionEngine
         var (knot, stitch) = FallbackSymbolScanner.EnclosingFlow(lines, caret.Line);
         var scope = new Scope(knot, stitch is null || knot is null ? stitch : $"{knot}.{stitch}");
 
-        IEnumerable<CompletionItem> items = qualifier is not null
-            ? Members(qualifier, scope, defs, context)
-            : context == CompletionContext.Divert
-                ? DivertTargets(scope, defs, lines, caret.Line)
-                : LogicNames(scope, defs, lines, caret.Line, before[..(startColumn - 1)], fileText);
+        IEnumerable<CompletionItem> items =
+            qualifier is not null ? Members(qualifier, scope, defs, context)
+            : context == CompletionContext.Divert ? DivertTargets(scope, defs, lines, caret.Line)
+            : LogicNames(scope, defs, lines, caret.Line, before[..(startColumn - 1)], fileText);
 
         // The same name can come from several sources (index and text scan); keep its best-placed suggestion.
         var sorted = items
@@ -230,18 +263,38 @@ public static partial class CompletionEngine
         }
     }
 
-    private static IEnumerable<CompletionItem> DivertTargets(Scope scope, IReadOnlyList<SymbolDefinition> defs, string[] lines, int caretLine)
+    private static IEnumerable<CompletionItem> DivertTargets(
+        Scope scope,
+        IReadOnlyList<SymbolDefinition> defs,
+        string[] lines,
+        int caretLine
+    )
     {
         foreach (var (name, _, isDivert) in ScanLocals(lines, caretLine))
         {
             if (isDivert)
             {
-                yield return new CompletionItem(name, CompletionKind.Parameter, "Divert parameter", Priority: 100);
+                yield return new CompletionItem(
+                    name,
+                    CompletionKind.Parameter,
+                    "Divert parameter",
+                    Priority: 100
+                );
             }
         }
 
-        yield return new CompletionItem("END", CompletionKind.Keyword, "Ends the story.", Priority: -1);
-        yield return new CompletionItem("DONE", CompletionKind.Keyword, "Ends this flow (or thread) without ending the story.", Priority: -1);
+        yield return new CompletionItem(
+            "END",
+            CompletionKind.Keyword,
+            "Ends the story.",
+            Priority: -1
+        );
+        yield return new CompletionItem(
+            "DONE",
+            CompletionKind.Keyword,
+            "Ends this flow (or thread) without ending the story.",
+            Priority: -1
+        );
 
         foreach (var item in FlowTargets(scope, defs))
         {
@@ -250,21 +303,33 @@ public static partial class CompletionEngine
     }
 
     /// <summary>Knots, stitches and labels, each named as briefly as it can be written from <paramref name="scope"/>.</summary>
-    private static IEnumerable<CompletionItem> FlowTargets(Scope scope, IReadOnlyList<SymbolDefinition> defs)
+    private static IEnumerable<CompletionItem> FlowTargets(
+        Scope scope,
+        IReadOnlyList<SymbolDefinition> defs
+    )
     {
         var containers = scope.Containers().ToList();
-        foreach (var def in defs.Where(d => d.Kind is SymbolKind.Knot or SymbolKind.Stitch or SymbolKind.Label))
+        foreach (
+            var def in defs.Where(d =>
+                d.Kind is SymbolKind.Knot or SymbolKind.Stitch or SymbolKind.Label
+            )
+        )
         {
             // The innermost enclosing container that holds the target gives the shortest path to it.
             for (var depth = 0; depth < containers.Count; depth++)
             {
                 var container = containers[depth];
-                if (container is not null && !def.QualifiedName.StartsWith(container + ".", StringComparison.Ordinal))
+                if (
+                    container is not null
+                    && !def.QualifiedName.StartsWith(container + ".", StringComparison.Ordinal)
+                )
                 {
                     continue;
                 }
 
-                var name = container is null ? def.QualifiedName : def.QualifiedName[(container.Length + 1)..];
+                var name = container is null
+                    ? def.QualifiedName
+                    : def.QualifiedName[(container.Length + 1)..];
                 var nesting = name.Count(c => c == '.');
 
                 // Nearby, unqualified targets first.
@@ -276,22 +341,39 @@ public static partial class CompletionEngine
     }
 
     /// <summary>The children of <paramref name="qualifier"/>: stitches and labels of a knot, labels of a stitch, items of a list.</summary>
-    private static IEnumerable<CompletionItem> Members(string qualifier, Scope scope, IReadOnlyList<SymbolDefinition> defs, CompletionContext context)
+    private static IEnumerable<CompletionItem> Members(
+        string qualifier,
+        Scope scope,
+        IReadOnlyList<SymbolDefinition> defs,
+        CompletionContext context
+    )
     {
-        var parent = scope.Containers()
+        var parent = scope
+            .Containers()
             .Select(c => c is null ? qualifier : $"{c}.{qualifier}")
-            .Select(candidate => defs.FirstOrDefault(d => d.QualifiedName == candidate
-                && d.Kind is SymbolKind.Knot or SymbolKind.Stitch or SymbolKind.Function or SymbolKind.List))
+            .Select(candidate =>
+                defs.FirstOrDefault(d =>
+                    d.QualifiedName == candidate
+                    && d.Kind
+                        is SymbolKind.Knot
+                            or SymbolKind.Stitch
+                            or SymbolKind.Function
+                            or SymbolKind.List
+                )
+            )
             .FirstOrDefault(d => d is not null);
         if (parent is null)
         {
             return [];
         }
 
-        return defs
-            .Where(d => d.Container == parent.QualifiedName
-                && (d.Kind is SymbolKind.Stitch or SymbolKind.Label
-                    || (d.Kind == SymbolKind.ListItem && context == CompletionContext.Logic)))
+        return defs.Where(d =>
+                d.Container == parent.QualifiedName
+                && (
+                    d.Kind is SymbolKind.Stitch or SymbolKind.Label
+                    || (d.Kind == SymbolKind.ListItem && context == CompletionContext.Logic)
+                )
+            )
             .Select(d => Item(d.Name, d, d.Kind == SymbolKind.Stitch ? 1 : 0));
     }
 
@@ -301,18 +383,29 @@ public static partial class CompletionEngine
         string[] lines,
         int caretLine,
         string beforeWord,
-        Func<string, string?>? fileText)
+        Func<string, string?>? fileText
+    )
     {
         // Locals of the enclosing flow: from the compiler's index, and from the text (for ones typed since).
-        foreach (var def in defs.Where(d => d.Kind is SymbolKind.Temporary or SymbolKind.Parameter
-            && d.Container is not null && (d.Container == scope.Flow || d.Container == scope.Knot)))
+        foreach (
+            var def in defs.Where(d =>
+                d.Kind is SymbolKind.Temporary or SymbolKind.Parameter
+                && d.Container is not null
+                && (d.Container == scope.Flow || d.Container == scope.Knot)
+            )
+        )
         {
             yield return Item(def.Name, def, 30);
         }
 
         foreach (var (name, kind, _) in ScanLocals(lines, caretLine))
         {
-            yield return new CompletionItem(name, kind, kind == CompletionKind.Parameter ? "Parameter" : "Temporary variable", Priority: 30);
+            yield return new CompletionItem(
+                name,
+                kind,
+                kind == CompletionKind.Parameter ? "Parameter" : "Temporary variable",
+                Priority: 30
+            );
         }
 
         foreach (var def in defs)
@@ -326,23 +419,44 @@ public static partial class CompletionEngine
                     yield return Item(def.Name, def, 5);
                     break;
                 case SymbolKind.Function:
-                    yield return Call(def.Name, CompletionKind.Function, Describe(def), TakesArguments(def, defs, fileText), 15);
+                    yield return Call(
+                        def.Name,
+                        CompletionKind.Function,
+                        Describe(def),
+                        TakesArguments(def, defs, fileText),
+                        15
+                    );
                     break;
                 case SymbolKind.External:
-                    yield return Call(def.Name, CompletionKind.External, Describe(def), takesArguments: true, 15);
+                    yield return Call(
+                        def.Name,
+                        CompletionKind.External,
+                        Describe(def),
+                        takesArguments: true,
+                        15
+                    );
                     break;
             }
         }
 
         foreach (var (name, signature, summary) in BuiltInFunctions)
         {
-            yield return Call(name, CompletionKind.BuiltInFunction, $"{signature}\n{summary}", !signature.EndsWith("()", StringComparison.Ordinal), 0);
+            yield return Call(
+                name,
+                CompletionKind.BuiltInFunction,
+                $"{signature}\n{summary}",
+                !signature.EndsWith("()", StringComparison.Ordinal),
+                0
+            );
         }
 
         // Knots, stitches and labels read as visit counts.
         foreach (var item in FlowTargets(scope, defs))
         {
-            yield return item with { Priority = item.Priority - 10 };
+            yield return item with
+            {
+                Priority = item.Priority - 10,
+            };
         }
 
         foreach (var (name, detail) in LogicKeywords)
@@ -352,8 +466,18 @@ public static partial class CompletionEngine
 
         if (beforeWord.TrimStart() == "~")
         {
-            yield return new CompletionItem("temp", CompletionKind.Keyword, "Declares a temporary variable.", Priority: -20);
-            yield return new CompletionItem("return", CompletionKind.Keyword, "Returns from a function.", Priority: -20);
+            yield return new CompletionItem(
+                "temp",
+                CompletionKind.Keyword,
+                "Declares a temporary variable.",
+                Priority: -20
+            );
+            yield return new CompletionItem(
+                "return",
+                CompletionKind.Keyword,
+                "Returns from a function.",
+                Priority: -20
+            );
         }
     }
 
@@ -361,7 +485,11 @@ public static partial class CompletionEngine
     /// Whether a function takes arguments: from its parameters in the compiler's index, else from its header
     /// line in the source; null if neither is known.
     /// </summary>
-    private static bool? TakesArguments(SymbolDefinition function, IReadOnlyList<SymbolDefinition> defs, Func<string, string?>? fileText)
+    private static bool? TakesArguments(
+        SymbolDefinition function,
+        IReadOnlyList<SymbolDefinition> defs,
+        Func<string, string?>? fileText
+    )
     {
         if (defs.Any(d => d.Kind == SymbolKind.Parameter && d.Container == function.QualifiedName))
         {
@@ -403,9 +531,16 @@ public static partial class CompletionEngine
     /// Parameters of the enclosing knot or stitch, and temporaries declared in it above the caret's line
     /// (not on it: <c>~ temp x = |</c> mustn't offer <c>x</c>).
     /// </summary>
-    private static IEnumerable<(string Name, CompletionKind Kind, bool IsDivert)> ScanLocals(string[] lines, int caretLine)
+    private static IEnumerable<(string Name, CompletionKind Kind, bool IsDivert)> ScanLocals(
+        string[] lines,
+        int caretLine
+    )
     {
-        if (caretLine >= 1 && caretLine <= lines.Length && FlowHeaderPattern().IsMatch(lines[caretLine - 1]))
+        if (
+            caretLine >= 1
+            && caretLine <= lines.Length
+            && FlowHeaderPattern().IsMatch(lines[caretLine - 1])
+        )
         {
             yield break; // on a header itself, its own parameters are being written
         }
@@ -418,11 +553,22 @@ public static partial class CompletionEngine
             }
             else if (FlowHeaderPattern().Match(lines[i]) is { Success: true } header)
             {
-                foreach (var parameter in header.Groups["params"].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                foreach (
+                    var parameter in header
+                        .Groups["params"]
+                        .Value.Split(
+                            ',',
+                            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+                        )
+                )
                 {
                     if (ParameterNamePattern().Match(parameter) is { Success: true } name)
                     {
-                        yield return (name.Groups["name"].Value, CompletionKind.Parameter, parameter.Contains("->", StringComparison.Ordinal));
+                        yield return (
+                            name.Groups["name"].Value,
+                            CompletionKind.Parameter,
+                            parameter.Contains("->", StringComparison.Ordinal)
+                        );
                     }
                 }
 
@@ -432,8 +578,21 @@ public static partial class CompletionEngine
     }
 
     /// <param name="takesArguments">Whether to put the caret between the brackets; null if unknown (puts it there).</param>
-    private static CompletionItem Call(string name, CompletionKind kind, string detail, bool? takesArguments, double priority) =>
-        new(name, kind, detail, $"{name}()", takesArguments == false ? name.Length + 2 : name.Length + 1, priority);
+    private static CompletionItem Call(
+        string name,
+        CompletionKind kind,
+        string detail,
+        bool? takesArguments,
+        double priority
+    ) =>
+        new(
+            name,
+            kind,
+            detail,
+            $"{name}()",
+            takesArguments == false ? name.Length + 2 : name.Length + 1,
+            priority
+        );
 
     private static CompletionItem Item(string text, SymbolDefinition def, double priority) =>
         new(text, KindOf(def.Kind), Describe(def), Priority: priority);
@@ -447,25 +606,29 @@ public static partial class CompletionEngine
             SymbolKind.External => "External function",
             _ => def.Kind.ToString(),
         };
-        var container = def.Container is null || def.Kind is SymbolKind.Temporary or SymbolKind.Parameter ? string.Empty : $" in {def.Container}";
+        var container =
+            def.Container is null || def.Kind is SymbolKind.Temporary or SymbolKind.Parameter
+                ? string.Empty
+                : $" in {def.Container}";
         return $"{kind}{container}\n{def.Range.File}:{def.Range.Line}";
     }
 
-    private static CompletionKind KindOf(SymbolKind kind) => kind switch
-    {
-        SymbolKind.Knot => CompletionKind.Knot,
-        SymbolKind.Stitch => CompletionKind.Stitch,
-        SymbolKind.Function => CompletionKind.Function,
-        SymbolKind.Label => CompletionKind.Label,
-        SymbolKind.Variable => CompletionKind.Variable,
-        SymbolKind.Temporary => CompletionKind.Temporary,
-        SymbolKind.Parameter => CompletionKind.Parameter,
-        SymbolKind.Constant => CompletionKind.Constant,
-        SymbolKind.List => CompletionKind.List,
-        SymbolKind.ListItem => CompletionKind.ListItem,
-        SymbolKind.External => CompletionKind.External,
-        _ => CompletionKind.Keyword,
-    };
+    private static CompletionKind KindOf(SymbolKind kind) =>
+        kind switch
+        {
+            SymbolKind.Knot => CompletionKind.Knot,
+            SymbolKind.Stitch => CompletionKind.Stitch,
+            SymbolKind.Function => CompletionKind.Function,
+            SymbolKind.Label => CompletionKind.Label,
+            SymbolKind.Variable => CompletionKind.Variable,
+            SymbolKind.Temporary => CompletionKind.Temporary,
+            SymbolKind.Parameter => CompletionKind.Parameter,
+            SymbolKind.Constant => CompletionKind.Constant,
+            SymbolKind.List => CompletionKind.List,
+            SymbolKind.ListItem => CompletionKind.ListItem,
+            SymbolKind.External => CompletionKind.External,
+            _ => CompletionKind.Keyword,
+        };
 
     private enum LineState
     {
@@ -530,7 +693,10 @@ public static partial class CompletionEngine
             // {&a|b}, {~a|b}, {!a|b} are sequences, and after '|' or ':' it's text again ({cond: text|text}).
             var inner = before[(braces.Peek() + 1)..];
             var start = inner.TrimStart();
-            return start.Length > 0 && start[0] is '&' or '~' or '!' || inner.Contains('|', StringComparison.Ordinal) || inner.Contains(':', StringComparison.Ordinal)
+            return
+                start.Length > 0 && start[0] is '&' or '~' or '!'
+                || inner.Contains('|', StringComparison.Ordinal)
+                || inner.Contains(':', StringComparison.Ordinal)
                 ? LineState.Text
                 : LineState.Logic;
         }

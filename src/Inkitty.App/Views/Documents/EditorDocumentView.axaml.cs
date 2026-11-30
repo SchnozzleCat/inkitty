@@ -46,10 +46,17 @@ public partial class EditorDocumentView : UserControl
     /// none (the shell is the DataContext of <see cref="MainView"/>), so look through the ancestors.
     /// </summary>
     private MainWindowViewModel? FindShell() =>
-        this.GetVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<MainWindowViewModel>().FirstOrDefault()
+        this.GetVisualAncestors()
+            .OfType<Control>()
+            .Select(c => c.DataContext)
+            .OfType<MainWindowViewModel>()
+            .FirstOrDefault()
         ?? TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel;
 
-    private void OnShellPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnShellPropertyChanged(
+        object? sender,
+        System.ComponentModel.PropertyChangedEventArgs e
+    )
     {
         if (sender is not MainWindowViewModel shell)
         {

@@ -11,7 +11,11 @@ public abstract record PlayerItem
 }
 
 /// <param name="Source">Where the text was written, for "reveal in editor".</param>
-public sealed record PlayerParagraph(string Text, IReadOnlyList<string> Tags, StoryLocation? Source = null) : PlayerItem
+public sealed record PlayerParagraph(
+    string Text,
+    IReadOnlyList<string> Tags,
+    StoryLocation? Source = null
+) : PlayerItem
 {
     /// <summary>Directly follows another paragraph with the same highlight, so they draw as one block.</summary>
     public bool JoinsAbove { get; init; }
@@ -23,14 +27,16 @@ public sealed record PlayerParagraph(string Text, IReadOnlyList<string> Tags, St
 
     public bool HasSource => Source?.File is not null;
 
-    public string SourceText => Source is { File: { } file, Line: var line } ? $"{file}:{line}" : string.Empty;
+    public string SourceText =>
+        Source is { File: { } file, Line: var line } ? $"{file}:{line}" : string.Empty;
 }
 
 public sealed record PlayerChoiceEcho(string Text, StoryLocation? Source = null) : PlayerItem
 {
     public bool HasSource => Source?.File is not null;
 
-    public string SourceText => Source is { File: { } file, Line: var line } ? $"{file}:{line}" : string.Empty;
+    public string SourceText =>
+        Source is { File: { } file, Line: var line } ? $"{file}:{line}" : string.Empty;
 }
 
 public sealed record PlayerTurnDivider : PlayerItem;
@@ -45,7 +51,10 @@ public sealed record PlayerChoice(int Index, string Text);
 internal static class PlayerItemMapper
 {
     /// <summary>Converts story events into transcript rows. Choices offered are returned separately.</summary>
-    public static (List<PlayerItem> Items, IReadOnlyList<PlayerChoice> Choices) Map(IEnumerable<StoryEvent> events, int newFromIndex = int.MaxValue)
+    public static (List<PlayerItem> Items, IReadOnlyList<PlayerChoice> Choices) Map(
+        IEnumerable<StoryEvent> events,
+        int newFromIndex = int.MaxValue
+    )
     {
         List<PlayerItem> items = [];
         IReadOnlyList<PlayerChoice> choices = [];
@@ -56,7 +65,9 @@ internal static class PlayerItemMapper
             switch (storyEvent)
             {
                 case TextOutput text:
-                    items.Add(new PlayerParagraph(text.Text, text.Tags, text.Source) { IsNew = isNew });
+                    items.Add(
+                        new PlayerParagraph(text.Text, text.Tags, text.Source) { IsNew = isNew }
+                    );
                     break;
                 case ChoiceTaken taken:
                     items.Add(new PlayerChoiceEcho(taken.Text, taken.Source) { IsNew = isNew });
@@ -69,7 +80,12 @@ internal static class PlayerItemMapper
                     items.Add(new PlayerEnd { IsNew = isNew });
                     break;
                 case RuntimeIssue issue:
-                    items.Add(new PlayerError(issue.Issue.Message, issue.Issue.Severity.IsWarning) { IsNew = isNew });
+                    items.Add(
+                        new PlayerError(issue.Issue.Message, issue.Issue.Severity.IsWarning)
+                        {
+                            IsNew = isNew,
+                        }
+                    );
                     break;
             }
         }
@@ -90,8 +106,14 @@ internal static class PlayerItemMapper
 
             items[i] = paragraph with
             {
-                JoinsAbove = i > 0 && items[i - 1] is PlayerParagraph above && above.IsNew == paragraph.IsNew,
-                JoinsBelow = i + 1 < items.Count && items[i + 1] is PlayerParagraph below && below.IsNew == paragraph.IsNew,
+                JoinsAbove =
+                    i > 0
+                    && items[i - 1] is PlayerParagraph above
+                    && above.IsNew == paragraph.IsNew,
+                JoinsBelow =
+                    i + 1 < items.Count
+                    && items[i + 1] is PlayerParagraph below
+                    && below.IsNew == paragraph.IsNew,
             };
         }
     }

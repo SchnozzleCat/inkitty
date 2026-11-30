@@ -23,15 +23,19 @@ namespace Inkitty.App.StoryMap;
 public sealed class StoryMapControl : Control
 #pragma warning restore CA1001
 {
-    public static readonly StyledProperty<StoryGraph?> GraphProperty =
-        AvaloniaProperty.Register<StoryMapControl, StoryGraph?>(nameof(Graph));
+    public static readonly StyledProperty<StoryGraph?> GraphProperty = AvaloniaProperty.Register<
+        StoryMapControl,
+        StoryGraph?
+    >(nameof(Graph));
 
     public static readonly StyledProperty<StoryProgress?> ProgressProperty =
         AvaloniaProperty.Register<StoryMapControl, StoryProgress?>(nameof(Progress));
 
     /// <summary>Keep the current knot in view as the story moves.</summary>
-    public static readonly StyledProperty<bool> FollowCurrentProperty =
-        AvaloniaProperty.Register<StoryMapControl, bool>(nameof(FollowCurrent), true);
+    public static readonly StyledProperty<bool> FollowCurrentProperty = AvaloniaProperty.Register<
+        StoryMapControl,
+        bool
+    >(nameof(FollowCurrent), true);
 
     private const double MinZoom = 0.15;
 
@@ -46,6 +50,7 @@ public sealed class StoryMapControl : Control
     private CancellationTokenSource? _layoutCts;
     private Vector _offset;
     private double _zoom = 1;
+
     /// <summary>Until the user pans or zooms, the map keeps fitting itself to the view.</summary>
     private bool _userMoved;
     private Point? _dragStart;
@@ -55,7 +60,13 @@ public sealed class StoryMapControl : Control
     private MapEdge? _hoverEdge;
 
     /// <summary>The highlight for the current hover and layout; recomputed only when either changes.</summary>
-    private (string? Node, MapEdge? Edge, StoryMapLayout Layout, IReadOnlySet<MapEdge>? Edges, HashSet<string> Nodes)? _highlight;
+    private (
+        string? Node,
+        MapEdge? Edge,
+        StoryMapLayout Layout,
+        IReadOnlySet<MapEdge>? Edges,
+        HashSet<string> Nodes
+    )? _highlight;
     private readonly MapLayer _map;
 
     /// <summary>
@@ -89,7 +100,9 @@ public sealed class StoryMapControl : Control
     /// <summary>Moves and scales the map layer to the current pan and zoom (no redraw).</summary>
     private void ApplyView()
     {
-        _viewport.RenderTransform = new MatrixTransform(Matrix.CreateScale(_zoom, _zoom) * Matrix.CreateTranslation(_offset));
+        _viewport.RenderTransform = new MatrixTransform(
+            Matrix.CreateScale(_zoom, _zoom) * Matrix.CreateTranslation(_offset)
+        );
     }
 
     /// <summary>Redraws the map's contents (what it shows changed, not where).</summary>
@@ -143,7 +156,8 @@ public sealed class StoryMapControl : Control
     /// <summary>Raised when a new layout has been applied.</summary>
     public event EventHandler? MapLayoutUpdated;
 
-    public void ZoomBy(double factor) => ZoomAt(new Point(Bounds.Width / 2, Bounds.Height / 2), factor);
+    public void ZoomBy(double factor) =>
+        ZoomAt(new Point(Bounds.Width / 2, Bounds.Height / 2), factor);
 
     /// <summary>Scales and centres the whole map in the view (and keeps doing so as the view resizes).</summary>
     public void FitToView()
@@ -154,8 +168,15 @@ public sealed class StoryMapControl : Control
             return;
         }
 
-        _zoom = Math.Clamp(Math.Min(Bounds.Width / _layout.Size.Width, Bounds.Height / _layout.Size.Height), MinZoom, 1.25);
-        _offset = new Vector((Bounds.Width - _layout.Size.Width * _zoom) / 2, (Bounds.Height - _layout.Size.Height * _zoom) / 2);
+        _zoom = Math.Clamp(
+            Math.Min(Bounds.Width / _layout.Size.Width, Bounds.Height / _layout.Size.Height),
+            MinZoom,
+            1.25
+        );
+        _offset = new Vector(
+            (Bounds.Width - _layout.Size.Width * _zoom) / 2,
+            (Bounds.Height - _layout.Size.Height * _zoom) / 2
+        );
         ApplyView();
     }
 
@@ -189,7 +210,10 @@ public sealed class StoryMapControl : Control
             return;
         }
 
-        _offset = new Vector(Bounds.Width / 2 - node.Bounds.Center.X * _zoom, Bounds.Height / 2 - node.Bounds.Center.Y * _zoom);
+        _offset = new Vector(
+            Bounds.Width / 2 - node.Bounds.Center.X * _zoom,
+            Bounds.Height / 2 - node.Bounds.Center.Y * _zoom
+        );
         ApplyView();
     }
 
@@ -260,7 +284,13 @@ public sealed class StoryMapControl : Control
             {
                 return;
             }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NullReferenceException or IndexOutOfRangeException)
+            catch (Exception ex)
+                when (ex
+                        is InvalidOperationException
+                            or ArgumentException
+                            or NullReferenceException
+                            or IndexOutOfRangeException
+                )
             {
                 System.Diagnostics.Trace.TraceWarning($"Story map layout failed: {ex}");
                 return;
@@ -301,7 +331,11 @@ public sealed class StoryMapControl : Control
 
     private void BringCurrentIntoView()
     {
-        if (Progress?.CurrentNode is not { } id || _layout.Find(id) is not { } node || Bounds.Width <= 0)
+        if (
+            Progress?.CurrentNode is not { } id
+            || _layout.Find(id) is not { } node
+            || Bounds.Width <= 0
+        )
         {
             return;
         }
@@ -318,7 +352,12 @@ public sealed class StoryMapControl : Control
         Dictionary<string, Size> nodes = [];
         foreach (var node in graph.Nodes)
         {
-            var title = Text(StoryMapLayoutEngine.TitleOf(node), NodeFontSize, FontWeight.SemiBold, Brushes.Black);
+            var title = Text(
+                StoryMapLayoutEngine.TitleOf(node),
+                NodeFontSize,
+                FontWeight.SemiBold,
+                Brushes.Black
+            );
             var width = title.Width;
             var height = title.Height;
             if (StoryMapLayoutEngine.SubtitleOf(node) is { } subtitle)
@@ -339,8 +378,17 @@ public sealed class StoryMapControl : Control
                 continue;
             }
 
-            var (condition, choice) = LabelLines(edge.Condition, edge.Label, Brushes.Black, Brushes.Black, FontWeight.SemiBold);
-            labels[key] = new Size(Math.Max(condition?.Width ?? 0, choice?.Width ?? 0) + 8, (condition?.Height ?? 0) + (choice?.Height ?? 0) + 2);
+            var (condition, choice) = LabelLines(
+                edge.Condition,
+                edge.Label,
+                Brushes.Black,
+                Brushes.Black,
+                FontWeight.SemiBold
+            );
+            labels[key] = new Size(
+                Math.Max(condition?.Width ?? 0, choice?.Width ?? 0) + 8,
+                (condition?.Height ?? 0) + (choice?.Height ?? 0) + 2
+            );
         }
 
         return new(nodes, labels);
@@ -362,16 +410,18 @@ public sealed class StoryMapControl : Control
         IPen FaintEdge,
         IPen FaintPathEdge,
         IBrush LabelBackground,
-        IBrush Condition);
+        IBrush Condition
+    );
 
     private Palette CurrentPalette()
     {
-        Color Find(string key, Color fallback) => this.TryFindResource(key, ActualThemeVariant, out var value) switch
-        {
-            true when value is Color c => c,
-            true when value is ISolidColorBrush b => b.Color,
-            _ => fallback,
-        };
+        Color Find(string key, Color fallback) =>
+            this.TryFindResource(key, ActualThemeVariant, out var value) switch
+            {
+                true when value is Color c => c,
+                true when value is ISolidColorBrush b => b.Color,
+                _ => fallback,
+            };
 
         var background = Find("InkittyEditorBackground", Colors.White);
         var text = Find("SystemControlForegroundBaseHighBrush", Colors.Black);
@@ -385,7 +435,9 @@ public sealed class StoryMapControl : Control
             new SolidColorBrush(text),
             new SolidColorBrush(muted),
             accent,
-            new SolidColorBrush(ColorMath.Mix(background, dark ? Colors.White : Colors.Black, 0.05)),
+            new SolidColorBrush(
+                ColorMath.Mix(background, dark ? Colors.White : Colors.Black, 0.05)
+            ),
             new Pen(new SolidColorBrush(ColorMath.Mix(text, background, 0.7)), 1),
             edge,
             pathEdge,
@@ -394,15 +446,20 @@ public sealed class StoryMapControl : Control
             Faint(edge),
             Faint(pathEdge),
             new SolidColorBrush(background, 0.85),
-            new SolidColorBrush(Find("InkittyValueKeyword", accent)));
+            new SolidColorBrush(Find("InkittyValueKeyword", accent))
+        );
     }
 
     private const double HighlightExtraThickness = 0.8;
 
     // Auto-entered stitches: thinner, and translucent on top of whatever opacity the colour already has.
-    private static Pen Faint(Pen pen) => new(
-        pen.Brush is ISolidColorBrush solid ? new SolidColorBrush(solid.Color, solid.Opacity * FaintOpacity) : pen.Brush,
-        pen.Thickness * 0.75);
+    private static Pen Faint(Pen pen) =>
+        new(
+            pen.Brush is ISolidColorBrush solid
+                ? new SolidColorBrush(solid.Color, solid.Opacity * FaintOpacity)
+                : pen.Brush,
+            pen.Thickness * 0.75
+        );
 
     /// <summary>How many times the map's nodes and edges have been drawn (exposed for tests).</summary>
     internal int MapDrawCount { get; private set; }
@@ -427,18 +484,30 @@ public sealed class StoryMapControl : Control
         var (highlight, highlightedNodes) = Highlight();
 
         // Edges the story didn't take first, then the path on top, then the highlight.
-        foreach (var edge in _layout.Edges.OrderBy(e => highlight?.Contains(e) == true).ThenBy(e => progress.TookEdge(e.From, e.To, e.ViaKey)))
+        foreach (
+            var edge in _layout
+                .Edges.OrderBy(e => highlight?.Contains(e) == true)
+                .ThenBy(e => progress.TookEdge(e.From, e.To, e.ViaKey))
+        )
         {
             var lit = highlight?.Contains(edge) == true;
             using (PushDimmed(context, highlight is not null && !lit))
             {
-                DrawEdge(context, edge, progress.TookEdge(edge.From, edge.To, edge.ViaKey), palette, lit);
+                DrawEdge(
+                    context,
+                    edge,
+                    progress.TookEdge(edge.From, edge.To, edge.ViaKey),
+                    palette,
+                    lit
+                );
             }
         }
 
         foreach (var node in _layout.Nodes)
         {
-            using (PushDimmed(context, highlight is not null && !highlightedNodes.Contains(node.Id)))
+            using (
+                PushDimmed(context, highlight is not null && !highlightedNodes.Contains(node.Id))
+            )
             {
                 DrawNode(context, node, progress, palette);
             }
@@ -457,12 +526,20 @@ public sealed class StoryMapControl : Control
     /// <summary>The highlighted edges and the nodes they touch, cached until the hover or layout changes.</summary>
     private (IReadOnlySet<MapEdge>? Edges, HashSet<string> Nodes) Highlight()
     {
-        if (_highlight is not { } cached || cached.Node != _hover || cached.Edge != _hoverEdge || cached.Layout != _layout)
+        if (
+            _highlight is not { } cached
+            || cached.Node != _hover
+            || cached.Edge != _hoverEdge
+            || cached.Layout != _layout
+        )
         {
-            var edges = _hoverEdge is { } edge ? TunnelGroup(_layout.Edges, edge)
+            var edges =
+                _hoverEdge is { } edge ? TunnelGroup(_layout.Edges, edge)
                 : _hover is { } node ? TunnelEdges(_layout.Edges, node)
                 : null;
-            HashSet<string> nodes = edges is null ? [] : [.. edges.SelectMany(e => (string[])[e.From, e.To, .. e.Via ?? []])];
+            HashSet<string> nodes = edges is null
+                ? []
+                : [.. edges.SelectMany(e => (string[])[e.From, e.To, .. e.Via ?? []])];
             cached = (_hover, _hoverEdge, _layout, edges, nodes);
             _highlight = cached;
         }
@@ -473,7 +550,13 @@ public sealed class StoryMapControl : Control
     /// <summary>Every call into a tunnel, what each caller does after it, and its <c>->-></c> exits; null if it isn't one.</summary>
     internal static IReadOnlySet<MapEdge>? TunnelEdges(IEnumerable<MapEdge> edges, string tunnel)
     {
-        HashSet<MapEdge> set = [.. edges.Where(e => e.Tunnels.Contains(tunnel) || e.Kind == StoryEdgeKind.TunnelOnwards && e.From == tunnel)];
+        HashSet<MapEdge> set =
+        [
+            .. edges.Where(e =>
+                e.Tunnels.Contains(tunnel)
+                || e.Kind == StoryEdgeKind.TunnelOnwards && e.From == tunnel
+            ),
+        ];
         return set.Any(e => e.Tunnels.Contains(tunnel)) ? set : null;
     }
 
@@ -499,33 +582,55 @@ public sealed class StoryMapControl : Control
             return null;
         }
 
-        bool IsPrefix(List<string> shorter, List<string> longer) => shorter.Count <= longer.Count && shorter.SequenceEqual(longer.Take(shorter.Count));
-        return edges.Where(e => e.From == edge.From && e.Tunnels.ToList() is { Count: > 0 } other && (IsPrefix(other, chain) || IsPrefix(chain, other)))
+        bool IsPrefix(List<string> shorter, List<string> longer) =>
+            shorter.Count <= longer.Count && shorter.SequenceEqual(longer.Take(shorter.Count));
+        return edges
+            .Where(e =>
+                e.From == edge.From
+                && e.Tunnels.ToList() is { Count: > 0 } other
+                && (IsPrefix(other, chain) || IsPrefix(chain, other))
+            )
             .ToHashSet();
     }
 
     // Tunnel calls (and ->-> exits) are dotted, threads dash-dot, other conditional ways out dashed.
     // Auto-entered stitches aren't written by the author, so they're a faint solid line.
     // Dash lengths are in multiples of the pen's thickness.
-    private static readonly IDashStyle Dashed = new Avalonia.Media.Immutable.ImmutableDashStyle([4, 3], 0);
-    private static readonly IDashStyle DashDot = new Avalonia.Media.Immutable.ImmutableDashStyle([6, 3, 1, 3], 0);
-    private static readonly IDashStyle Dotted = new Avalonia.Media.Immutable.ImmutableDashStyle([0, 2.5], 0);
+    private static readonly IDashStyle Dashed = new Avalonia.Media.Immutable.ImmutableDashStyle(
+        [4, 3],
+        0
+    );
+    private static readonly IDashStyle DashDot = new Avalonia.Media.Immutable.ImmutableDashStyle(
+        [6, 3, 1, 3],
+        0
+    );
+    private static readonly IDashStyle Dotted = new Avalonia.Media.Immutable.ImmutableDashStyle(
+        [0, 2.5],
+        0
+    );
 
     private const double FaintOpacity = 0.4;
 
     /// <summary>The dash pattern for an edge (null = solid); exposed for tests.</summary>
-    internal static IDashStyle? DashFor(MapEdge edge) => edge switch
-    {
-        { Kind: StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards } => Dotted,
-        { Kind: StoryEdgeKind.Thread } => DashDot,
-        { IsConditional: true } => Dashed,
-        _ => null,
-    };
+    internal static IDashStyle? DashFor(MapEdge edge) =>
+        edge switch
+        {
+            { Kind: StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards } => Dotted,
+            { Kind: StoryEdgeKind.Thread } => DashDot,
+            { IsConditional: true } => Dashed,
+            _ => null,
+        };
 
     /// <summary>True for edges drawn faintly (a knot flowing into its first stitch); exposed for tests.</summary>
     internal static bool IsFaint(MapEdge edge) => edge.Kind == StoryEdgeKind.Auto;
 
-    private static void DrawEdge(DrawingContext context, MapEdge edge, bool taken, Palette palette, bool highlighted = false)
+    private static void DrawEdge(
+        DrawingContext context,
+        MapEdge edge,
+        bool taken,
+        Palette palette,
+        bool highlighted = false
+    )
     {
         var basePen = (IsFaint(edge), highlighted, taken) switch
         {
@@ -539,7 +644,14 @@ public sealed class StoryMapControl : Control
 
         // Round caps turn the zero-length dashes into dots.
         var dash = DashFor(edge);
-        var pen = dash is null ? basePen : new Pen(basePen.Brush, basePen.Thickness, dash, lineCap: dash == Dotted ? PenLineCap.Round : PenLineCap.Flat);
+        var pen = dash is null
+            ? basePen
+            : new Pen(
+                basePen.Brush,
+                basePen.Thickness,
+                dash,
+                lineCap: dash == Dotted ? PenLineCap.Round : PenLineCap.Flat
+            );
 
         if (edge.Route.Count > 0)
         {
@@ -574,14 +686,18 @@ public sealed class StoryMapControl : Control
             }
         }
 
-        if (edge.LabelCenter is { } center && (edge.Label is not null || edge.Condition is not null))
+        if (
+            edge.LabelCenter is { } center
+            && (edge.Label is not null || edge.Condition is not null)
+        )
         {
             var (condition, choice) = LabelLines(
                 edge.Condition,
                 edge.Label,
                 palette.Condition,
                 taken ? palette.Text : palette.Muted,
-                taken ? FontWeight.SemiBold : FontWeight.Normal);
+                taken ? FontWeight.SemiBold : FontWeight.Normal
+            );
             var width = Math.Max(condition?.Width ?? 0, choice?.Width ?? 0);
             var height = (condition?.Height ?? 0) + (choice?.Height ?? 0);
             var box = new Rect(center.X - width / 2, center.Y - height / 2, width, height);
@@ -601,11 +717,30 @@ public sealed class StoryMapControl : Control
     }
 
     /// <summary>A label's lines: the condition in a monospace code colour, then the choice text.</summary>
-    private static (FormattedText? Condition, FormattedText? Choice) LabelLines(string? condition, string? choice, IBrush conditionBrush, IBrush choiceBrush, FontWeight choiceWeight) =>
-        (condition is null ? null : new FormattedText(condition, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, ConditionTypeface, LabelFontSize - 0.5, conditionBrush),
-         choice is null ? null : Text(choice, LabelFontSize, choiceWeight, choiceBrush));
+    private static (FormattedText? Condition, FormattedText? Choice) LabelLines(
+        string? condition,
+        string? choice,
+        IBrush conditionBrush,
+        IBrush choiceBrush,
+        FontWeight choiceWeight
+    ) =>
+        (
+            condition is null
+                ? null
+                : new FormattedText(
+                    condition,
+                    System.Globalization.CultureInfo.CurrentUICulture,
+                    FlowDirection.LeftToRight,
+                    ConditionTypeface,
+                    LabelFontSize - 0.5,
+                    conditionBrush
+                ),
+            choice is null ? null : Text(choice, LabelFontSize, choiceWeight, choiceBrush)
+        );
 
-    private static readonly Typeface ConditionTypeface = new(new FontFamily(Inkitty.Core.Settings.AppSettings.DefaultEditorFont));
+    private static readonly Typeface ConditionTypeface = new(
+        new FontFamily(Inkitty.Core.Settings.AppSettings.DefaultEditorFont)
+    );
 
     private static void DrawArrowhead(DrawingContext context, Point from, Point tip, IBrush brush)
     {
@@ -631,12 +766,21 @@ public sealed class StoryMapControl : Control
         context.DrawGeometry(brush, null, arrow);
     }
 
-    private void DrawNode(DrawingContext context, MapNode node, StoryProgress progress, Palette palette)
+    private void DrawNode(
+        DrawingContext context,
+        MapNode node,
+        StoryProgress progress,
+        Palette palette
+    )
     {
-        var isCurrent = progress.CurrentNode == node.Id && !(progress.HasEnded && node.Kind != StoryNodeKind.End);
+        var isCurrent =
+            progress.CurrentNode == node.Id
+            && !(progress.HasEnded && node.Kind != StoryNodeKind.End);
         var visits = progress.VisitCount(node.Id);
         var visited = visits > 0 || progress.WasVisited(node.Id);
-        var radius = node.Kind is StoryNodeKind.Start or StoryNodeKind.End ? node.Bounds.Height / 2 : 6;
+        var radius = node.Kind is StoryNodeKind.Start or StoryNodeKind.End
+            ? node.Bounds.Height / 2
+            : 6;
 
         IBrush fill;
         IPen border;
@@ -644,14 +788,22 @@ public sealed class StoryMapControl : Control
         if (isCurrent)
         {
             // Soft halo, then a solid accent box.
-            context.DrawRectangle(new SolidColorBrush(palette.Accent, 0.25), null, node.Bounds.Inflate(5), radius + 5, radius + 5);
+            context.DrawRectangle(
+                new SolidColorBrush(palette.Accent, 0.25),
+                null,
+                node.Bounds.Inflate(5),
+                radius + 5,
+                radius + 5
+            );
             fill = new SolidColorBrush(palette.Accent);
             border = new Pen(new SolidColorBrush(palette.Accent), 1.5);
             text = ColorMath.Luminance(palette.Accent) > 0.6 ? Brushes.Black : Brushes.White;
         }
         else if (visited)
         {
-            fill = new SolidColorBrush(ColorMath.Mix(((ISolidColorBrush)palette.Background).Color, palette.Accent, 0.22));
+            fill = new SolidColorBrush(
+                ColorMath.Mix(((ISolidColorBrush)palette.Background).Color, palette.Accent, 0.22)
+            );
             border = new Pen(new SolidColorBrush(palette.Accent), 1.5);
             text = palette.Text;
         }
@@ -670,7 +822,9 @@ public sealed class StoryMapControl : Control
         context.DrawRectangle(fill, border, node.Bounds, radius, radius);
 
         var title = Text(node.Title, NodeFontSize, FontWeight.SemiBold, text);
-        var subtitle = node.Subtitle is { } s ? Text(s, SubtitleFontSize, FontWeight.Normal, text) : null;
+        var subtitle = node.Subtitle is { } s
+            ? Text(s, SubtitleFontSize, FontWeight.Normal, text)
+            : null;
         var height = title.Height + (subtitle?.Height ?? 0);
         var y = node.Bounds.Center.Y - height / 2;
         context.DrawText(title, new Point(node.Bounds.Center.X - title.Width / 2, y));
@@ -678,26 +832,47 @@ public sealed class StoryMapControl : Control
         {
             using (context.PushOpacity(0.75))
             {
-                context.DrawText(subtitle, new Point(node.Bounds.Center.X - subtitle.Width / 2, y + title.Height));
+                context.DrawText(
+                    subtitle,
+                    new Point(node.Bounds.Center.X - subtitle.Width / 2, y + title.Height)
+                );
             }
         }
 
         if (visits > 1)
         {
             var badge = Text($"×{visits}", 9.5, FontWeight.Bold, Brushes.White);
-            var badgeRect = new Rect(node.Bounds.Right - badge.Width - 2, node.Bounds.Top - badge.Height / 2 - 1, badge.Width + 8, badge.Height + 2);
-            context.DrawRectangle(new SolidColorBrush(ColorMath.Mix(palette.Accent, Colors.Black, 0.2)), null, badgeRect, badgeRect.Height / 2, badgeRect.Height / 2);
+            var badgeRect = new Rect(
+                node.Bounds.Right - badge.Width - 2,
+                node.Bounds.Top - badge.Height / 2 - 1,
+                badge.Width + 8,
+                badge.Height + 2
+            );
+            context.DrawRectangle(
+                new SolidColorBrush(ColorMath.Mix(palette.Accent, Colors.Black, 0.2)),
+                null,
+                badgeRect,
+                badgeRect.Height / 2,
+                badgeRect.Height / 2
+            );
             context.DrawText(badge, new Point(badgeRect.X + 4, badgeRect.Y + 1));
         }
     }
 
     private static FormattedText Text(string text, double size, FontWeight weight, IBrush brush) =>
-        new(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, FontStyle.Normal, weight), size, brush);
+        new(
+            text,
+            System.Globalization.CultureInfo.CurrentUICulture,
+            FlowDirection.LeftToRight,
+            new Typeface(FontFamily.Default, FontStyle.Normal, weight),
+            size,
+            brush
+        );
 
     // ---- interaction ----
 
-    private Point ToMap(Point view) => new((view.X - _offset.X) / _zoom, (view.Y - _offset.Y) / _zoom);
+    private Point ToMap(Point view) =>
+        new((view.X - _offset.X) / _zoom, (view.Y - _offset.Y) / _zoom);
 
     private void ZoomAt(Point view, double factor)
     {
@@ -712,7 +887,11 @@ public sealed class StoryMapControl : Control
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta) || Math.Abs(e.Delta.X) < 0.01)
+        if (
+            e.KeyModifiers.HasFlag(KeyModifiers.Control)
+            || e.KeyModifiers.HasFlag(KeyModifiers.Meta)
+            || Math.Abs(e.Delta.X) < 0.01
+        )
         {
             ZoomAt(e.GetPosition(this), Math.Pow(1.15, e.Delta.Y));
         }
@@ -773,7 +952,12 @@ public sealed class StoryMapControl : Control
             _hover = hover;
             _hoverEdge = hoverEdge;
             Cursor = hover is null ? Cursor.Default : new Cursor(StandardCursorType.Hand);
-            ToolTip.SetTip(this, hover is not null ? TooltipFor(hover) : hoverEdge is not null ? TooltipFor(hoverEdge) : null);
+            ToolTip.SetTip(
+                this,
+                hover is not null ? TooltipFor(hover)
+                    : hoverEdge is not null ? TooltipFor(hoverEdge)
+                    : null
+            );
             RedrawMap();
         }
     }
@@ -845,7 +1029,10 @@ public sealed class StoryMapControl : Control
         var bestDistance = tolerance;
         foreach (var edge in _layout.Edges)
         {
-            if (edge.Via is null && edge.Kind is not (StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards))
+            if (
+                edge.Via is null
+                && edge.Kind is not (StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards)
+            )
             {
                 continue;
             }
@@ -867,9 +1054,22 @@ public sealed class StoryMapControl : Control
         {
             var ab = b - a;
             var lengthSquared = ab.X * ab.X + ab.Y * ab.Y;
-            var t = lengthSquared < 1e-9 ? 0 : Math.Clamp(((point.X - a.X) * ab.X + (point.Y - a.Y) * ab.Y) / lengthSquared, 0, 1);
+            var t =
+                lengthSquared < 1e-9
+                    ? 0
+                    : Math.Clamp(
+                        ((point.X - a.X) * ab.X + (point.Y - a.Y) * ab.Y) / lengthSquared,
+                        0,
+                        1
+                    );
             var closest = a + ab * t;
-            best = Math.Min(best, Math.Sqrt((point.X - closest.X) * (point.X - closest.X) + (point.Y - closest.Y) * (point.Y - closest.Y)));
+            best = Math.Min(
+                best,
+                Math.Sqrt(
+                    (point.X - closest.X) * (point.X - closest.X)
+                        + (point.Y - closest.Y) * (point.Y - closest.Y)
+                )
+            );
         }
 
         foreach (var segment in edge.Route)
@@ -883,8 +1083,15 @@ public sealed class StoryMapControl : Control
                     var t = (double)i / Steps;
                     var u = 1 - t;
                     var next = new Point(
-                        u * u * u * b.Start.X + 3 * u * u * t * b.Control1.X + 3 * u * t * t * b.Control2.X + t * t * t * b.End.X,
-                        u * u * u * b.Start.Y + 3 * u * u * t * b.Control1.Y + 3 * u * t * t * b.Control2.Y + t * t * t * b.End.Y);
+                        u * u * u * b.Start.X
+                            + 3 * u * u * t * b.Control1.X
+                            + 3 * u * t * t * b.Control2.X
+                            + t * t * t * b.End.X,
+                        u * u * u * b.Start.Y
+                            + 3 * u * u * t * b.Control1.Y
+                            + 3 * u * t * t * b.Control2.Y
+                            + t * t * t * b.End.Y
+                    );
                     Line(previous, next);
                     previous = next;
                 }
@@ -906,17 +1113,21 @@ public sealed class StoryMapControl : Control
     /// <summary>What a hovered tunnel line means (edges can't be clicked, so this is how they explain themselves); exposed for tests.</summary>
     internal static string TooltipFor(MapEdge edge)
     {
-        static string Name(string id) => id switch
-        {
-            StoryGraph.StartId => "the beginning",
-            StoryGraph.EndId => "END",
-            _ => id,
-        };
-        var after = edge.Via is { Count: > 0 } via ? $" once {string.Join(", then ", via.Select(Name))} {(via.Count == 1 ? "returns" : "return")}" : "";
+        static string Name(string id) =>
+            id switch
+            {
+                StoryGraph.StartId => "the beginning",
+                StoryGraph.EndId => "END",
+                _ => id,
+            };
+        var after = edge.Via is { Count: > 0 } via
+            ? $" once {string.Join(", then ", via.Select(Name))} {(via.Count == 1 ? "returns" : "return")}"
+            : "";
         var text = edge.Kind switch
         {
             StoryEdgeKind.Tunnel => $"{Name(edge.From)} calls the tunnel {Name(edge.To)}{after}",
-            StoryEdgeKind.TunnelOnwards => $"{Name(edge.From)} leaves its tunnel for {Name(edge.To)} (->->) instead of returning",
+            StoryEdgeKind.TunnelOnwards =>
+                $"{Name(edge.From)} leaves its tunnel for {Name(edge.To)} (->->) instead of returning",
             _ => $"{Name(edge.From)} carries on to {Name(edge.To)}{after}",
         };
         return edge.Condition is { } condition ? $"{text}\nIf {condition}" : text;
@@ -932,12 +1143,17 @@ public sealed class StoryMapControl : Control
             _ => id,
         };
         var visits = progress.VisitCount(id);
-        var state = progress.CurrentNode == id ? "You are here" : visits switch
-        {
-            0 => "Not visited in this playthrough",
-            1 => "Visited once",
-            _ => $"Visited {visits} times",
-        };
-        return Graph?.Find(id)?.Range is { } range ? $"{name}\n{state}\n{range.File}:{range.Line} — click to open" : $"{name}\n{state}";
+        var state =
+            progress.CurrentNode == id
+                ? "You are here"
+                : visits switch
+                {
+                    0 => "Not visited in this playthrough",
+                    1 => "Visited once",
+                    _ => $"Visited {visits} times",
+                };
+        return Graph?.Find(id)?.Range is { } range
+            ? $"{name}\n{state}\n{range.File}:{range.Line} — click to open"
+            : $"{name}\n{state}";
     }
 }

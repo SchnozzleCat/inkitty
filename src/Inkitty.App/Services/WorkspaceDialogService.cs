@@ -12,7 +12,10 @@ namespace Inkitty.App.Services;
 /// Dialogs for hosts without a user-visible file system (the browser): projects live in a
 /// <see cref="ProjectWorkspace"/>; files come in by import and leave by export (download).
 /// </summary>
-public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<string, byte[], Task>? download = null) : DialogService
+public sealed class WorkspaceDialogService(
+    ProjectWorkspace workspace,
+    Func<string, byte[], Task>? download = null
+) : DialogService
 {
     private const string NewProjectTemplate = """
         // Welcome to Inkitty! Start writing your story here.
@@ -43,7 +46,8 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
         var list = new StackPanel { Spacing = 2 };
         var empty = new TextBlock
         {
-            Text = "No projects yet. Create one with File > New Project, or import .ink files or a .zip.",
+            Text =
+                "No projects yet. Create one with File > New Project, or import .ink files or a .zip.",
             TextWrapping = TextWrapping.Wrap,
             Opacity = 0.7,
         };
@@ -55,43 +59,44 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
             empty.IsVisible = projects.Count == 0;
             foreach (var project in projects)
             {
-                list.Children.Add(ProjectRow(project, () =>
-                {
-                    result = project.MainFilePath;
-                    host.CloseModal();
-                }, async () =>
-                {
-                    if (await ConfirmDeleteAsync(project))
-                    {
-                        workspace.Delete(project);
-                    }
+                list.Children.Add(
+                    ProjectRow(
+                        project,
+                        () =>
+                        {
+                            result = project.MainFilePath;
+                            host.CloseModal();
+                        },
+                        async () =>
+                        {
+                            if (await ConfirmDeleteAsync(project))
+                            {
+                                workspace.Delete(project);
+                            }
 
-                    Refresh();
-                }));
+                            Refresh();
+                        }
+                    )
+                );
             }
         }
 
         Refresh();
-        var buttons = ButtonRow(
-        [
-            ("Import folder…", false, async () =>
+        var buttons = ButtonRow([("Import folder…", false, async () =>
             {
                 if (await ImportFolderAsync() is { } imported)
                 {
                     result = imported;
                     host.CloseModal();
                 }
-            }),
-            ("Import files…", false, async () =>
+            }), ("Import files…", false, async () =>
             {
                 if (await ImportAsync() is { } imported)
                 {
                     result = imported;
                     host.CloseModal();
                 }
-            }),
-            ("Cancel", false, host.CloseModal),
-        ]);
+            }), ("Cancel", false, host.CloseModal)]);
 
         var content = new DockPanel { Margin = new Thickness(20), Width = 480 };
         DockPanel.SetDock(buttons, Avalonia.Controls.Dock.Bottom);
@@ -99,7 +104,8 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
         content.Children.Add(buttons);
         var note = new TextBlock
         {
-            Text = "Projects are stored in this browser. Use File > Export Project as .zip to keep a copy.",
+            Text =
+                "Projects are stored in this browser. Use File > Export Project as .zip to keep a copy.",
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
             Opacity = 0.6,
@@ -118,7 +124,10 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
     /// <summary>Asks for a project name and creates it with a template main file.</summary>
     public override async Task<string?> PickNewProjectFileAsync()
     {
-        if (await PromptAsync("New project", "Project name", workspace.UniqueName("story")) is not { } name)
+        if (
+            await PromptAsync("New project", "Project name", workspace.UniqueName("story"))
+            is not { } name
+        )
         {
             return null;
         }
@@ -153,12 +162,18 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
             return null;
         }
 
-        var picked = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Import .ink files or a .zip",
-            AllowMultiple = true,
-            FileTypeFilter = [new FilePickerFileType("ink files or zip") { Patterns = ["*.ink", "*.zip"] }, FilePickerFileTypes.All],
-        });
+        var picked = await storage.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = "Import .ink files or a .zip",
+                AllowMultiple = true,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType("ink files or zip") { Patterns = ["*.ink", "*.zip"] },
+                    FilePickerFileTypes.All,
+                ],
+            }
+        );
         if (picked.Count == 0)
         {
             return null;
@@ -185,15 +200,20 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
                 }
             }
 
-            var firstInk = picked.FirstOrDefault(p => p.Name.EndsWith(".ink", StringComparison.OrdinalIgnoreCase))?.Name;
-            name ??= firstInk is { } ink && !ink.Equals(ProjectWorkspace.MainFileName, StringComparison.OrdinalIgnoreCase)
-                ? Path.GetFileNameWithoutExtension(ink)
-                : "imported story";
+            var firstInk = picked
+                .FirstOrDefault(p => p.Name.EndsWith(".ink", StringComparison.OrdinalIgnoreCase))
+                ?.Name;
+            name ??=
+                firstInk is { } ink
+                && !ink.Equals(ProjectWorkspace.MainFileName, StringComparison.OrdinalIgnoreCase)
+                    ? Path.GetFileNameWithoutExtension(ink)
+                    : "imported story";
             var main = await workspace.ImportAsync(name, files, preferredMain: firstInk);
             await WarnAboutMissingIncludesAsync(main);
             return main;
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception ex)
+            when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             await ShowErrorAsync("Import failed", ex.Message);
             return null;
@@ -209,11 +229,16 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
     {
         if (StorageProvider is not { CanPickFolder: true } storage)
         {
-            await ShowErrorAsync("Import folder", "This browser can't open folders. Select all of the project's .ink files with Import files… instead, or import a .zip.");
+            await ShowErrorAsync(
+                "Import folder",
+                "This browser can't open folders. Select all of the project's .ink files with Import files… instead, or import a .zip."
+            );
             return null;
         }
 
-        var picked = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Import a project folder" });
+        var picked = await storage.OpenFolderPickerAsync(
+            new FolderPickerOpenOptions { Title = "Import a project folder" }
+        );
         if (picked.Count == 0)
         {
             return null;
@@ -225,7 +250,10 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
             await ReadInkFilesAsync(picked[0], "", files, depth: 0);
             if (files.Count == 0)
             {
-                await ShowErrorAsync("Import failed", $"There are no .ink files in '{picked[0].Name}'.");
+                await ShowErrorAsync(
+                    "Import failed",
+                    $"There are no .ink files in '{picked[0].Name}'."
+                );
                 return null;
             }
 
@@ -233,7 +261,8 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
             await WarnAboutMissingIncludesAsync(main);
             return main;
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception ex)
+            when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             await ShowErrorAsync("Import failed", ex.Message);
             return null;
@@ -243,7 +272,12 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
     /// <summary>Folders deeper than this aren't read (guards against huge or cyclic trees).</summary>
     private const int MaxFolderDepth = 8;
 
-    private static async Task ReadInkFilesAsync(IStorageFolder folder, string prefix, List<(string Path, byte[] Contents)> files, int depth)
+    private static async Task ReadInkFilesAsync(
+        IStorageFolder folder,
+        string prefix,
+        List<(string Path, byte[] Contents)> files,
+        int depth
+    )
     {
         await foreach (var item in folder.GetItemsAsync())
         {
@@ -256,7 +290,10 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
             {
                 await ReadInkFilesAsync(child, $"{prefix}{item.Name}/", files, depth + 1);
             }
-            else if (item is IStorageFile file && file.Name.EndsWith(".ink", StringComparison.OrdinalIgnoreCase))
+            else if (
+                item is IStorageFile file
+                && file.Name.EndsWith(".ink", StringComparison.OrdinalIgnoreCase)
+            )
             {
                 await using var stream = await file.OpenReadAsync();
                 using var buffer = new MemoryStream();
@@ -278,15 +315,17 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
         await ShowErrorAsync(
             "Some included files weren't imported",
             $"The story includes {string.Join(", ", missing)}, which {(missing.Count == 1 ? "wasn't" : "weren't")} among the imported files. "
-            + "To bring them in, import the project's folder with Import folder…, or select all of its .ink files with Import files…; "
-            + "or save to create them empty.");
+                + "To bring them in, import the project's folder with Import folder…, or select all of its .ink files with Import files…; "
+                + "or save to create them empty."
+        );
     }
 
     private async Task<bool> ConfirmDeleteAsync(WorkspaceProject project) =>
         await ShowButtonsAsync(
             "Delete project",
             $"Delete '{project.Name}' and its {project.FileCount} file(s) from this browser? This can't be undone.",
-            [("Delete", true, false), ("Cancel", false, true)]);
+            [("Delete", true, false), ("Cancel", false, true)]
+        );
 
     /// <summary>Asks for a line of text; returns null if cancelled or empty.</summary>
     private async Task<string?> PromptAsync(string title, string label, string initial)
@@ -297,7 +336,12 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
         }
 
         string? result = null;
-        var box = new TextBox { Text = initial, SelectionStart = 0, SelectionEnd = initial.Length };
+        var box = new TextBox
+        {
+            Text = initial,
+            SelectionStart = 0,
+            SelectionEnd = initial.Length,
+        };
         void Accept()
         {
             if (!string.IsNullOrWhiteSpace(box.Text))
@@ -347,7 +391,10 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
                     new TextBlock { Text = project.Name, FontWeight = FontWeight.SemiBold },
                     new TextBlock
                     {
-                        Text = string.Create(CultureInfo.CurrentCulture, $"{Path.GetFileName(project.MainFilePath)} · {project.FileCount} file(s) · {project.LastModified.ToLocalTime():g}"),
+                        Text = string.Create(
+                            CultureInfo.CurrentCulture,
+                            $"{Path.GetFileName(project.MainFilePath)} · {project.FileCount} file(s) · {project.LastModified.ToLocalTime():g}"
+                        ),
                         FontSize = 12,
                         Opacity = 0.7,
                     },
@@ -356,7 +403,12 @@ public sealed class WorkspaceDialogService(ProjectWorkspace workspace, Func<stri
         };
         openButton.Click += (_, _) => open();
 
-        var deleteButton = new Button { Content = "Delete", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        var deleteButton = new Button
+        {
+            Content = "Delete",
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0),
+        };
         ToolTip.SetTip(deleteButton, $"Delete {project.Name}");
         deleteButton.Click += async (_, _) => await delete();
 

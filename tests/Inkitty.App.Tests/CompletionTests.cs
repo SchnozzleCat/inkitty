@@ -1,9 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Inkitty.App.Controls.InkEditor;
-using Avalonia.Input;
 using Inkitty.App.Tests.Infrastructure;
 using Inkitty.Core.Completion;
 
@@ -31,7 +31,10 @@ public class CompletionTests
 
             area.PerformTextInput("t");
             await Assert.That(editor.Completion.IsOpen).IsTrue();
-            await Assert.That(editor.Completion.Items.Select(i => i.Text)).Contains("town.square").And.Contains("forest.clearing");
+            await Assert
+                .That(editor.Completion.Items.Select(i => i.Text))
+                .Contains("town.square")
+                .And.Contains("forest.clearing");
 
             area.PerformTextInput("ow");
             await UiTestHelpers.WaitUntil(() => false, 200); // let the list re-filter and select
@@ -59,8 +62,15 @@ public class CompletionTests
             area.PerformTextInput("c");
             await Assert.That(editor.Completion.IsOpen).IsTrue();
             var items = editor.Completion.Items;
-            await Assert.That(items.Single(i => i.Text == "courage").Kind).IsEqualTo(CompletionKind.Function);
-            await Assert.That(items.Select(i => i.Text)).Contains("has_torch").And.Contains("MAX_COURAGE").And.Contains("RANDOM").And.Contains("forest");
+            await Assert
+                .That(items.Single(i => i.Text == "courage").Kind)
+                .IsEqualTo(CompletionKind.Function);
+            await Assert
+                .That(items.Select(i => i.Text))
+                .Contains("has_torch")
+                .And.Contains("MAX_COURAGE")
+                .And.Contains("RANDOM")
+                .And.Contains("forest");
 
             area.PerformTextInput("our");
             await UiTestHelpers.WaitUntil(() => false, 200);
@@ -92,7 +102,13 @@ public class CompletionTests
             var list = window.CompletionList.ListBox;
             Avalonia.Controls.Primitives.Track? track = null;
             await UiTestHelpers.WaitUntil(() =>
-                (track = list.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Track>().SingleOrDefault()) is { Bounds.Height: > 0 });
+                (
+                    track = list.GetVisualDescendants()
+                        .OfType<Avalonia.Controls.Primitives.Track>()
+                        .SingleOrDefault()
+                )
+                    is { Bounds.Height: > 0 }
+            );
             await Assert.That(track).IsNotNull();
             await Assert.That(track!.Bounds.Height).IsEqualTo(list.Bounds.Height).Within(1.0);
         });
@@ -150,7 +166,12 @@ public class CompletionTests
             {
                 await Assert.That(CompletionIcons.GeometryOf(kind)).IsNotEmpty();
                 await Assert.That(CompletionIcons.Create(kind)).IsNotNull();
-                await Assert.That(app.Window.TryFindResource(CompletionIcons.BrushKey(kind), out var brush) && brush is ISolidColorBrush).IsTrue();
+                await Assert
+                    .That(
+                        app.Window.TryFindResource(CompletionIcons.BrushKey(kind), out var brush)
+                            && brush is ISolidColorBrush
+                    )
+                    .IsTrue();
             }
         });
 

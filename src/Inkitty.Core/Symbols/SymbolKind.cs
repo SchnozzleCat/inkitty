@@ -20,7 +20,13 @@ public enum SymbolKind
 /// <param name="QualifiedName">Dotted name, e.g. <c>forest.clearing</c>.</param>
 /// <param name="Range">Range of the name token itself.</param>
 /// <param name="Container">Qualified name of the enclosing knot/stitch, if any.</param>
-public sealed record SymbolDefinition(string Name, string QualifiedName, SymbolKind Kind, SourceRange Range, string? Container = null)
+public sealed record SymbolDefinition(
+    string Name,
+    string QualifiedName,
+    SymbolKind Kind,
+    SourceRange Range,
+    string? Container = null
+)
 {
     public override string ToString() => $"{Kind} {QualifiedName} @ {Range}";
 }

@@ -18,12 +18,22 @@ public class ShortcutCatalogTests
     [Test]
     public async Task Ids_are_unique_and_every_default_parses_on_both_platforms()
     {
-        await Assert.That(ShortcutCatalog.Commands.Select(c => c.Id).Distinct().Count()).IsEqualTo(ShortcutCatalog.Commands.Count);
+        await Assert
+            .That(ShortcutCatalog.Commands.Select(c => c.Id).Distinct().Count())
+            .IsEqualTo(ShortcutCatalog.Commands.Count);
         foreach (var platform in new[] { ShortcutPlatform.Windows, ShortcutPlatform.Mac })
         {
             foreach (var command in ShortcutCatalog.Commands)
             {
-                await Assert.That(ShortcutCatalog.TryParse(command.DefaultFor(platform), platform, out var gesture)).IsTrue();
+                await Assert
+                    .That(
+                        ShortcutCatalog.TryParse(
+                            command.DefaultFor(platform),
+                            platform,
+                            out var gesture
+                        )
+                    )
+                    .IsTrue();
                 if (gesture is not null)
                 {
                     await Assert.That(ShortcutCatalog.IsAllowed(gesture)).IsTrue();
@@ -37,7 +47,10 @@ public class ShortcutCatalogTests
     {
         foreach (var platform in new[] { ShortcutPlatform.Windows, ShortcutPlatform.Mac })
         {
-            var gestures = ShortcutCatalog.Resolve(new AppSettings(), platform).Values.OfType<KeyGesture>().ToList();
+            var gestures = ShortcutCatalog
+                .Resolve(new AppSettings(), platform)
+                .Values.OfType<KeyGesture>()
+                .ToList();
             await Assert.That(gestures.Distinct().Count()).IsEqualTo(gestures.Count);
         }
     }
@@ -48,14 +61,24 @@ public class ShortcutCatalogTests
         ShortcutCatalog.TryParse("Mod+Shift+S", ShortcutPlatform.Windows, out var windows);
         ShortcutCatalog.TryParse("Mod+Shift+S", ShortcutPlatform.Mac, out var mac);
 
-        await Assert.That(windows).IsEqualTo(new KeyGesture(Key.S, KeyModifiers.Control | KeyModifiers.Shift));
-        await Assert.That(mac).IsEqualTo(new KeyGesture(Key.S, KeyModifiers.Meta | KeyModifiers.Shift));
-        await Assert.That(ShortcutCatalog.ToStored(windows, ShortcutPlatform.Windows)).IsEqualTo("Mod+Shift+S");
-        await Assert.That(ShortcutCatalog.ToStored(mac, ShortcutPlatform.Mac)).IsEqualTo("Mod+Shift+S");
+        await Assert
+            .That(windows)
+            .IsEqualTo(new KeyGesture(Key.S, KeyModifiers.Control | KeyModifiers.Shift));
+        await Assert
+            .That(mac)
+            .IsEqualTo(new KeyGesture(Key.S, KeyModifiers.Meta | KeyModifiers.Shift));
+        await Assert
+            .That(ShortcutCatalog.ToStored(windows, ShortcutPlatform.Windows))
+            .IsEqualTo("Mod+Shift+S");
+        await Assert
+            .That(ShortcutCatalog.ToStored(mac, ShortcutPlatform.Mac))
+            .IsEqualTo("Mod+Shift+S");
 
         // Ctrl on a Mac is its own modifier, not Mod.
         var macCtrl = new KeyGesture(Key.OemMinus, KeyModifiers.Control);
-        await Assert.That(ShortcutCatalog.ToStored(macCtrl, ShortcutPlatform.Mac)).IsEqualTo("Ctrl+OemMinus");
+        await Assert
+            .That(ShortcutCatalog.ToStored(macCtrl, ShortcutPlatform.Mac))
+            .IsEqualTo("Ctrl+OemMinus");
         ShortcutCatalog.TryParse("Ctrl+OemMinus", ShortcutPlatform.Mac, out var back);
         await Assert.That(back).IsEqualTo(macCtrl);
     }
@@ -63,16 +86,23 @@ public class ShortcutCatalogTests
     [Test]
     public async Task Stored_text_round_trips()
     {
-        foreach (var gesture in new[]
-        {
-            new KeyGesture(Key.F12),
-            new KeyGesture(Key.Left, KeyModifiers.Alt),
-            new KeyGesture(Key.D1, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift),
-            new KeyGesture(Key.OemComma, KeyModifiers.Control),
-        })
+        foreach (
+            var gesture in new[]
+            {
+                new KeyGesture(Key.F12),
+                new KeyGesture(Key.Left, KeyModifiers.Alt),
+                new KeyGesture(
+                    Key.D1,
+                    KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift
+                ),
+                new KeyGesture(Key.OemComma, KeyModifiers.Control),
+            }
+        )
         {
             var stored = ShortcutCatalog.ToStored(gesture, ShortcutPlatform.Windows);
-            await Assert.That(ShortcutCatalog.TryParse(stored, ShortcutPlatform.Windows, out var parsed)).IsTrue();
+            await Assert
+                .That(ShortcutCatalog.TryParse(stored, ShortcutPlatform.Windows, out var parsed))
+                .IsTrue();
             await Assert.That(parsed).IsEqualTo(gesture);
         }
     }
@@ -82,18 +112,29 @@ public class ShortcutCatalogTests
     [Arguments("  ")]
     public async Task Empty_text_is_no_shortcut(string text)
     {
-        await Assert.That(ShortcutCatalog.TryParse(text, ShortcutPlatform.Windows, out var gesture)).IsTrue();
+        await Assert
+            .That(ShortcutCatalog.TryParse(text, ShortcutPlatform.Windows, out var gesture))
+            .IsTrue();
         await Assert.That(gesture).IsNull();
     }
 
     [Test]
     public async Task Bad_stored_text_falls_back_to_the_default()
     {
-        var settings = new AppSettings { KeyBindings = new Dictionary<string, string> { ["file.save"] = "Ctrl+Bogus", ["unknown.command"] = "Ctrl+Q" } };
+        var settings = new AppSettings
+        {
+            KeyBindings = new Dictionary<string, string>
+            {
+                ["file.save"] = "Ctrl+Bogus",
+                ["unknown.command"] = "Ctrl+Q",
+            },
+        };
 
         var resolved = ShortcutCatalog.Resolve(settings, ShortcutPlatform.Windows);
 
-        await Assert.That(resolved["file.save"]).IsEqualTo(new KeyGesture(Key.S, KeyModifiers.Control));
+        await Assert
+            .That(resolved["file.save"])
+            .IsEqualTo(new KeyGesture(Key.S, KeyModifiers.Control));
         await Assert.That(resolved.ContainsKey("unknown.command")).IsFalse();
     }
 
@@ -101,33 +142,94 @@ public class ShortcutCatalogTests
     public async Task Typing_keys_cant_be_shortcuts()
     {
         await Assert.That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.A))).IsFalse();
-        await Assert.That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.A, KeyModifiers.Shift))).IsFalse();
+        await Assert
+            .That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.A, KeyModifiers.Shift)))
+            .IsFalse();
         await Assert.That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.Enter))).IsFalse();
-        await Assert.That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.A, KeyModifiers.Control))).IsTrue();
-        await Assert.That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.A, KeyModifiers.Alt))).IsTrue();
+        await Assert
+            .That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.A, KeyModifiers.Control)))
+            .IsTrue();
+        await Assert
+            .That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.A, KeyModifiers.Alt)))
+            .IsTrue();
         await Assert.That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.F5))).IsTrue();
-        await Assert.That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.F5, KeyModifiers.Shift))).IsTrue();
+        await Assert
+            .That(ShortcutCatalog.IsAllowed(new KeyGesture(Key.F5, KeyModifiers.Shift)))
+            .IsTrue();
     }
 
     [Test]
     public async Task Formats_for_each_platform()
     {
         var gesture = new KeyGesture(Key.S, KeyModifiers.Control | KeyModifiers.Shift);
-        await Assert.That(ShortcutCatalog.Format(gesture, ShortcutPlatform.Windows)).IsEqualTo("Ctrl+Shift+S");
-        await Assert.That(ShortcutCatalog.Format(new KeyGesture(Key.S, KeyModifiers.Meta | KeyModifiers.Shift), ShortcutPlatform.Mac)).IsEqualTo("⇧⌘S");
-        await Assert.That(ShortcutCatalog.Format(new KeyGesture(Key.OemComma, KeyModifiers.Control), ShortcutPlatform.Windows)).IsEqualTo("Ctrl+,");
-        await Assert.That(ShortcutCatalog.Format(new KeyGesture(Key.Left, KeyModifiers.Alt), ShortcutPlatform.Windows)).IsEqualTo("Alt+←");
-        await Assert.That(ShortcutCatalog.Format(null, ShortcutPlatform.Windows)).IsEqualTo(string.Empty);
+        await Assert
+            .That(ShortcutCatalog.Format(gesture, ShortcutPlatform.Windows))
+            .IsEqualTo("Ctrl+Shift+S");
+        await Assert
+            .That(
+                ShortcutCatalog.Format(
+                    new KeyGesture(Key.S, KeyModifiers.Meta | KeyModifiers.Shift),
+                    ShortcutPlatform.Mac
+                )
+            )
+            .IsEqualTo("⇧⌘S");
+        await Assert
+            .That(
+                ShortcutCatalog.Format(
+                    new KeyGesture(Key.OemComma, KeyModifiers.Control),
+                    ShortcutPlatform.Windows
+                )
+            )
+            .IsEqualTo("Ctrl+,");
+        await Assert
+            .That(
+                ShortcutCatalog.Format(
+                    new KeyGesture(Key.Left, KeyModifiers.Alt),
+                    ShortcutPlatform.Windows
+                )
+            )
+            .IsEqualTo("Alt+←");
+        await Assert
+            .That(ShortcutCatalog.Format(null, ShortcutPlatform.Windows))
+            .IsEqualTo(string.Empty);
     }
 
     [Test]
     public async Task Browser_reserved_shortcuts_are_recognised()
     {
         var browser = ShortcutPlatform.Windows with { IsBrowser = true };
-        await Assert.That(ShortcutCatalog.IsBrowserReserved(new KeyGesture(Key.W, KeyModifiers.Control), browser)).IsTrue();
-        await Assert.That(ShortcutCatalog.IsBrowserReserved(new KeyGesture(Key.T, KeyModifiers.Control | KeyModifiers.Shift), browser)).IsTrue();
-        await Assert.That(ShortcutCatalog.IsBrowserReserved(new KeyGesture(Key.S, KeyModifiers.Control), browser)).IsFalse();
-        await Assert.That(ShortcutCatalog.IsBrowserReserved(new KeyGesture(Key.W, KeyModifiers.Control | KeyModifiers.Alt), browser)).IsFalse();
+        await Assert
+            .That(
+                ShortcutCatalog.IsBrowserReserved(
+                    new KeyGesture(Key.W, KeyModifiers.Control),
+                    browser
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                ShortcutCatalog.IsBrowserReserved(
+                    new KeyGesture(Key.T, KeyModifiers.Control | KeyModifiers.Shift),
+                    browser
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                ShortcutCatalog.IsBrowserReserved(
+                    new KeyGesture(Key.S, KeyModifiers.Control),
+                    browser
+                )
+            )
+            .IsFalse();
+        await Assert
+            .That(
+                ShortcutCatalog.IsBrowserReserved(
+                    new KeyGesture(Key.W, KeyModifiers.Control | KeyModifiers.Alt),
+                    browser
+                )
+            )
+            .IsFalse();
     }
 }
 
@@ -137,7 +239,9 @@ public class ShortcutTests
 {
     private static ShortcutService NewService(out SettingsStore store)
     {
-        store = new SettingsStore(Path.Join(Path.GetTempPath(), "inkitty-app-tests", Guid.NewGuid().ToString("N")));
+        store = new SettingsStore(
+            Path.Join(Path.GetTempPath(), "inkitty-app-tests", Guid.NewGuid().ToString("N"))
+        );
         return new ShortcutService(store, ShortcutPlatform.Windows);
     }
 
@@ -149,7 +253,9 @@ public class ShortcutTests
         shortcuts.Changed += (_, _) => changed++;
 
         shortcuts.Set("file.save", new KeyGesture(Key.S, KeyModifiers.Control | KeyModifiers.Alt));
-        await Assert.That(store.Current.KeyBindings).IsEquivalentTo(new Dictionary<string, string> { ["file.save"] = "Mod+Alt+S" });
+        await Assert
+            .That(store.Current.KeyBindings)
+            .IsEquivalentTo(new Dictionary<string, string> { ["file.save"] = "Mod+Alt+S" });
         await Assert.That(shortcuts.IsCustomised("file.save")).IsTrue();
         await Assert.That(shortcuts.DisplayText("file.save")).IsEqualTo("Ctrl+Alt+S");
         await Assert.That(changed).IsEqualTo(1);
@@ -205,7 +311,9 @@ public class ShortcutTests
         await Assert.That(editor.RecordingHint).IsNotNull();
         await Assert.That(row.IsRecording).IsTrue();
 
-        await Assert.That(editor.HandleKey(Key.M, KeyModifiers.Control | KeyModifiers.Alt)).IsTrue();
+        await Assert
+            .That(editor.HandleKey(Key.M, KeyModifiers.Control | KeyModifiers.Alt))
+            .IsTrue();
         await Assert.That(row.IsRecording).IsFalse();
         await Assert.That(row.GestureText).IsEqualTo("Ctrl+Alt+M");
         await Assert.That(shortcuts.IsSuspended).IsFalse();
@@ -232,9 +340,13 @@ public class ShortcutTests
         using var editor = new KeyboardShortcutsViewModel(NewService(out _));
 
         editor.Filter = "save";
-        await Assert.That(editor.Rows.Select(r => r.Id)).IsEquivalentTo(["file.save", "file.saveAll"]);
+        await Assert
+            .That(editor.Rows.Select(r => r.Id))
+            .IsEquivalentTo(["file.save", "file.saveAll"]);
         editor.Filter = "F8";
-        await Assert.That(editor.Rows.Select(r => r.Id)).IsEquivalentTo(["go.nextIssue", "go.previousIssue"]);
+        await Assert
+            .That(editor.Rows.Select(r => r.Id))
+            .IsEquivalentTo(["go.nextIssue", "go.previousIssue"]);
         editor.Filter = "story map";
         await Assert.That(editor.Rows.Select(r => r.Id)).IsEquivalentTo(["story.map"]);
         editor.Filter = "";
@@ -248,14 +360,25 @@ public class ShortcutTests
             await using var app = AppFixture.Create();
             Uri? opened = null;
             app.Shell.OpenUrlRequested += (_, url) => opened = url;
-            var help = app.Window.MainView.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Header as string == "_Help");
-            var item = help.Items.OfType<MenuItem>().Single(m => m.Header as string == "_Writing with Ink");
+            var help = app
+                .Window.MainView.GetLogicalDescendants()
+                .OfType<MenuItem>()
+                .Single(m => m.Header as string == "_Help");
+            var item = help
+                .Items.OfType<MenuItem>()
+                .Single(m => m.Header as string == "_Writing with Ink");
 
             await Assert.That(item.InputGesture).IsEqualTo(new KeyGesture(Key.F1));
 
             app.Window.KeyPress(Key.F1, RawInputModifiers.None, PhysicalKey.F1, null);
             await UiTestHelpers.WaitUntil(() => opened is not null, 2000);
-            await Assert.That(opened).IsEqualTo(new Uri("https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md"));
+            await Assert
+                .That(opened)
+                .IsEqualTo(
+                    new Uri(
+                        "https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md"
+                    )
+                );
         });
 
     [Test]
@@ -265,7 +388,10 @@ public class ShortcutTests
             await using var app = AppFixture.Create();
             var settingsOpened = 0;
             app.Shell.SettingsRequested += (_, _) => settingsOpened++;
-            var item = app.Window.MainView.GetLogicalDescendants().OfType<MenuItem>().Single(m => Shortcut.GetId(m) == "app.settings");
+            var item = app
+                .Window.MainView.GetLogicalDescendants()
+                .OfType<MenuItem>()
+                .Single(m => Shortcut.GetId(m) == "app.settings");
             var command = app.Shell.Shortcuts.Platform.CommandModifier;
             await Assert.That(item.InputGesture).IsEqualTo(new KeyGesture(Key.OemComma, command));
 
@@ -277,7 +403,12 @@ public class ShortcutTests
             await Assert.That(settingsOpened).IsEqualTo(1);
 
             // The old shortcut no longer does anything.
-            app.Window.KeyPress(Key.OemComma, command == KeyModifiers.Meta ? RawInputModifiers.Meta : RawInputModifiers.Control, PhysicalKey.Comma, null);
+            app.Window.KeyPress(
+                Key.OemComma,
+                command == KeyModifiers.Meta ? RawInputModifiers.Meta : RawInputModifiers.Control,
+                PhysicalKey.Comma,
+                null
+            );
             await UiTestHelpers.WaitUntil(() => false, 200);
             await Assert.That(settingsOpened).IsEqualTo(1);
         });
@@ -293,7 +424,13 @@ public class ShortcutTests
                 var view = app.Window.MainView;
 
                 app.Shell.OpenKeyboardShortcutsCommand.Execute(null);
-                await Assert.That(await UiTestHelpers.WaitUntil(() => view.GetVisualDescendants().OfType<KeyboardShortcutsView>().Any())).IsTrue();
+                await Assert
+                    .That(
+                        await UiTestHelpers.WaitUntil(() =>
+                            view.GetVisualDescendants().OfType<KeyboardShortcutsView>().Any()
+                        )
+                    )
+                    .IsTrue();
                 var editor = view.GetVisualDescendants().OfType<KeyboardShortcutsView>().Single();
                 var vm = (KeyboardShortcutsViewModel)editor.DataContext!;
                 var row = vm.All.Single(r => r.Id == "story.restart");
@@ -307,8 +444,14 @@ public class ShortcutTests
                 app.Window.KeyPress(Key.F5, RawInputModifiers.None, PhysicalKey.F5, null);
                 await UiTestHelpers.WaitUntil(() => !row.IsRecording, 1000);
                 await Assert.That(row.GestureText).IsEqualTo("F5");
-                await Assert.That(app.Settings.Current.KeyBindings["story.restart"]).IsEqualTo("F5");
-                await Assert.That(app.Window.KeyBindings.Any(b => Equals(b.Gesture, new KeyGesture(Key.F5)))).IsTrue();
+                await Assert
+                    .That(app.Settings.Current.KeyBindings["story.restart"])
+                    .IsEqualTo("F5");
+                await Assert
+                    .That(
+                        app.Window.KeyBindings.Any(b => Equals(b.Gesture, new KeyGesture(Key.F5)))
+                    )
+                    .IsTrue();
 
                 row.RecordCommand.Execute(null);
                 app.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
@@ -316,7 +459,10 @@ public class ShortcutTests
                 await Assert.That(view.IsModalOpen).IsTrue(); // Esc cancelled the recording only
                 await Assert.That(row.GestureText).IsEqualTo("F5");
 
-                view.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == "Close").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                view.GetVisualDescendants()
+                    .OfType<Button>()
+                    .First(b => b.Content as string == "Close")
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Assert.That(await UiTestHelpers.WaitUntil(() => !view.IsModalOpen)).IsTrue();
             }
             finally
@@ -329,15 +475,35 @@ public class ShortcutTests
     public async Task Saved_shortcuts_apply_at_startup() =>
         await HeadlessSession.Run(async () =>
         {
-            await using var app = AppFixture.Create(configure: s => s.Update(x => x with
-            {
-                KeyBindings = new Dictionary<string, string> { ["view.resetLayout"] = "Mod+Alt+L", ["file.save"] = "" },
-            }));
+            await using var app = AppFixture.Create(configure: s =>
+                s.Update(x =>
+                    x with
+                    {
+                        KeyBindings = new Dictionary<string, string>
+                        {
+                            ["view.resetLayout"] = "Mod+Alt+L",
+                            ["file.save"] = "",
+                        },
+                    }
+                )
+            );
             var command = app.Shell.Shortcuts.Platform.CommandModifier;
 
-            await Assert.That(app.Window.KeyBindings.Any(b => Equals(b.Gesture, new KeyGesture(Key.L, command | KeyModifiers.Alt)) && b.Command == app.Shell.ResetLayoutCommand)).IsTrue();
-            await Assert.That(app.Window.KeyBindings.Any(b => b.Command == app.Shell.SaveCommand)).IsFalse();
-            var save = app.Window.MainView.GetLogicalDescendants().OfType<MenuItem>().Single(m => Shortcut.GetId(m) == "file.save");
+            await Assert
+                .That(
+                    app.Window.KeyBindings.Any(b =>
+                        Equals(b.Gesture, new KeyGesture(Key.L, command | KeyModifiers.Alt))
+                        && b.Command == app.Shell.ResetLayoutCommand
+                    )
+                )
+                .IsTrue();
+            await Assert
+                .That(app.Window.KeyBindings.Any(b => b.Command == app.Shell.SaveCommand))
+                .IsFalse();
+            var save = app
+                .Window.MainView.GetLogicalDescendants()
+                .OfType<MenuItem>()
+                .Single(m => Shortcut.GetId(m) == "file.save");
             await Assert.That(save.InputGesture).IsNull();
         });
 }

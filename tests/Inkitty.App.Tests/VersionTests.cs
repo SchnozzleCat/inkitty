@@ -15,8 +15,10 @@ public class VersionTests
     [Arguments("0.0.0-dev", "dev")]
     [Arguments("0-unstable-20261126", "0-unstable-20261126")]
     [Arguments(null, "dev")]
-    public async Task Version_is_shown_as_the_release_tag_or_dev_with_the_commit(string? informational, string expected) =>
-        await Assert.That(AppVersion.Format(informational)).IsEqualTo(expected);
+    public async Task Version_is_shown_as_the_release_tag_or_dev_with_the_commit(
+        string? informational,
+        string expected
+    ) => await Assert.That(AppVersion.Format(informational)).IsEqualTo(expected);
 
     [Test]
     public async Task Status_bar_shows_the_versions_bottom_left_and_the_compile_by_the_issue_counts() =>
@@ -37,7 +39,10 @@ public class VersionTests
 
             // The last compile sits just left of the issue counts, on the right.
             var compile = texts.Single(t => t.Name == "CompileStatusText");
-            var counts = app.Window.GetLogicalDescendants().OfType<Button>().Single(b => b.Classes.Contains("counts"));
+            var counts = app
+                .Window.GetLogicalDescendants()
+                .OfType<Button>()
+                .Single(b => b.Classes.Contains("counts"));
             await Assert.That(Grid.GetColumn(compile)).IsEqualTo(Grid.GetColumn(counts) - 1);
         });
 }

@@ -87,7 +87,10 @@ internal sealed class InkCompletion
         }
 
         var caret = area.Caret.Location;
-        if (_complete(new SourcePosition(caret.Line, caret.Column)) is not { Items.Count: > 0 } result)
+        if (
+            _complete(new SourcePosition(caret.Line, caret.Column))
+            is not { Items.Count: > 0 } result
+        )
         {
             return false;
         }
@@ -148,7 +151,8 @@ internal sealed class InkCompletion
     /// or after a dot), i.e. when the typed character could start a name and is the whole word so far.
     /// The shortcut opens it before anything is typed.
     /// </summary>
-    private static bool CouldStartName(char? typed) => typed is { } c && IsNameChar(c) && !char.IsDigit(c);
+    private static bool CouldStartName(char? typed) =>
+        typed is { } c && IsNameChar(c) && !char.IsDigit(c);
 
     private static bool IsNameChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 
@@ -167,7 +171,11 @@ internal sealed class InkCompletion
 
         public double Priority => item.Priority;
 
-        public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
+        public void Complete(
+            TextArea textArea,
+            ISegment completionSegment,
+            EventArgs insertionRequestEventArgs
+        )
         {
             var document = textArea.Document;
             var insert = item.Insert;
@@ -181,14 +189,21 @@ internal sealed class InkCompletion
             }
 
             // Don't add brackets that are already there (after the word): f|(x) and f|oo(x) complete to foo(x).
-            if (insert.EndsWith("()", StringComparison.Ordinal) && end < document.TextLength && document.GetCharAt(end) == '(')
+            if (
+                insert.EndsWith("()", StringComparison.Ordinal)
+                && end < document.TextLength
+                && document.GetCharAt(end) == '('
+            )
             {
                 insert = insert[..^2];
                 caretInInsert = insert.Length + 1;
             }
 
             document.Replace(completionSegment.Offset, end - completionSegment.Offset, insert);
-            textArea.Caret.Offset = Math.Min(completionSegment.Offset + caretInInsert, document.TextLength);
+            textArea.Caret.Offset = Math.Min(
+                completionSegment.Offset + caretInInsert,
+                document.TextLength
+            );
         }
 
         private Control BuildContent()
@@ -208,18 +223,21 @@ internal sealed class InkCompletion
             DockPanel.SetDock(kind, Avalonia.Controls.Dock.Right);
             panel.Children.Add(icon);
             panel.Children.Add(kind);
-            panel.Children.Add(new TextBlock { Text = item.Text, VerticalAlignment = VerticalAlignment.Center });
+            panel.Children.Add(
+                new TextBlock { Text = item.Text, VerticalAlignment = VerticalAlignment.Center }
+            );
             return panel;
         }
 
-        private static string Label(CompletionKind kind) => kind switch
-        {
-            CompletionKind.BuiltInFunction => "built-in",
-            CompletionKind.External => "external",
-            CompletionKind.ListItem => "list item",
-            CompletionKind.Temporary => "temp",
-            CompletionKind.Keyword => "keyword",
-            _ => kind.ToString().ToLowerInvariant(),
-        };
+        private static string Label(CompletionKind kind) =>
+            kind switch
+            {
+                CompletionKind.BuiltInFunction => "built-in",
+                CompletionKind.External => "external",
+                CompletionKind.ListItem => "list item",
+                CompletionKind.Temporary => "temp",
+                CompletionKind.Keyword => "keyword",
+                _ => kind.ToString().ToLowerInvariant(),
+            };
     }
 }

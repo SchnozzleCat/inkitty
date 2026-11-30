@@ -18,27 +18,30 @@ public sealed record IssueItem(Issue Issue)
 
     public string File => Issue.File ?? string.Empty;
 
-    public string Line => Issue.Line?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+    public string Line =>
+        Issue.Line?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
 
     public string Location => Issue.Range is { } r ? $"{r.File}:{r.Line}" : string.Empty;
 
-    public string SeverityLabel => Issue.Severity switch
-    {
-        IssueSeverity.Error => "Error",
-        IssueSeverity.Warning => "Warning",
-        IssueSeverity.Todo => "TODO",
-        IssueSeverity.RuntimeError => "Runtime error",
-        IssueSeverity.RuntimeWarning => "Runtime warning",
-        _ => Issue.Severity.ToString(),
-    };
+    public string SeverityLabel =>
+        Issue.Severity switch
+        {
+            IssueSeverity.Error => "Error",
+            IssueSeverity.Warning => "Warning",
+            IssueSeverity.Todo => "TODO",
+            IssueSeverity.RuntimeError => "Runtime error",
+            IssueSeverity.RuntimeWarning => "Runtime warning",
+            _ => Issue.Severity.ToString(),
+        };
 
     /// <summary>Style class used to pick the icon/colour.</summary>
-    public string SeverityClass => Issue.Severity switch
-    {
-        IssueSeverity.Error or IssueSeverity.RuntimeError => "error",
-        IssueSeverity.Warning or IssueSeverity.RuntimeWarning => "warning",
-        _ => "todo",
-    };
+    public string SeverityClass =>
+        Issue.Severity switch
+        {
+            IssueSeverity.Error or IssueSeverity.RuntimeError => "error",
+            IssueSeverity.Warning or IssueSeverity.RuntimeWarning => "warning",
+            _ => "todo",
+        };
 }
 
 /// <summary>The issue browser: errors, warnings and TODOs across the project.</summary>
@@ -132,14 +135,18 @@ public sealed partial class IssuesToolViewModel : Tool
             return;
         }
 
-        var current = _cursor >= 0 && _cursor < Items.Count ? navigable.IndexOf(Items[_cursor]) : -1;
-        var next = current < 0
-            ? (direction > 0 ? 0 : navigable.Count - 1)
-            : (current + direction + navigable.Count) % navigable.Count;
+        var current =
+            _cursor >= 0 && _cursor < Items.Count ? navigable.IndexOf(Items[_cursor]) : -1;
+        var next =
+            current < 0
+                ? (direction > 0 ? 0 : navigable.Count - 1)
+                : (current + direction + navigable.Count) % navigable.Count;
 
         SelectedItem = navigable[next];
         Open(navigable[next]);
-        _messenger.Send(new StatusMessage($"{navigable[next].SeverityLabel}: {navigable[next].Message}"));
+        _messenger.Send(
+            new StatusMessage($"{navigable[next].SeverityLabel}: {navigable[next].Message}")
+        );
     }
 
     private void Refilter()

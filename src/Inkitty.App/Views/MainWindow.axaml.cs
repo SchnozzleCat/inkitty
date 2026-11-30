@@ -14,8 +14,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Activated += async (_, _) => await (ViewModel?.OnWindowActivatedAsync() ?? Task.CompletedTask);
-        Deactivated += async (_, _) => await (ViewModel?.OnWindowDeactivatedAsync() ?? Task.CompletedTask);
+        Activated += async (_, _) =>
+            await (ViewModel?.OnWindowActivatedAsync() ?? Task.CompletedTask);
+        Deactivated += async (_, _) =>
+            await (ViewModel?.OnWindowDeactivatedAsync() ?? Task.CompletedTask);
     }
 
     /// <summary>The hosted IDE view.</summary>
@@ -83,9 +85,13 @@ public partial class MainWindow : Window
         }
 
         var maximized = WindowState == WindowState.Maximized;
-        var bounds = maximized && store.Current.LastWindowBounds is { } previous
-            ? previous with { IsMaximized = true }
-            : new WindowBounds(Position.X, Position.Y, Width, Height, maximized);
+        var bounds =
+            maximized && store.Current.LastWindowBounds is { } previous
+                ? previous with
+                {
+                    IsMaximized = true,
+                }
+                : new WindowBounds(Position.X, Position.Y, Width, Height, maximized);
         store.Update(s => s with { LastWindowBounds = bounds });
     }
 }

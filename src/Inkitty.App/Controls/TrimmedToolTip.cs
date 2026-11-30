@@ -14,24 +14,28 @@ public static class TrimmedToolTip
         AvaloniaProperty.RegisterAttached<TextBlock, bool>("IsEnabled", typeof(TrimmedToolTip));
 
     static TrimmedToolTip() =>
-        IsEnabledProperty.Changed.AddClassHandler<TextBlock>((block, e) =>
-        {
-            if (e.NewValue is true)
+        IsEnabledProperty.Changed.AddClassHandler<TextBlock>(
+            (block, e) =>
             {
-                ToolTip.AddToolTipOpeningHandler(block, OnOpening);
+                if (e.NewValue is true)
+                {
+                    ToolTip.AddToolTipOpeningHandler(block, OnOpening);
+                }
+                else
+                {
+                    ToolTip.RemoveToolTipOpeningHandler(block, OnOpening);
+                }
             }
-            else
-            {
-                ToolTip.RemoveToolTipOpeningHandler(block, OnOpening);
-            }
-        });
+        );
 
     public static bool GetIsEnabled(TextBlock element) => element.GetValue(IsEnabledProperty);
 
-    public static void SetIsEnabled(TextBlock element, bool value) => element.SetValue(IsEnabledProperty, value);
+    public static void SetIsEnabled(TextBlock element, bool value) =>
+        element.SetValue(IsEnabledProperty, value);
 
     /// <summary>True if the text block is showing an ellipsis instead of part of its text.</summary>
-    public static bool IsTrimmed(TextBlock block) => block.TextLayout.TextLines.Any(l => l.HasCollapsed);
+    public static bool IsTrimmed(TextBlock block) =>
+        block.TextLayout.TextLines.Any(l => l.HasCollapsed);
 
     private static void OnOpening(object? sender, CancelRoutedEventArgs e)
     {

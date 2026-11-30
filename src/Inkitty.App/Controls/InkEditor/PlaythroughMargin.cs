@@ -47,10 +47,14 @@ public sealed class PlaythroughMargin : AbstractMargin, IBackgroundRenderer
     // Both come from the colour theme (ThemeColors.Playhead / Choice, via ThemeService).
     private Color Accent => ThemeColor("InkittyPlayhead", Color.FromRgb(0x00, 0x78, 0xD4));
 
-    private Color ChoiceColor => ThemeColor("InkittyPlaythroughChoice", Color.FromRgb(0xF5, 0xB8, 0x00));
+    private Color ChoiceColor =>
+        ThemeColor("InkittyPlaythroughChoice", Color.FromRgb(0xF5, 0xB8, 0x00));
 
     private Color ThemeColor(string key, Color fallback) =>
-        this.TryFindResource(key, ActualThemeVariant, out var value) && value is ISolidColorBrush brush ? brush.Color : fallback;
+        this.TryFindResource(key, ActualThemeVariant, out var value)
+        && value is ISolidColorBrush brush
+            ? brush.Color
+            : fallback;
 
     public override void Render(DrawingContext context)
     {
@@ -90,7 +94,13 @@ public sealed class PlaythroughMargin : AbstractMargin, IBackgroundRenderer
             }
             else if (_progress.ChoiceLines.Contains(number))
             {
-                context.DrawEllipse(null, new Pen(choice, 1.5), new Point(MarginWidth / 2, middle), 3, 3);
+                context.DrawEllipse(
+                    null,
+                    new Pen(choice, 1.5),
+                    new Point(MarginWidth / 2, middle),
+                    3,
+                    3
+                );
             }
         }
     }
@@ -108,12 +118,21 @@ public sealed class PlaythroughMargin : AbstractMargin, IBackgroundRenderer
         foreach (var line in textView.VisualLines)
         {
             var number = line.FirstDocumentLine.LineNumber;
-            var tint = _progress.CurrentLine == number ? currentTint
+            var tint =
+                _progress.CurrentLine == number ? currentTint
                 : _progress.ChoiceLines.Contains(number) ? choiceTint
                 : null;
             if (tint is not null)
             {
-                drawingContext.FillRectangle(tint, new Rect(0, line.VisualTop - textView.VerticalOffset, textView.Bounds.Width, line.Height));
+                drawingContext.FillRectangle(
+                    tint,
+                    new Rect(
+                        0,
+                        line.VisualTop - textView.VerticalOffset,
+                        textView.Bounds.Width,
+                        line.Height
+                    )
+                );
             }
         }
     }

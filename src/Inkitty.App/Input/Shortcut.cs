@@ -11,16 +11,18 @@ namespace Inkitty.App.Input;
 /// </summary>
 public sealed class Shortcut : AvaloniaObject
 {
-    public static readonly AttachedProperty<string?> IdProperty =
-        AvaloniaProperty.RegisterAttached<Shortcut, AvaloniaObject, string?>("Id");
+    public static readonly AttachedProperty<string?> IdProperty = AvaloniaProperty.RegisterAttached<
+        Shortcut,
+        AvaloniaObject,
+        string?
+    >("Id");
 
-    private Shortcut()
-    {
-    }
+    private Shortcut() { }
 
     public static string? GetId(AvaloniaObject element) => element.GetValue(IdProperty);
 
-    public static void SetId(AvaloniaObject element, string? value) => element.SetValue(IdProperty, value);
+    public static void SetId(AvaloniaObject element, string? value) =>
+        element.SetValue(IdProperty, value);
 
     /// <summary>Sets the shortcut text of every labelled item in an in-window menu.</summary>
     public static void Label(Menu menu, ShortcutService shortcuts)
@@ -55,7 +57,11 @@ public sealed class Shortcut : AvaloniaObject
     }
 
     /// <summary>Replaces <paramref name="bindings"/> with a binding for every command that has a shortcut.</summary>
-    public static void Bind(IList<KeyBinding> bindings, ShortcutService shortcuts, ViewModels.MainWindowViewModel vm)
+    public static void Bind(
+        IList<KeyBinding> bindings,
+        ShortcutService shortcuts,
+        ViewModels.MainWindowViewModel vm
+    )
     {
         bindings.Clear();
         if (shortcuts.IsSuspended)

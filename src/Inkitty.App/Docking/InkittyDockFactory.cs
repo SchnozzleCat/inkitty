@@ -13,7 +13,15 @@ namespace Inkitty.App.Docking;
 /// Files (with the Outline below) | Editor (with Issues, Variables and References tabbed below) | Player (with the Story Map below).
 /// Every tool can be moved, tabbed, floated or pinned.
 /// </summary>
-public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolViewModel player, IssuesToolViewModel issues, StoryMapToolViewModel storyMap, VariablesToolViewModel variables, OutlineToolViewModel outline, ReferencesToolViewModel references) : Factory, IDockOperationObserver
+public sealed class InkittyDockFactory(
+    FileTreeToolViewModel files,
+    PlayerToolViewModel player,
+    IssuesToolViewModel issues,
+    StoryMapToolViewModel storyMap,
+    VariablesToolViewModel variables,
+    OutlineToolViewModel outline,
+    ReferencesToolViewModel references
+) : Factory, IDockOperationObserver
 {
     private IRootDock? _root;
     private IDocumentDock? _documents;
@@ -36,7 +44,16 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
 
     public IRootDock? Root => _root;
 
-    public IEnumerable<ITool> Tools => [FilesTool, PlayerTool, IssuesTool, StoryMapTool, VariablesTool, OutlineTool, ReferencesTool];
+    public IEnumerable<ITool> Tools =>
+        [
+            FilesTool,
+            PlayerTool,
+            IssuesTool,
+            StoryMapTool,
+            VariablesTool,
+            OutlineTool,
+            ReferencesTool,
+        ];
 
     public override IRootDock CreateLayout()
     {
@@ -64,7 +81,11 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             Id = DockIds.LeftColumn,
             Proportion = 0.18,
             Orientation = Orientation.Vertical,
-            VisibleDockables = CreateList<IDockable>(filesDock, new ProportionalDockSplitter(), outlineDock),
+            VisibleDockables = CreateList<IDockable>(
+                filesDock,
+                new ProportionalDockSplitter(),
+                outlineDock
+            ),
         };
 
         var documents = new DocumentDock
@@ -92,7 +113,11 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             Proportion = 0.52,
             Orientation = Orientation.Vertical,
             IsCollapsable = false,
-            VisibleDockables = CreateList<IDockable>(documents, new ProportionalDockSplitter(), issuesDock),
+            VisibleDockables = CreateList<IDockable>(
+                documents,
+                new ProportionalDockSplitter(),
+                issuesDock
+            ),
         };
 
         var playerDock = new ToolDock
@@ -119,7 +144,11 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             Id = DockIds.RightColumn,
             Proportion = 0.30,
             Orientation = Orientation.Vertical,
-            VisibleDockables = CreateList<IDockable>(playerDock, new ProportionalDockSplitter(), mapDock),
+            VisibleDockables = CreateList<IDockable>(
+                playerDock,
+                new ProportionalDockSplitter(),
+                mapDock
+            ),
         };
 
         var main = new ProportionalDock
@@ -132,7 +161,8 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
                 new ProportionalDockSplitter(),
                 center,
                 new ProportionalDockSplitter(),
-                rightColumn),
+                rightColumn
+            ),
         };
 
         var root = CreateRootDock();
@@ -171,9 +201,10 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
         HostWindowLocator = new Dictionary<string, Func<IHostWindow?>>
         {
             // Managed hosts live inside the main window (see Inkitty.Desktop.Program.UseManagedDockWindows; always in the browser).
-            [nameof(IDockWindow)] = () => DockSettings.IsManagedWindowHostingEnabled()
-                ? new ManagedHostWindow()
-                : new HostWindow(),
+            [nameof(IDockWindow)] = () =>
+                DockSettings.IsManagedWindowHostingEnabled()
+                    ? new ManagedHostWindow()
+                    : new HostWindow(),
         };
 
         base.InitLayout(layout);
@@ -199,10 +230,16 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
         RestoreHitTesting();
         if (window?.Host is ManagedHostWindow)
         {
-            foreach (var control in DockControls.OfType<Avalonia.Visual>()
-                .SelectMany(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants)
-                .OfType<MdiDocumentWindow>()
-                .Where(w => w.DataContext is ManagedDockWindowDocument document && ReferenceEquals(document.Window, window)))
+            foreach (
+                var control in DockControls
+                    .OfType<Avalonia.Visual>()
+                    .SelectMany(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants)
+                    .OfType<MdiDocumentWindow>()
+                    .Where(w =>
+                        w.DataContext is ManagedDockWindowDocument document
+                        && ReferenceEquals(document.Window, window)
+                    )
+            )
             {
                 control.IsHitTestVisible = false;
                 _hiddenFromHitTest.Add(control);
@@ -236,7 +273,12 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
     /// </summary>
     protected override void CloseDockableCore(IDockable dockable)
     {
-        if (dockable is not ITool tool || _root is null || FindRoot(tool, _ => true) is not { } root || ReferenceEquals(root, _root))
+        if (
+            dockable is not ITool tool
+            || _root is null
+            || FindRoot(tool, _ => true) is not { } root
+            || ReferenceEquals(root, _root)
+        )
         {
             base.CloseDockableCore(dockable);
             return;
@@ -264,7 +306,11 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
     private int _operationDepth;
     private readonly List<IDock> _deferredCollapses = [];
 
-    public IDockOperationScope? BeginDockOperation(IDockable source, IDockable target, DockOperation operation)
+    public IDockOperationScope? BeginDockOperation(
+        IDockable source,
+        IDockable target,
+        DockOperation operation
+    )
     {
         _operationDepth++;
         return new OperationScope(this);
@@ -305,9 +351,7 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
     {
         private bool _disposed;
 
-        public void Complete()
-        {
-        }
+        public void Complete() { }
 
         public void Dispose()
         {
@@ -349,12 +393,18 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             _root?.Windows?.Remove(window);
         }
 
-        static IEnumerable<IDockable> All(IDockable dockable) => dockable switch
-        {
-            IRootDock root => [root, .. (root.VisibleDockables ?? []).SelectMany(All), .. root.HiddenDockables ?? []],
-            IDock dock => [dock, .. (dock.VisibleDockables ?? []).SelectMany(All)],
-            _ => [dockable],
-        };
+        static IEnumerable<IDockable> All(IDockable dockable) =>
+            dockable switch
+            {
+                IRootDock root =>
+                [
+                    root,
+                    .. (root.VisibleDockables ?? []).SelectMany(All),
+                    .. root.HiddenDockables ?? [],
+                ],
+                IDock dock => [dock, .. (dock.VisibleDockables ?? []).SelectMany(All)],
+                _ => [dockable],
+            };
     }
 
     private void HideInMainWindow(ITool tool, IDock? home)
@@ -368,41 +418,88 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
 
     /// <summary>A tool dock in the main window with this id (floating panes reuse their source dock's id).</summary>
     private IDock? FindMainDock(string? id) =>
-        _root is null || string.IsNullOrEmpty(id) ? null : FindDockable(_root, d => d is IToolDock && d.Id == id) as IDock;
+        _root is null || string.IsNullOrEmpty(id)
+            ? null
+            : FindDockable(_root, d => d is IToolDock && d.Id == id) as IDock;
 
-    private static bool HasTools(IDockable dockable) => dockable switch
-    {
-        ITool => true,
-        IDock dock => dock.VisibleDockables?.Any(HasTools) == true,
-        _ => false,
-    };
+    private static bool HasTools(IDockable dockable) =>
+        dockable switch
+        {
+            ITool => true,
+            IDock dock => dock.VisibleDockables?.Any(HasTools) == true,
+            _ => false,
+        };
 
     /// <summary>Raised whenever panes move, are added, removed, pinned, unpinned or float (headers refresh).</summary>
     public event EventHandler? LayoutChanged;
 
     private void RaiseLayoutChanged() => LayoutChanged?.Invoke(this, EventArgs.Empty);
 
-    public override void OnDockableAdded(IDockable? dockable) { base.OnDockableAdded(dockable); RaiseLayoutChanged(); }
+    public override void OnDockableAdded(IDockable? dockable)
+    {
+        base.OnDockableAdded(dockable);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockableRemoved(IDockable? dockable) { base.OnDockableRemoved(dockable); RaiseLayoutChanged(); }
+    public override void OnDockableRemoved(IDockable? dockable)
+    {
+        base.OnDockableRemoved(dockable);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockableMoved(IDockable? dockable) { base.OnDockableMoved(dockable); RaiseLayoutChanged(); }
+    public override void OnDockableMoved(IDockable? dockable)
+    {
+        base.OnDockableMoved(dockable);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockableDocked(IDockable? dockable, DockOperation operation) { base.OnDockableDocked(dockable, operation); RaiseLayoutChanged(); }
+    public override void OnDockableDocked(IDockable? dockable, DockOperation operation)
+    {
+        base.OnDockableDocked(dockable, operation);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockableUndocked(IDockable? dockable, DockOperation operation) { base.OnDockableUndocked(dockable, operation); RaiseLayoutChanged(); }
+    public override void OnDockableUndocked(IDockable? dockable, DockOperation operation)
+    {
+        base.OnDockableUndocked(dockable, operation);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockablePinned(IDockable? dockable) { base.OnDockablePinned(dockable); RaiseLayoutChanged(); }
+    public override void OnDockablePinned(IDockable? dockable)
+    {
+        base.OnDockablePinned(dockable);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockableUnpinned(IDockable? dockable) { base.OnDockableUnpinned(dockable); RaiseLayoutChanged(); }
+    public override void OnDockableUnpinned(IDockable? dockable)
+    {
+        base.OnDockableUnpinned(dockable);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockableHidden(IDockable? dockable) { base.OnDockableHidden(dockable); RaiseLayoutChanged(); }
+    public override void OnDockableHidden(IDockable? dockable)
+    {
+        base.OnDockableHidden(dockable);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnDockableRestored(IDockable? dockable) { base.OnDockableRestored(dockable); RaiseLayoutChanged(); }
+    public override void OnDockableRestored(IDockable? dockable)
+    {
+        base.OnDockableRestored(dockable);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnWindowAdded(IDockWindow? window) { base.OnWindowAdded(window); RaiseLayoutChanged(); }
+    public override void OnWindowAdded(IDockWindow? window)
+    {
+        base.OnWindowAdded(window);
+        RaiseLayoutChanged();
+    }
 
-    public override void OnWindowRemoved(IDockWindow? window) { base.OnWindowRemoved(window); RaiseLayoutChanged(); }
+    public override void OnWindowRemoved(IDockWindow? window)
+    {
+        base.OnWindowRemoved(window);
+        RaiseLayoutChanged();
+    }
 
     /// <summary>
     /// True if the tool can be auto-hidden (pinned to the window edge) where it is now: anywhere in the main
@@ -421,15 +518,17 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             return true;
         }
 
-        return tool.Owner is IToolDock && (ReferenceEquals(root, _root) || CountVisibleTools(root) > 1);
+        return tool.Owner is IToolDock
+            && (ReferenceEquals(root, _root) || CountVisibleTools(root) > 1);
     }
 
-    private static int CountVisibleTools(IDockable dockable) => dockable switch
-    {
-        ITool => 1,
-        IDock dock => dock.VisibleDockables?.Sum(CountVisibleTools) ?? 0,
-        _ => 0,
-    };
+    private static int CountVisibleTools(IDockable dockable) =>
+        dockable switch
+        {
+            ITool => 1,
+            IDock dock => dock.VisibleDockables?.Sum(CountVisibleTools) ?? 0,
+            _ => 0,
+        };
 
     public override void PinDockable(IDockable dockable)
     {
@@ -447,15 +546,20 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
     /// the tool slides out from the edge after being auto-hidden.
     /// </summary>
     public bool IsInSinglePaneFloatingWindow(IDockable tool) =>
-        FindRoot(tool, _ => true) is { } root && !ReferenceEquals(root, _root)
-        && root.ActiveDockable is IToolDock paneDock && ReferenceEquals(tool.Owner, paneDock);
+        FindRoot(tool, _ => true) is { } root
+        && !ReferenceEquals(root, _root)
+        && root.ActiveDockable is IToolDock paneDock
+        && ReferenceEquals(tool.Owner, paneDock);
 
     /// <summary>True if the dockable is in the main window's layout (not a floating window).</summary>
-    public bool IsInMainWindow(IDockable dockable) => _root is not null && ReferenceEquals(FindRoot(dockable, _ => true), _root);
+    public bool IsInMainWindow(IDockable dockable) =>
+        _root is not null && ReferenceEquals(FindRoot(dockable, _ => true), _root);
 
     /// <summary>The floating window a tool is shown in, or null if it isn't in one that's open.</summary>
     private IRootDock? FloatingRootOf(ITool tool) =>
-        FindRoot(tool, _ => true) is { Window: { } window } root && !ReferenceEquals(root, _root) && _root?.Windows?.Contains(window) == true
+        FindRoot(tool, _ => true) is { Window: { } window } root
+        && !ReferenceEquals(root, _root)
+        && _root?.Windows?.Contains(window) == true
             ? root
             : null;
 
@@ -469,10 +573,15 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
 
         // Left behind outside the main window (hidden in a floating pane, or in one that's since closed,
         // e.g. from a layout saved before closing worked as above): bring it back from there.
-        if (FindRoot(tool, _ => true) is { } root && !ReferenceEquals(root, _root)
-            && (root.HiddenDockables?.Contains(tool) == true || FloatingRootOf(tool) is null))
+        if (
+            FindRoot(tool, _ => true) is { } root
+            && !ReferenceEquals(root, _root)
+            && (root.HiddenDockables?.Contains(tool) == true || FloatingRootOf(tool) is null)
+        )
         {
-            var home = tool.Owner is IDock lastOwner and not IRootDock ? FindMainDock(lastOwner.Id) : null;
+            var home = tool.Owner is IDock lastOwner and not IRootDock
+                ? FindMainDock(lastOwner.Id)
+                : null;
             if (root.HiddenDockables?.Remove(tool) != true && tool.Owner is IDock stale)
             {
                 stale.VisibleDockables?.Remove(tool);
@@ -498,7 +607,12 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             // Not anywhere in the layout (e.g. after a broken restore): put it next to the documents.
             if (_documents is not null)
             {
-                var dock = new ToolDock { Alignment = Alignment.Bottom, Proportion = 0.25, VisibleDockables = CreateList<IDockable>() };
+                var dock = new ToolDock
+                {
+                    Alignment = Alignment.Bottom,
+                    Proportion = 0.25,
+                    VisibleDockables = CreateList<IDockable>(),
+                };
                 AddDockable(dock, tool);
                 dock.ActiveDockable = tool;
                 SplitToDock(_documents, dock, DockOperation.Bottom);
@@ -524,10 +638,13 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
         tool.Owner is IDock and not IRootDock
         && (ReferenceEquals(FindRoot(tool, _ => true), _root) || FloatingRootOf(tool) is not null);
 
-    private static IDocumentDock? FindDocumentDock(IDockable dockable) => dockable switch
-    {
-        IDocumentDock documentDock => documentDock,
-        IDock dock => dock.VisibleDockables?.Select(FindDocumentDock).FirstOrDefault(d => d is not null),
-        _ => null,
-    };
+    private static IDocumentDock? FindDocumentDock(IDockable dockable) =>
+        dockable switch
+        {
+            IDocumentDock documentDock => documentDock,
+            IDock dock => dock
+                .VisibleDockables?.Select(FindDocumentDock)
+                .FirstOrDefault(d => d is not null),
+            _ => null,
+        };
 }

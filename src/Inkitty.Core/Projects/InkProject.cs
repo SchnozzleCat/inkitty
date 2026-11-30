@@ -8,7 +8,11 @@ namespace Inkitty.Core.Projects;
 /// <param name="StructureChanged">Files were added to or removed from the project.</param>
 /// <param name="CreatedFiles">Files that were referenced by an INCLUDE but didn't exist; created as new, unsaved buffers.</param>
 /// <param name="Issues">Problems with INCLUDE lines themselves (e.g. paths escaping the project root).</param>
-public sealed record IncludeRefreshResult(bool StructureChanged, IReadOnlyList<InkSourceFile> CreatedFiles, IReadOnlyList<Issue> Issues);
+public sealed record IncludeRefreshResult(
+    bool StructureChanged,
+    IReadOnlyList<InkSourceFile> CreatedFiles,
+    IReadOnlyList<Issue> Issues
+);
 
 /// <summary>
 /// A project is a main ink file plus everything it (transitively) includes. There is no project
@@ -49,12 +53,12 @@ public sealed class InkProject
     /// longer included (e.g. their INCLUDE line was removed) but are kept so the edits aren't lost.
     /// </summary>
     public IReadOnlyList<InkSourceFile> DirtyFiles =>
-    [
-        .. _files.Where(f => f.IsDirty),
-        .. _loaded.Values
-            .Where(f => f.IsDirty && !_files.Contains(f))
-            .OrderBy(f => f.RelativePath, StringComparer.OrdinalIgnoreCase),
-    ];
+        [
+            .. _files.Where(f => f.IsDirty),
+            .. _loaded
+                .Values.Where(f => f.IsDirty && !_files.Contains(f))
+                .OrderBy(f => f.RelativePath, StringComparer.OrdinalIgnoreCase),
+        ];
 
     /// <summary>Raised when files are added to or removed from <see cref="Files"/>.</summary>
     public event EventHandler? StructureChanged;
@@ -75,18 +79,30 @@ public sealed class InkProject
     }
 
     /// <summary>Creates a new project with a template main file on disk.</summary>
-    public static async Task<InkProject> CreateAsync(string mainFilePath, string template, IFileSystem? fileSystem = null)
+    public static async Task<InkProject> CreateAsync(
+        string mainFilePath,
+        string template,
+        IFileSystem? fileSystem = null
+    )
     {
         fileSystem ??= PhysicalFileSystem.Instance;
         var full = Path.GetFullPath(mainFilePath);
-        await fileSystem.WriteAllBytesAtomicAsync(full, TextFileCodec.Encode(template, TextFormat.Default));
+        await fileSystem.WriteAllBytesAtomicAsync(
+            full,
+            TextFileCodec.Encode(template, TextFormat.Default)
+        );
         return Open(full, fileSystem);
     }
 
     public InkSourceFile? Find(string relativeOrFullPath)
     {
         var relative = ProjectPaths.Normalize(RootDirectory, relativeOrFullPath);
-        return relative is not null && _loaded.TryGetValue(relative, out var file) && _files.Contains(file) ? file : null;
+        return
+            relative is not null
+            && _loaded.TryGetValue(relative, out var file)
+            && _files.Contains(file)
+            ? file
+            : null;
     }
 
     /// <summary>Index of a file in include order (for sorting issues), or int.MaxValue.</summary>
@@ -111,7 +127,10 @@ public sealed class InkProject
     public IncludeRefreshResult RefreshIncludes()
     {
         var mainFile = GetOrLoad(MainFile, createIfMissing: false)
-            ?? throw new FileNotFoundException("Main ink file is missing.", Path.Join(RootDirectory, MainFile));
+            ?? throw new FileNotFoundException(
+                "Main ink file is missing.",
+                Path.Join(RootDirectory, MainFile)
+            );
 
         List<InkSourceFile> ordered = [];
         List<InkSourceFile> created = [];
@@ -131,17 +150,22 @@ public sealed class InkProject
                 var relative = ProjectPaths.Normalize(RootDirectory, include.Path);
                 if (relative is null)
                 {
-                    issues.Add(new Issue(
-                        IssueSeverity.Error,
-                        $"INCLUDE '{include.Path}' must refer to a file inside the project folder.",
-                        SourceRange.WholeLine(file.RelativePath, include.Line),
-                        IssueOrigin.Project));
+                    issues.Add(
+                        new Issue(
+                            IssueSeverity.Error,
+                            $"INCLUDE '{include.Path}' must refer to a file inside the project folder.",
+                            SourceRange.WholeLine(file.RelativePath, include.Line),
+                            IssueOrigin.Project
+                        )
+                    );
                     continue;
                 }
 
                 // Only auto-create files that look like ink files, so half-typed INCLUDE lines
                 // ("INCLUDE chap") don't spawn stray buffers.
-                var existed = _loaded.ContainsKey(relative) || _fileSystem.FileExists(ProjectPaths.ToFullPath(RootDirectory, relative));
+                var existed =
+                    _loaded.ContainsKey(relative)
+                    || _fileSystem.FileExists(ProjectPaths.ToFullPath(RootDirectory, relative));
                 InkSourceFile? child;
                 try
                 {
@@ -151,11 +175,14 @@ public sealed class InkProject
                 {
                     // Leave it out (the compiler then reports it as not loaded) and try again next scan,
                     // rather than fail every refresh and stop live compilation.
-                    issues.Add(new Issue(
-                        IssueSeverity.Error,
-                        $"INCLUDE '{include.Path}' could not be read: {ex.Message}",
-                        SourceRange.WholeLine(file.RelativePath, include.Line),
-                        IssueOrigin.Project));
+                    issues.Add(
+                        new Issue(
+                            IssueSeverity.Error,
+                            $"INCLUDE '{include.Path}' could not be read: {ex.Message}",
+                            SourceRange.WholeLine(file.RelativePath, include.Line),
+                            IssueOrigin.Project
+                        )
+                    );
                     continue;
                 }
 
@@ -199,13 +226,20 @@ public sealed class InkProject
     /// </summary>
     public IReadOnlyList<string> FindUnincludedFiles()
     {
-        HashSet<string> included = [with(PathComparer.Default), .. _files.Select(f => f.RelativePath)];
+        HashSet<string> included =
+        [
+            with(PathComparer.Default),
+            .. _files.Select(f => f.RelativePath),
+        ];
         return
         [
-            .. _fileSystem.EnumerateFiles(RootDirectory, "*.ink", recursive: true)
+            .. _fileSystem
+                .EnumerateFiles(RootDirectory, "*.ink", recursive: true)
                 .Select(p => ProjectPaths.Normalize(RootDirectory, p))
                 .OfType<string>()
-                .Where(p => !included.Contains(p) && !p.Split('/').Any(segment => segment.StartsWith('.')))
+                .Where(p =>
+                    !included.Contains(p) && !p.Split('/').Any(segment => segment.StartsWith('.'))
+                )
                 .Order(StringComparer.OrdinalIgnoreCase),
         ];
     }
@@ -226,7 +260,10 @@ public sealed class InkProject
     /// Saves every dirty file (see <see cref="DirtyFiles"/>), including ones no longer included.
     /// Files in conflict are skipped unless <paramref name="includeConflicted"/>.
     /// </summary>
-    public async Task<IReadOnlyList<InkSourceFile>> SaveAllAsync(bool includeConflicted = true, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<InkSourceFile>> SaveAllAsync(
+        bool includeConflicted = true,
+        CancellationToken cancellationToken = default
+    )
     {
         List<InkSourceFile> saved = [];
         foreach (var file in DirtyFiles.Where(f => includeConflicted || !f.IsInConflict))
@@ -242,11 +279,17 @@ public sealed class InkProject
     /// Reads a file's current bytes from disk. Returns null if the file doesn't exist.
     /// Used by the file watcher to decide whether a change is external.
     /// </summary>
-    public async Task<byte[]?> ReadFromDiskAsync(InkSourceFile file, CancellationToken cancellationToken = default) =>
-        _fileSystem.FileExists(file.FullPath) ? await _fileSystem.ReadAllBytesAsync(file.FullPath, cancellationToken) : null;
+    public async Task<byte[]?> ReadFromDiskAsync(
+        InkSourceFile file,
+        CancellationToken cancellationToken = default
+    ) =>
+        _fileSystem.FileExists(file.FullPath)
+            ? await _fileSystem.ReadAllBytesAsync(file.FullPath, cancellationToken)
+            : null;
 
     /// <summary>Gets a loaded file by relative path, including files outside the include graph.</summary>
-    internal InkSourceFile? GetLoaded(string relativePath) => _loaded.GetValueOrDefault(relativePath);
+    internal InkSourceFile? GetLoaded(string relativePath) =>
+        _loaded.GetValueOrDefault(relativePath);
 
     private InkSourceFile? GetOrLoad(string relativePath, bool createIfMissing)
     {
@@ -261,11 +304,23 @@ public sealed class InkProject
         {
             var bytes = _fileSystem.ReadAllBytes(fullPath);
             var (text, format) = TextFileCodec.Decode(bytes);
-            file = new InkSourceFile(relativePath, fullPath, text, format, TextFileCodec.Hash(bytes));
+            file = new InkSourceFile(
+                relativePath,
+                fullPath,
+                text,
+                format,
+                TextFileCodec.Hash(bytes)
+            );
         }
         else if (createIfMissing)
         {
-            file = new InkSourceFile(relativePath, fullPath, string.Empty, Main.Format, diskHash: null);
+            file = new InkSourceFile(
+                relativePath,
+                fullPath,
+                string.Empty,
+                Main.Format,
+                diskHash: null
+            );
             file.MarkDeletedOnDisk(); // new buffer: dirty and not on disk, written on next save
         }
         else

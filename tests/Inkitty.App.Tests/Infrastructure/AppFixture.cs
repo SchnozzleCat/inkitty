@@ -30,25 +30,38 @@ public sealed class AppFixture : IAsyncDisposable
 
     public MainWindow Window { get; }
 
-    public FakeDialogService Dialogs => (FakeDialogService)_services.GetRequiredService<Services.IDialogService>();
+    public FakeDialogService Dialogs =>
+        (FakeDialogService)_services.GetRequiredService<Services.IDialogService>();
 
     public ISettingsStore Settings => _services.GetRequiredService<ISettingsStore>();
 
     public T Get<T>()
         where T : notnull => _services.GetRequiredService<T>();
 
-    public ProjectViewModel Project => Shell.Project ?? throw new InvalidOperationException("No project open");
+    public ProjectViewModel Project =>
+        Shell.Project ?? throw new InvalidOperationException("No project open");
 
-    public static AppFixture Create(string? configDirectory = null, bool watchFiles = false, Action<ISettingsStore>? configure = null, Func<Core.Projects.InkProject, string?>? projectNamer = null)
+    public static AppFixture Create(
+        string? configDirectory = null,
+        bool watchFiles = false,
+        Action<ISettingsStore>? configure = null,
+        Func<Core.Projects.InkProject, string?>? projectNamer = null
+    )
     {
-        configDirectory ??= Path.Join(Path.GetTempPath(), "inkitty-app-tests", Guid.NewGuid().ToString("N"));
-        var services = App.ConfigureServices(new AppOptions
-        {
-            ConfigDirectory = configDirectory,
-            WatchFiles = watchFiles,
-            Dialogs = new FakeDialogService(),
-            ProjectNamer = projectNamer,
-        });
+        configDirectory ??= Path.Join(
+            Path.GetTempPath(),
+            "inkitty-app-tests",
+            Guid.NewGuid().ToString("N")
+        );
+        var services = App.ConfigureServices(
+            new AppOptions
+            {
+                ConfigDirectory = configDirectory,
+                WatchFiles = watchFiles,
+                Dialogs = new FakeDialogService(),
+                ProjectNamer = projectNamer,
+            }
+        );
         configure?.Invoke(services.GetRequiredService<ISettingsStore>());
         services.GetRequiredService<Services.ThemeService>().ApplyCurrent(); // as App startup does
         return new AppFixture(services, configDirectory);
@@ -58,18 +71,25 @@ public sealed class AppFixture : IAsyncDisposable
     public async Task OpenAsync(string mainFile)
     {
         await Shell.OpenProjectAsync(mainFile);
-        await UiTestHelpers.WaitUntil(() => Shell.Project?.LastResult is not null && !Shell.Factory.PlayerTool.IsBusy);
+        await UiTestHelpers.WaitUntil(() =>
+            Shell.Project?.LastResult is not null && !Shell.Factory.PlayerTool.IsBusy
+        );
     }
 
     public InkEditor? EditorFor(EditorDocumentViewModel document) =>
-        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Window).OfType<InkEditor>().FirstOrDefault(e => e.DataContext == document);
+        Avalonia
+            .VisualTree.VisualExtensions.GetVisualDescendants(Window)
+            .OfType<InkEditor>()
+            .FirstOrDefault(e => e.DataContext == document);
 
     /// <summary>Waits for the compile triggered by an edit (debounce + compile + replay).</summary>
     public async Task<bool> WaitForCompileAfter(Action edit)
     {
         var before = Shell.Project?.LastResult;
         edit();
-        return await UiTestHelpers.WaitUntil(() => Shell.Project?.LastResult != before && !Shell.Factory.PlayerTool.IsBusy);
+        return await UiTestHelpers.WaitUntil(() =>
+            Shell.Project?.LastResult != before && !Shell.Factory.PlayerTool.IsBusy
+        );
     }
 
     public async ValueTask DisposeAsync()

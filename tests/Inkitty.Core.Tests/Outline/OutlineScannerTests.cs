@@ -6,8 +6,13 @@ public class OutlineScannerTests
 {
     /// <summary>The outline as indented "Kind [Label] [Condition] Name [Detail] @line" lines.</summary>
     private static string Shape(string text) =>
-        string.Concat(OutlineScanner.Flatten(OutlineScanner.Scan("main.ink", text)).Select(i =>
-            $"{new string(' ', Depth(OutlineScanner.Scan("main.ink", text), i) * 2)}{i.Kind} {(i.Label is null ? string.Empty : i.Label + " ")}{(i.Condition is null ? string.Empty : i.Condition + " ")}{i.Name}{(i.Detail is null ? string.Empty : " " + i.Detail)} @{i.Line}\n"));
+        string.Concat(
+            OutlineScanner
+                .Flatten(OutlineScanner.Scan("main.ink", text))
+                .Select(i =>
+                    $"{new string(' ', Depth(OutlineScanner.Scan("main.ink", text), i) * 2)}{i.Kind} {(i.Label is null ? string.Empty : i.Label + " ")}{(i.Condition is null ? string.Empty : i.Condition + " ")}{i.Name}{(i.Detail is null ? string.Empty : " " + i.Detail)} @{i.Line}\n"
+                )
+        );
 
     private static int Depth(IReadOnlyList<OutlineItem> roots, OutlineItem target, int depth = 0)
     {
@@ -54,24 +59,28 @@ public class OutlineScannerTests
             ~ return 1
             """;
 
-        await Assert.That(Shape(text)).IsEqualTo("""
-            Include chapters/forest.ink @1
-            Variable has_torch false @2
-            Constant MAX 3 @3
-            List mood calm, (nervous) @4
-            External playSound (name) @5
-            Knot start @8
-              Choice (left) {has_torch} Go left @10
-                Choice Deeper @11
-                Gather regroup @12
-              StickyChoice Wait @13
-              Choice (fallback) @14
-              Gather after @15
-              Stitch side_stitch (x, -> y) @17
-                Choice Side choice @18
-            Function courage () @19
+        await Assert
+            .That(Shape(text))
+            .IsEqualTo(
+                """
+                Include chapters/forest.ink @1
+                Variable has_torch false @2
+                Constant MAX 3 @3
+                List mood calm, (nervous) @4
+                External playSound (name) @5
+                Knot start @8
+                  Choice (left) {has_torch} Go left @10
+                    Choice Deeper @11
+                    Gather regroup @12
+                  StickyChoice Wait @13
+                  Choice (fallback) @14
+                  Gather after @15
+                  Stitch side_stitch (x, -> y) @17
+                    Choice Side choice @18
+                Function courage () @19
 
-            """.ReplaceLineEndings("\n"));
+                """.ReplaceLineEndings("\n")
+            );
     }
 
     [Test]
@@ -95,7 +104,10 @@ public class OutlineScannerTests
     [Test]
     public async Task Ranges_point_at_names_and_item_at_finds_the_enclosing_element()
     {
-        var items = OutlineScanner.Scan("a.ink", "=== start ===\nText\n* [Go] Gone.\n  More.\n= stitch\nX");
+        var items = OutlineScanner.Scan(
+            "a.ink",
+            "=== start ===\nText\n* [Go] Gone.\n  More.\n= stitch\nX"
+        );
         var knot = items.Single();
 
         await Assert.That(knot.Range.File).IsEqualTo("a.ink");
@@ -108,7 +120,9 @@ public class OutlineScannerTests
     [Test]
     public async Task Duplicate_names_get_distinct_keys()
     {
-        var items = OutlineScanner.Flatten(OutlineScanner.Scan("a.ink", "=== k ===\n* [Yes]\n* [Yes]")).ToList();
+        var items = OutlineScanner
+            .Flatten(OutlineScanner.Scan("a.ink", "=== k ===\n* [Yes]\n* [Yes]"))
+            .ToList();
 
         await Assert.That(items.Select(i => i.Key).Distinct().Count()).IsEqualTo(items.Count);
     }

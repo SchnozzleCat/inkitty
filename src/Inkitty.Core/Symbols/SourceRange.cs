@@ -21,7 +21,8 @@ public readonly record struct SourcePosition(int Line, int Column) : IComparable
 /// </summary>
 public readonly record struct SourceRange(string File, SourcePosition Start, SourcePosition End)
 {
-    public static SourceRange WholeLine(string file, int line) => new(file, new(line, 0), new(line, 0));
+    public static SourceRange WholeLine(string file, int line) =>
+        new(file, new(line, 0), new(line, 0));
 
     public bool IsWholeLine => Start.Column == 0;
 
@@ -38,11 +39,14 @@ public static class DebugMetadataExtensions
 {
     extension(Ink.Runtime.DebugMetadata metadata)
     {
-        public SourcePosition StartPosition => new(metadata.startLineNumber, metadata.startCharacterNumber);
+        public SourcePosition StartPosition =>
+            new(metadata.startLineNumber, metadata.startCharacterNumber);
 
-        public SourcePosition EndPosition => new(metadata.endLineNumber, metadata.endCharacterNumber);
+        public SourcePosition EndPosition =>
+            new(metadata.endLineNumber, metadata.endCharacterNumber);
 
         /// <summary>Converts ink's metadata to a range in the given (already resolved) project file.</summary>
-        public SourceRange ToRange(string file) => new(file, metadata.StartPosition, metadata.EndPosition);
+        public SourceRange ToRange(string file) =>
+            new(file, metadata.StartPosition, metadata.EndPosition);
     }
 }

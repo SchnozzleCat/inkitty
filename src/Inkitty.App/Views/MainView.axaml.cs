@@ -72,7 +72,12 @@ public partial class MainView : UserControl, IModalHost
             {
                 Children =
                 {
-                    new TextBlock { Text = title, Classes = { "modal-title" }, [DockPanel.DockProperty] = Avalonia.Controls.Dock.Top },
+                    new TextBlock
+                    {
+                        Text = title,
+                        Classes = { "modal-title" },
+                        [DockPanel.DockProperty] = Avalonia.Controls.Dock.Top,
+                    },
                     content,
                 },
             },
@@ -90,7 +95,9 @@ public partial class MainView : UserControl, IModalHost
         _modals.Push(overlay);
         ModalLayer.Children.Add(backdrop);
         Shell.IsEnabled = false;
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => FirstFocusable(content)?.Focus(NavigationMethod.Tab));
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            FirstFocusable(content)?.Focus(NavigationMethod.Tab)
+        );
         try
         {
             await overlay.Closed.Task;
@@ -287,8 +294,12 @@ public partial class MainView : UserControl, IModalHost
     private void OnModalKeyDown(object? sender, KeyEventArgs e)
     {
         // A dialog recording a shortcut takes Esc itself (to cancel the recording).
-        var capturing = e.Source is Visual source
-            && Avalonia.VisualTree.VisualExtensions.GetSelfAndVisualAncestors(source).OfType<Input.IKeyCapture>().Any(c => c.IsCapturingKeys);
+        var capturing =
+            e.Source is Visual source
+            && Avalonia
+                .VisualTree.VisualExtensions.GetSelfAndVisualAncestors(source)
+                .OfType<Input.IKeyCapture>()
+                .Any(c => c.IsCapturingKeys);
         if (e.Key == Key.Escape && IsModalOpen && !capturing)
         {
             e.Handled = true;
@@ -297,22 +308,32 @@ public partial class MainView : UserControl, IModalHost
     }
 
     private static IInputElement? FirstFocusable(Control root) =>
-        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root)
+        Avalonia
+            .VisualTree.VisualExtensions.GetVisualDescendants(root)
             .OfType<InputElement>()
-            .FirstOrDefault(c => c.Focusable && c.IsEffectivelyEnabled && c.IsEffectivelyVisible && c is Button { IsDefault: true })
-        ?? Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root)
+            .FirstOrDefault(c =>
+                c.Focusable
+                && c.IsEffectivelyEnabled
+                && c.IsEffectivelyVisible
+                && c is Button { IsDefault: true }
+            )
+        ?? Avalonia
+            .VisualTree.VisualExtensions.GetVisualDescendants(root)
             .OfType<InputElement>()
             .FirstOrDefault(c => c.Focusable && c.IsEffectivelyEnabled && c.IsEffectivelyVisible);
 
     private static void OnDragOver(object? sender, DragEventArgs e) =>
-        e.DragEffects = e.DataTransfer.TryGetFiles()?.Any(f => f.Name.EndsWith(".ink", StringComparison.OrdinalIgnoreCase)) == true
-            ? DragDropEffects.Copy
-            : DragDropEffects.None;
+        e.DragEffects =
+            e.DataTransfer.TryGetFiles()
+                ?.Any(f => f.Name.EndsWith(".ink", StringComparison.OrdinalIgnoreCase)) == true
+                ? DragDropEffects.Copy
+                : DragDropEffects.None;
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
-        var path = e.DataTransfer.TryGetFiles()?
-            .Select(f => f.TryGetLocalPath())
+        var path = e
+            .DataTransfer.TryGetFiles()
+            ?.Select(f => f.TryGetLocalPath())
             .FirstOrDefault(p => p?.EndsWith(".ink", StringComparison.OrdinalIgnoreCase) == true);
         if (path is not null && ViewModel is { } vm)
         {

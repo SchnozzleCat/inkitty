@@ -9,10 +9,12 @@ namespace Inkitty.App;
 public static class AppVersion
 {
     /// <summary>The app's version for display, e.g. "Inkitty v0.1.0 (3216abd)" or "Inkitty dev (3216abd)".</summary>
-    public static string Display { get; } = $"Inkitty {Format(InformationalVersionOf(typeof(AppVersion).Assembly))}";
+    public static string Display { get; } =
+        $"Inkitty {Format(InformationalVersionOf(typeof(AppVersion).Assembly))}";
 
     /// <summary>The ink compiler's version for display, e.g. "Compiler v1.2.1 (35c63e5)".</summary>
-    public static string Compiler { get; } = $"Compiler {Format(InformationalVersionOf(typeof(Ink.Compiler).Assembly))}";
+    public static string Compiler { get; } =
+        $"Compiler {Format(InformationalVersionOf(typeof(Ink.Compiler).Assembly))}";
 
     private static string? InformationalVersionOf(Assembly assembly) =>
         assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
@@ -38,7 +40,10 @@ public static class AppVersion
         }
 
         // A plain release number gets the usual "v"; anything else (e.g. a Nix "0-unstable-…") as given.
-        var shown = char.IsAsciiDigit(version[0]) && version.Contains('.', StringComparison.Ordinal) ? $"v{version}" : version;
+        var shown =
+            char.IsAsciiDigit(version[0]) && version.Contains('.', StringComparison.Ordinal)
+                ? $"v{version}"
+                : version;
         return shown + suffix;
     }
 }

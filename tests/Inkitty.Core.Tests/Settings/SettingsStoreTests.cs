@@ -13,7 +13,14 @@ public class SettingsStoreTests
         using var dir = new TempDirectory();
         var store = new SettingsStore(dir.Path);
 
-        store.Update(s => s with { AutoSave = AutoSaveMode.AfterDelay, EditorFontSize = 16, ColorTheme = "dracula" });
+        store.Update(s =>
+            s with
+            {
+                AutoSave = AutoSaveMode.AfterDelay,
+                EditorFontSize = 16,
+                ColorTheme = "dracula",
+            }
+        );
         await store.FlushAsync();
 
         var reloaded = new SettingsStore(dir.Path).Current;
@@ -50,11 +57,15 @@ public class SettingsStoreTests
         var store = new SettingsStore(dir.Path, logger: logger, debounce: TimeSpan.Zero);
 
         // Zero debounce: every update starts a timer save, racing the explicit flushes.
-        var flushes = Enumerable.Range(1, 40).Select(size => Task.Run(async () =>
-        {
-            store.Update(s => s with { EditorFontSize = 8 + size % 20 });
-            await store.FlushAsync();
-        }));
+        var flushes = Enumerable
+            .Range(1, 40)
+            .Select(size =>
+                Task.Run(async () =>
+                {
+                    store.Update(s => s with { EditorFontSize = 8 + size % 20 });
+                    await store.FlushAsync();
+                })
+            );
         await Task.WhenAll(flushes);
         store.Update(s => s with { EditorFontSize = 31 });
         await store.FlushAsync();
@@ -70,11 +81,18 @@ public class SettingsStoreTests
 
         public int Errors => Volatile.Read(ref _errors);
 
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        )
         {
             if (logLevel >= LogLevel.Error)
             {
@@ -118,18 +136,28 @@ public class SettingsStoreTests
     public async Task Old_default_editor_font_is_upgraded_but_custom_fonts_are_kept()
     {
         using var dir = new TempDirectory();
-        dir.Write(SettingsStore.FileName, """{ "editorFontFamily": "Cascadia Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" }""");
-        await Assert.That(new SettingsStore(dir.Path).Current.EditorFontFamily).IsEqualTo(AppSettings.DefaultEditorFont);
+        dir.Write(
+            SettingsStore.FileName,
+            """{ "editorFontFamily": "Cascadia Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" }"""
+        );
+        await Assert
+            .That(new SettingsStore(dir.Path).Current.EditorFontFamily)
+            .IsEqualTo(AppSettings.DefaultEditorFont);
 
         dir.Write(SettingsStore.FileName, """{ "editorFontFamily": "Iosevka" }""");
-        await Assert.That(new SettingsStore(dir.Path).Current.EditorFontFamily).IsEqualTo("Iosevka");
+        await Assert
+            .That(new SettingsStore(dir.Path).Current.EditorFontFamily)
+            .IsEqualTo("Iosevka");
     }
 
     [Test]
     [Arguments("Dark", "dark-plus")]
     [Arguments("Light", "light-plus")]
     [Arguments("System", "system")]
-    public async Task Legacy_light_dark_setting_migrates_to_colour_theme(string legacy, string expected)
+    public async Task Legacy_light_dark_setting_migrates_to_colour_theme(
+        string legacy,
+        string expected
+    )
     {
         using var dir = new TempDirectory();
         dir.Write(SettingsStore.FileName, $$"""{ "theme": "{{legacy}}" }""");
@@ -144,7 +172,16 @@ public class SettingsStoreTests
         var store = new SettingsStore(dir.Path);
         await Assert.That(store.Current.KeyBindings.Count).IsEqualTo(0);
 
-        store.Update(s => s with { KeyBindings = new Dictionary<string, string> { ["file.save"] = "Mod+Alt+S", ["go.nextIssue"] = "" } });
+        store.Update(s =>
+            s with
+            {
+                KeyBindings = new Dictionary<string, string>
+                {
+                    ["file.save"] = "Mod+Alt+S",
+                    ["go.nextIssue"] = "",
+                },
+            }
+        );
         await store.FlushAsync();
 
         var reloaded = new SettingsStore(dir.Path).Current.KeyBindings;

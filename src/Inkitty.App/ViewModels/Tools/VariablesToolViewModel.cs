@@ -12,7 +12,8 @@ using Inkitty.Core.Symbols;
 namespace Inkitty.App.ViewModels.Tools;
 
 /// <summary>One row in the variables pane.</summary>
-public sealed partial class VariableItem(StoryVariable variable, bool justChanged) : ObservableObject
+public sealed partial class VariableItem(StoryVariable variable, bool justChanged)
+    : ObservableObject
 {
     public StoryVariable Variable { get; } = variable;
 
@@ -26,15 +27,16 @@ public sealed partial class VariableItem(StoryVariable variable, bool justChange
     /// <summary>Changed by the most recent step of the story (highlighted).</summary>
     public bool JustChanged { get; } = justChanged;
 
-    public string KindClass => Variable.Kind switch
-    {
-        StoryVariableKind.Boolean => "bool",
-        StoryVariableKind.WholeNumber or StoryVariableKind.FractionalNumber => "number",
-        StoryVariableKind.Text => "string",
-        StoryVariableKind.List => "list",
-        StoryVariableKind.DivertTarget => "divert",
-        _ => "other",
-    };
+    public string KindClass =>
+        Variable.Kind switch
+        {
+            StoryVariableKind.Boolean => "bool",
+            StoryVariableKind.WholeNumber or StoryVariableKind.FractionalNumber => "number",
+            StoryVariableKind.Text => "string",
+            StoryVariableKind.List => "list",
+            StoryVariableKind.DivertTarget => "divert",
+            _ => "other",
+        };
 
     /// <summary>Tooltip: only when it adds something (the starting value of a changed variable).</summary>
     public string? Detail => IsChanged ? $"Started as {Variable.DefaultValue}" : null;
@@ -102,7 +104,8 @@ public sealed partial class VariablesToolViewModel : Tool
             return;
         }
 
-        var declaration = symbols.FindByName(item.Name)
+        var declaration = symbols
+            .FindByName(item.Name)
             .FirstOrDefault(d => d.Kind is SymbolKind.Variable or SymbolKind.List);
         if (declaration is not null)
         {
@@ -116,7 +119,11 @@ public sealed partial class VariablesToolViewModel : Tool
 
     private void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(PlayerToolViewModel.Variables) or nameof(PlayerToolViewModel.HasProject))
+        if (
+            e.PropertyName
+            is nameof(PlayerToolViewModel.Variables)
+                or nameof(PlayerToolViewModel.HasProject)
+        )
         {
             Refresh();
         }
@@ -130,9 +137,17 @@ public sealed partial class VariablesToolViewModel : Tool
         {
             // "Just changed" compares with the previous step; a fresh project has nothing to compare to.
             var current = variables.ToDictionary(v => v.Name, v => v.Value);
-            _justChanged = _previous.Count == 0
-                ? []
-                : [.. current.Where(kv => _previous.TryGetValue(kv.Key, out var before) && before != kv.Value).Select(kv => kv.Key)];
+            _justChanged =
+                _previous.Count == 0
+                    ? []
+                    :
+                    [
+                        .. current
+                            .Where(kv =>
+                                _previous.TryGetValue(kv.Key, out var before) && before != kv.Value
+                            )
+                            .Select(kv => kv.Key),
+                    ];
             _previous = current;
         }
 
@@ -145,9 +160,11 @@ public sealed partial class VariablesToolViewModel : Tool
                 continue;
             }
 
-            if (Filter.Length > 0
+            if (
+                Filter.Length > 0
                 && !variable.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase)
-                && !variable.Value.Contains(Filter, StringComparison.OrdinalIgnoreCase))
+                && !variable.Value.Contains(Filter, StringComparison.OrdinalIgnoreCase)
+            )
             {
                 continue;
             }
@@ -156,7 +173,8 @@ public sealed partial class VariablesToolViewModel : Tool
         }
 
         SelectedItem = Items.FirstOrDefault(i => i.Name == selected);
-        Placeholder = !_player.HasProject ? Placeholders.NoProject
+        Placeholder =
+            !_player.HasProject ? Placeholders.NoProject
             : variables.Count == 0 ? "This story has no global variables (VAR or LIST)."
             : "No variables match.";
         OnPropertyChanged(nameof(HasItems));

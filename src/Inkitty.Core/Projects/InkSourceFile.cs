@@ -10,7 +10,13 @@ public sealed class InkSourceFile
 {
     private string _savedText;
 
-    internal InkSourceFile(string relativePath, string fullPath, string text, TextFormat format, string? diskHash)
+    internal InkSourceFile(
+        string relativePath,
+        string fullPath,
+        string text,
+        TextFormat format,
+        string? diskHash
+    )
     {
         RelativePath = relativePath;
         FullPath = fullPath;

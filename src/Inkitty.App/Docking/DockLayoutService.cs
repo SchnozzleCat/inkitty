@@ -18,7 +18,9 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
     private const string FileName = "layout.json";
     private const string VersionFileName = "layout.version";
 
-    private readonly DockSerializer _serializer = new(typeof(System.Collections.ObjectModel.ObservableCollection<>));
+    private readonly DockSerializer _serializer = new(
+        typeof(System.Collections.ObjectModel.ObservableCollection<>)
+    );
 
     public string LayoutPath => Path.Join(configDirectory, FileName);
 
@@ -28,7 +30,12 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
     public IRootDock? TryLoad(InkittyDockFactory factory)
     {
         var versionPath = Path.Join(configDirectory, VersionFileName);
-        if (!File.Exists(LayoutPath) || !File.Exists(versionPath) || File.ReadAllText(versionPath).Trim() != LayoutVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        if (
+            !File.Exists(LayoutPath)
+            || !File.Exists(versionPath)
+            || File.ReadAllText(versionPath).Trim()
+                != LayoutVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        )
         {
             return null;
         }
@@ -53,7 +60,14 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
             LastError = null;
             return layout;
         }
-        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or InvalidOperationException or InvalidCastException)
+        catch (Exception ex)
+            when (ex
+                    is JsonException
+                        or IOException
+                        or NotSupportedException
+                        or InvalidOperationException
+                        or InvalidCastException
+            )
         {
             LastError = ex;
             logger.LogWarning(ex, "Could not restore dock layout; using default layout");
@@ -73,7 +87,10 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
             // An auto-hidden tool slid out from the edge sits in the root's PinnedDock, a temporary preview:
             // leave it out (it reopens collapsed), as it holds the live tool outside the lists swapped below.
             var previews = new List<(IRootDock Root, IToolDock Preview)>();
-            foreach (var root in (IEnumerable<IRootDock>)[layout, .. (layout.Windows ?? []).Select(w => w.Layout).OfType<IRootDock>()])
+            foreach (
+                var root in (IEnumerable<IRootDock>)
+                    [layout, .. (layout.Windows ?? []).Select(w => w.Layout).OfType<IRootDock>()]
+            )
             {
                 if (root.PinnedDock is { } preview)
                 {
@@ -98,7 +115,10 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
             }
 
             File.WriteAllText(LayoutPath, json);
-            File.WriteAllText(Path.Join(configDirectory, VersionFileName), LayoutVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            File.WriteAllText(
+                Path.Join(configDirectory, VersionFileName),
+                LayoutVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            );
             LastError = null;
         }
         catch (Exception ex)
@@ -108,7 +128,14 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
         }
     }
 
-    private sealed record Swap(IList<IDockable> List, int Index, IDockable Original, IDock? Owner, IDockable? Active, IDockable? Focused);
+    private sealed record Swap(
+        IList<IDockable> List,
+        int Index,
+        IDockable Original,
+        IDock? Owner,
+        IDockable? Active,
+        IDockable? Focused
+    );
 
     private static List<Swap> SwapForPlaceholders(IRootDock root)
     {
@@ -139,9 +166,21 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
             for (var i = list.Count - 1; i >= 0; i--)
             {
                 var dockable = list[i];
-                if (dockable is ITool && dockable.GetType() != typeof(Dock.Model.Mvvm.Controls.Tool))
+                if (
+                    dockable is ITool
+                    && dockable.GetType() != typeof(Dock.Model.Mvvm.Controls.Tool)
+                )
                 {
-                    swaps.Add(new Swap(list, i, dockable, owner, owner?.ActiveDockable, owner?.FocusedDockable));
+                    swaps.Add(
+                        new Swap(
+                            list,
+                            i,
+                            dockable,
+                            owner,
+                            owner?.ActiveDockable,
+                            owner?.FocusedDockable
+                        )
+                    );
                     var placeholder = Placeholder(dockable);
                     list[i] = placeholder;
                     if (owner is not null && owner.ActiveDockable == dockable)
@@ -156,9 +195,21 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
                 }
                 else if (dockable is IDocument and not ITool)
                 {
-                    swaps.Add(new Swap(list, i, dockable, owner, owner?.ActiveDockable, owner?.FocusedDockable));
+                    swaps.Add(
+                        new Swap(
+                            list,
+                            i,
+                            dockable,
+                            owner,
+                            owner?.ActiveDockable,
+                            owner?.FocusedDockable
+                        )
+                    );
                     list.RemoveAt(i);
-                    if (owner is not null && (owner.ActiveDockable == dockable || owner.FocusedDockable == dockable))
+                    if (
+                        owner is not null
+                        && (owner.ActiveDockable == dockable || owner.FocusedDockable == dockable)
+                    )
                     {
                         owner.ActiveDockable = null;
                         owner.FocusedDockable = null;
@@ -176,10 +227,23 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
         // tool dock an auto-hidden tool came from): swap those too, or the live tool is serialised.
         void SwapStrayReferences(IDock dock)
         {
-            if (dock.ActiveDockable is ITool active && active.GetType() != typeof(Dock.Model.Mvvm.Controls.Tool)
-                || dock.FocusedDockable is ITool focused && focused.GetType() != typeof(Dock.Model.Mvvm.Controls.Tool))
+            if (
+                dock.ActiveDockable is ITool active
+                    && active.GetType() != typeof(Dock.Model.Mvvm.Controls.Tool)
+                || dock.FocusedDockable is ITool focused
+                    && focused.GetType() != typeof(Dock.Model.Mvvm.Controls.Tool)
+            )
             {
-                swaps.Add(new Swap(Array.Empty<IDockable>(), -1, dock, dock, dock.ActiveDockable, dock.FocusedDockable));
+                swaps.Add(
+                    new Swap(
+                        Array.Empty<IDockable>(),
+                        -1,
+                        dock,
+                        dock,
+                        dock.ActiveDockable,
+                        dock.FocusedDockable
+                    )
+                );
                 if (dock.ActiveDockable is ITool a)
                 {
                     dock.ActiveDockable = Placeholder(a);
@@ -202,11 +266,29 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
             Visit(rootDock.RightPinnedDockables, null);
             Visit(rootDock.TopPinnedDockables, null);
             Visit(rootDock.BottomPinnedDockables, null);
-            if (rootDock.ActiveDockable is ITool or IDocument || rootDock.FocusedDockable is ITool or IDocument)
+            if (
+                rootDock.ActiveDockable is ITool or IDocument
+                || rootDock.FocusedDockable is ITool or IDocument
+            )
             {
-                swaps.Add(new Swap(Array.Empty<IDockable>(), -1, rootDock, rootDock, rootDock.ActiveDockable, rootDock.FocusedDockable));
-                rootDock.ActiveDockable = rootDock.ActiveDockable is ITool active ? Placeholder(active) : rootDock.ActiveDockable is IDocument ? null : rootDock.ActiveDockable;
-                rootDock.FocusedDockable = rootDock.FocusedDockable is ITool focused ? Placeholder(focused) : rootDock.FocusedDockable is IDocument ? null : rootDock.FocusedDockable;
+                swaps.Add(
+                    new Swap(
+                        Array.Empty<IDockable>(),
+                        -1,
+                        rootDock,
+                        rootDock,
+                        rootDock.ActiveDockable,
+                        rootDock.FocusedDockable
+                    )
+                );
+                rootDock.ActiveDockable =
+                    rootDock.ActiveDockable is ITool active ? Placeholder(active)
+                    : rootDock.ActiveDockable is IDocument ? null
+                    : rootDock.ActiveDockable;
+                rootDock.FocusedDockable =
+                    rootDock.FocusedDockable is ITool focused ? Placeholder(focused)
+                    : rootDock.FocusedDockable is IDocument ? null
+                    : rootDock.FocusedDockable;
             }
         }
 
@@ -259,9 +341,7 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
         {
             File.Delete(LayoutPath);
         }
-        catch (IOException)
-        {
-        }
+        catch (IOException) { }
     }
 
     /// <summary>
@@ -291,12 +371,18 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
                 else if (dockable is IDock dock)
                 {
                     Visit(dock.VisibleDockables);
-                    if (dock.ActiveDockable is ITool active && live.TryGetValue(active.Id, out var liveActive))
+                    if (
+                        dock.ActiveDockable is ITool active
+                        && live.TryGetValue(active.Id, out var liveActive)
+                    )
                     {
                         dock.ActiveDockable = liveActive;
                     }
 
-                    if (dock.FocusedDockable is ITool focused && live.TryGetValue(focused.Id, out var liveFocused))
+                    if (
+                        dock.FocusedDockable is ITool focused
+                        && live.TryGetValue(focused.Id, out var liveFocused)
+                    )
                     {
                         dock.FocusedDockable = liveFocused;
                     }
@@ -312,12 +398,18 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
             Visit(rootDock.RightPinnedDockables);
             Visit(rootDock.TopPinnedDockables);
             Visit(rootDock.BottomPinnedDockables);
-            if (rootDock.ActiveDockable is ITool active && live.TryGetValue(active.Id, out var liveActive))
+            if (
+                rootDock.ActiveDockable is ITool active
+                && live.TryGetValue(active.Id, out var liveActive)
+            )
             {
                 rootDock.ActiveDockable = liveActive;
             }
 
-            if (rootDock.FocusedDockable is ITool focused && live.TryGetValue(focused.Id, out var liveFocused))
+            if (
+                rootDock.FocusedDockable is ITool focused
+                && live.TryGetValue(focused.Id, out var liveFocused)
+            )
             {
                 rootDock.FocusedDockable = liveFocused;
             }
@@ -357,7 +449,8 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
 
             if (window.Layout is IRootDock { HiddenDockables: { } hidden })
             {
-                root.HiddenDockables ??= new System.Collections.ObjectModel.ObservableCollection<IDockable>();
+                root.HiddenDockables ??=
+                    new System.Collections.ObjectModel.ObservableCollection<IDockable>();
                 foreach (var tool in hidden.OfType<ITool>())
                 {
                     tool.Owner = root;
@@ -370,19 +463,21 @@ public sealed class DockLayoutService(string configDirectory, ILogger<DockLayout
         }
     }
 
-    private static bool ContainsTool(IDockable dockable) => dockable switch
-    {
-        ITool => true,
-        IDock dock => dock.VisibleDockables?.Any(ContainsTool) == true,
-        _ => false,
-    };
+    private static bool ContainsTool(IDockable dockable) =>
+        dockable switch
+        {
+            ITool => true,
+            IDock dock => dock.VisibleDockables?.Any(ContainsTool) == true,
+            _ => false,
+        };
 
-    private static bool ContainsDocumentDock(IDockable dockable) => dockable switch
-    {
-        IDocumentDock => true,
-        IDock dock => dock.VisibleDockables?.Any(ContainsDocumentDock) == true,
-        _ => false,
-    };
+    private static bool ContainsDocumentDock(IDockable dockable) =>
+        dockable switch
+        {
+            IDocumentDock => true,
+            IDock dock => dock.VisibleDockables?.Any(ContainsDocumentDock) == true,
+            _ => false,
+        };
 
     private static void RemoveDocuments(IDockable dockable)
     {

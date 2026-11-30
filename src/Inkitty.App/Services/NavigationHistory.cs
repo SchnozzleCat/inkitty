@@ -38,7 +38,8 @@ public sealed class NavigationHistory
 
     public NavigationLocation? GoBack(NavigationLocation current) => Move(_back, _forward, current);
 
-    public NavigationLocation? GoForward(NavigationLocation current) => Move(_forward, _back, current);
+    public NavigationLocation? GoForward(NavigationLocation current) =>
+        Move(_forward, _back, current);
 
     public void Clear()
     {
@@ -47,7 +48,11 @@ public sealed class NavigationHistory
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private NavigationLocation? Move(List<NavigationLocation> from, List<NavigationLocation> to, NavigationLocation current)
+    private NavigationLocation? Move(
+        List<NavigationLocation> from,
+        List<NavigationLocation> to,
+        NavigationLocation current
+    )
     {
         if (from.Count == 0)
         {

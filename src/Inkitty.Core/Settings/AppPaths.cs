@@ -20,12 +20,20 @@ public static class AppPaths
 
         if (OperatingSystem.IsMacOS())
         {
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", AppFolderName);
+            return Path.Join(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "Library",
+                "Application Support",
+                AppFolderName
+            );
         }
 
         if (OperatingSystem.IsWindows())
         {
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppFolderName);
+            return Path.Join(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                AppFolderName
+            );
         }
 
         var xdg = getEnvironmentVariable("XDG_CONFIG_HOME");

@@ -20,7 +20,9 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
         }
 
         OnCountChanged();
-        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        OnCollectionChanged(
+            new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset)
+        );
     }
 
     public void InsertRange(int index, IReadOnlyList<T> items)
@@ -37,7 +39,13 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
         }
 
         OnCountChanged();
-        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, items.ToList(), index));
+        OnCollectionChanged(
+            new NotifyCollectionChangedEventArgs(
+                NotifyCollectionChangedAction.Add,
+                items.ToList(),
+                index
+            )
+        );
     }
 
     public void RemoveRange(int index, int count)
@@ -56,7 +64,13 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
         }
 
         OnCountChanged();
-        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, removed, index));
+        OnCollectionChanged(
+            new NotifyCollectionChangedEventArgs(
+                NotifyCollectionChangedAction.Remove,
+                removed,
+                index
+            )
+        );
     }
 
     private void OnCountChanged()

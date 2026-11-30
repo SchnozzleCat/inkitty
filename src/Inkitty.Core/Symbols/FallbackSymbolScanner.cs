@@ -27,7 +27,9 @@ public static partial class FallbackSymbolScanner
     private static partial Regex IdentifierChar();
 
     /// <summary>Scans all given files for definitions.</summary>
-    public static IReadOnlyList<SymbolDefinition> ScanDefinitions(IEnumerable<(string File, string Text)> files)
+    public static IReadOnlyList<SymbolDefinition> ScanDefinitions(
+        IEnumerable<(string File, string Text)> files
+    )
     {
         List<SymbolDefinition> result = [];
         foreach (var (file, text) in files)
@@ -42,7 +44,12 @@ public static partial class FallbackSymbolScanner
     /// Resolves the identifier path under <paramref name="position"/> using the given definitions.
     /// Returns the reference and its target, or null if there's no identifier there.
     /// </summary>
-    public static SymbolReference? ResolveAt(string file, string text, SourcePosition position, IReadOnlyList<SymbolDefinition> definitions)
+    public static SymbolReference? ResolveAt(
+        string file,
+        string text,
+        SourcePosition position,
+        IReadOnlyList<SymbolDefinition> definitions
+    )
     {
         var lines = text.Split('\n');
         if (position.Line < 1 || position.Line > lines.Length)
@@ -58,7 +65,8 @@ public static partial class FallbackSymbolScanner
         }
 
         // Expand to the whole dotted path, then to the component under the cursor.
-        int start = col, end = col;
+        int start = col,
+            end = col;
         while (start > 0 && IdentifierChar().IsMatch(line[start - 1].ToString()))
         {
             start--;
@@ -84,19 +92,34 @@ public static partial class FallbackSymbolScanner
         var range = new SourceRange(
             file,
             new SourcePosition(position.Line, componentStart + 1),
-            new SourcePosition(position.Line, componentStart + components[componentIndex].Length + 1));
+            new SourcePosition(
+                position.Line,
+                componentStart + components[componentIndex].Length + 1
+            )
+        );
 
         var (knot, stitch) = EnclosingFlow(lines, position.Line);
-        return new SymbolReference(components[componentIndex], range, Resolve(prefix, knot, stitch, definitions));
+        return new SymbolReference(
+            components[componentIndex],
+            range,
+            Resolve(prefix, knot, stitch, definitions)
+        );
     }
 
-    internal static SymbolDefinition? Resolve(string path, string? knot, string? stitch, IReadOnlyList<SymbolDefinition> definitions)
+    internal static SymbolDefinition? Resolve(
+        string path,
+        string? knot,
+        string? stitch,
+        IReadOnlyList<SymbolDefinition> definitions
+    )
     {
         IEnumerable<string> candidates = path.Contains('.', StringComparison.Ordinal)
             ? [path, knot is null ? path : $"{knot}.{path}"]
             :
             [
-                .. stitch is not null && knot is not null ? new[] { $"{knot}.{stitch}.{path}" } : [],
+                .. stitch is not null && knot is not null
+                    ? new[] { $"{knot}.{stitch}.{path}" }
+                    : [],
                 .. knot is not null ? new[] { $"{knot}.{path}" } : [],
                 path,
             ];
@@ -110,14 +133,28 @@ public static partial class FallbackSymbolScanner
         }
 
         // Labels can be referenced by bare name from anywhere within their knot.
-        return definitions.FirstOrDefault(d => d.Kind == SymbolKind.Label && d.Name == path && (knot is null || d.Container?.StartsWith(knot, StringComparison.Ordinal) == true))
-            ?? definitions.FirstOrDefault(d => d.Name == path && d.Kind is SymbolKind.Knot or SymbolKind.Function or SymbolKind.Variable or SymbolKind.Constant or SymbolKind.List or SymbolKind.External);
+        return definitions.FirstOrDefault(d =>
+            d.Kind == SymbolKind.Label
+            && d.Name == path
+            && (knot is null || d.Container?.StartsWith(knot, StringComparison.Ordinal) == true)
+        )
+            ?? definitions.FirstOrDefault(d =>
+                d.Name == path
+                && d.Kind
+                    is SymbolKind.Knot
+                        or SymbolKind.Function
+                        or SymbolKind.Variable
+                        or SymbolKind.Constant
+                        or SymbolKind.List
+                        or SymbolKind.External
+            );
     }
 
     /// <summary>The knot and stitch whose body contains line <paramref name="lineNumber"/> (1-based).</summary>
     internal static (string? Knot, string? Stitch) EnclosingFlow(string[] lines, int lineNumber)
     {
-        string? knot = null, stitch = null;
+        string? knot = null,
+            stitch = null;
         for (var i = 0; i < lineNumber && i < lines.Length; i++)
         {
             if (KnotPattern().Match(lines[i]) is { Success: true } k)
@@ -136,7 +173,8 @@ public static partial class FallbackSymbolScanner
 
     private static void ScanFile(string file, string text, List<SymbolDefinition> result)
     {
-        string? knot = null, stitch = null;
+        string? knot = null,
+            stitch = null;
         var lineNumber = 0;
         foreach (var line in text.Split('\n'))
         {
@@ -154,7 +192,15 @@ public static partial class FallbackSymbolScanner
                 var name = stitchMatch.Groups["name"];
                 stitch = name.Value;
                 var qualified = knot is null ? stitch : $"{knot}.{stitch}";
-                result.Add(new SymbolDefinition(stitch, qualified, SymbolKind.Stitch, RangeOf(file, lineNumber, name), knot));
+                result.Add(
+                    new SymbolDefinition(
+                        stitch,
+                        qualified,
+                        SymbolKind.Stitch,
+                        RangeOf(file, lineNumber, name),
+                        knot
+                    )
+                );
             }
             else if (DeclarationPattern().Match(line) is { Success: true } declMatch)
             {
@@ -165,12 +211,26 @@ public static partial class FallbackSymbolScanner
                     "LIST" => SymbolKind.List,
                     _ => SymbolKind.Variable,
                 };
-                result.Add(new SymbolDefinition(name.Value, name.Value, kind, RangeOf(file, lineNumber, name)));
+                result.Add(
+                    new SymbolDefinition(
+                        name.Value,
+                        name.Value,
+                        kind,
+                        RangeOf(file, lineNumber, name)
+                    )
+                );
             }
             else if (ExternalPattern().Match(line) is { Success: true } externalMatch)
             {
                 var name = externalMatch.Groups["name"];
-                result.Add(new SymbolDefinition(name.Value, name.Value, SymbolKind.External, RangeOf(file, lineNumber, name)));
+                result.Add(
+                    new SymbolDefinition(
+                        name.Value,
+                        name.Value,
+                        SymbolKind.External,
+                        RangeOf(file, lineNumber, name)
+                    )
+                );
             }
 
             if (LabelPattern().Match(line) is { Success: true } labelMatch)
@@ -183,11 +243,23 @@ public static partial class FallbackSymbolScanner
                     _ => $"{knot}.{stitch}",
                 };
                 var qualified = container is null ? name.Value : $"{container}.{name.Value}";
-                result.Add(new SymbolDefinition(name.Value, qualified, SymbolKind.Label, RangeOf(file, lineNumber, name), container));
+                result.Add(
+                    new SymbolDefinition(
+                        name.Value,
+                        qualified,
+                        SymbolKind.Label,
+                        RangeOf(file, lineNumber, name),
+                        container
+                    )
+                );
             }
         }
     }
 
     private static SourceRange RangeOf(string file, int line, Group group) =>
-        new(file, new SourcePosition(line, group.Index + 1), new SourcePosition(line, group.Index + group.Length + 1));
+        new(
+            file,
+            new SourcePosition(line, group.Index + 1),
+            new SourcePosition(line, group.Index + group.Length + 1)
+        );
 }

@@ -18,7 +18,11 @@ using Microsoft.Extensions.Logging;
 namespace Inkitty.App.ViewModels;
 
 /// <summary>The application shell: menu commands, the dock layout, the open project and the status bar.</summary>
-public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<NavigateToSourceMessage>, IRecipient<StatusMessage>, IAsyncDisposable
+public sealed partial class MainWindowViewModel
+    : ViewModelBase,
+        IRecipient<NavigateToSourceMessage>,
+        IRecipient<StatusMessage>,
+        IAsyncDisposable
 {
     private const string NewProjectTemplate = """
         // Welcome to Inkitty! Start writing your story here.
@@ -51,10 +55,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         TimeProvider? time = null,
         bool watchFiles = true,
         ThemeService? themes = null,
-        ShortcutService? shortcuts = null)
+        ShortcutService? shortcuts = null
+    )
     {
         Shortcuts = shortcuts ?? new ShortcutService(settings);
-        StatusText = Shortcuts.DisplayText("file.open") is { Length: > 0 } open ? $"Open an ink file to start ({open})" : "Open an ink file to start";
+        StatusText = Shortcuts.DisplayText("file.open") is { Length: > 0 } open
+            ? $"Open an ink file to start ({open})"
+            : "Open an ink file to start";
         Factory = factory;
         _compiler = compiler;
         _settings = settings;
@@ -75,7 +82,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
             SyntaxTheme = themes.Current?.TextMateTheme;
             themes.ThemeChanged += (_, theme) => SyntaxTheme = theme.TextMateTheme;
         }
-        _autoSave.Saved += (_, count) => ShowStatus(count == 1 ? "Auto-saved" : $"Auto-saved {count} files");
+        _autoSave.Saved += (_, count) =>
+            ShowStatus(count == 1 ? "Auto-saved" : $"Auto-saved {count} files");
         _autoSave.Failed += (_, ex) => ShowStatus($"Auto-save failed: {ex.Message}");
         History.Changed += (_, _) =>
         {
@@ -88,7 +96,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         Factory.ActiveDockableChanged += OnActiveDockableChanged;
         Factory.DockableClosed += OnDockableClosed;
         Factory.PlayerTool.RevealRequested += (_, location) =>
-            Receive(new NavigateToSourceMessage(location.File!, SourceRange.WholeLine(location.File!, location.Line)));
+            Receive(
+                new NavigateToSourceMessage(
+                    location.File!,
+                    SourceRange.WholeLine(location.File!, location.Line)
+                )
+            );
         UpdateTitle();
     }
 
@@ -100,13 +113,20 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     public partial IRootDock Layout { get; private set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAllCommand), nameof(RestartStoryCommand), nameof(RevealStoryPositionCommand), nameof(ExportProjectCommand))]
+    [NotifyCanExecuteChangedFor(
+        nameof(SaveCommand),
+        nameof(SaveAllCommand),
+        nameof(RestartStoryCommand),
+        nameof(RevealStoryPositionCommand),
+        nameof(ExportProjectCommand)
+    )]
     public partial ProjectViewModel? Project { get; private set; }
 
     [ObservableProperty]
     public partial EditorDocumentViewModel? ActiveDocument { get; private set; }
 
-    partial void OnActiveDocumentChanged(EditorDocumentViewModel? value) => Factory.OutlineTool.Show(value);
+    partial void OnActiveDocumentChanged(EditorDocumentViewModel? value) =>
+        Factory.OutlineTool.Show(value);
 
     /// <summary>Names opened projects (the browser uses the workspace folder name); null uses the main file's name.</summary>
     public Func<InkProject, string?>? ProjectNamer { get; init; }
@@ -158,7 +178,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     public event EventHandler<Uri>? OpenUrlRequested;
 
     /// <summary>The ink language guide, by inkle.</summary>
-    public static Uri WritingWithInkUrl { get; } = new("https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md");
+    public static Uri WritingWithInkUrl { get; } =
+        new("https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md");
 
     /// <summary>Inkitty's issue tracker, for bug reports.</summary>
     public static Uri ReportBugUrl { get; } = new("https://github.com/SchnozzleCat/inkitty/issues");
@@ -184,7 +205,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
             return;
         }
 
-        var vm = new ProjectViewModel(project, _compiler, _settings, _dispatcher, _messenger, _loggerFactory, _time, _watchFiles)
+        var vm = new ProjectViewModel(
+            project,
+            _compiler,
+            _settings,
+            _dispatcher,
+            _messenger,
+            _loggerFactory,
+            _time,
+            _watchFiles
+        )
         {
             Name = ProjectNamer?.Invoke(project) ?? project.Name,
         };
@@ -344,7 +374,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
 
         if (!File.Exists(path))
         {
-            _settings.Update(s => s with { RecentProjects = [.. s.RecentProjects.Where(p => p != path)] });
+            _settings.Update(s =>
+                s with
+                {
+                    RecentProjects = [.. s.RecentProjects.Where(p => p != path)],
+                }
+            );
             OnPropertyChanged(nameof(RecentProjects));
             OnPropertyChanged(nameof(HasRecentProjects));
             await _dialogs.ShowErrorAsync("File not found", $"{path} no longer exists.");
@@ -405,12 +440,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         try
         {
             var count = await project.SaveAllAsync();
-            ShowStatus(count switch
-            {
-                0 => "Nothing to save",
-                1 => "Saved 1 file",
-                _ => $"Saved {count} files",
-            });
+            ShowStatus(
+                count switch
+                {
+                    0 => "Nothing to save",
+                    1 => "Saved 1 file",
+                    _ => $"Saved {count} files",
+                }
+            );
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -506,7 +543,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
 
         if (SymbolRename.FindAt(symbols, doc.RelativePath, doc.Caret) is not { } target)
         {
-            ShowStatus("Nothing to find here: put the cursor on a knot, stitch, label, variable or function");
+            ShowStatus(
+                "Nothing to find here: put the cursor on a knot, stitch, label, variable or function"
+            );
             return;
         }
 
@@ -521,7 +560,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     [RelayCommand]
     private void PreviousReference() => Factory.ReferencesTool.PreviousCommand.Execute(null);
 
-    private void ShowReferences(ProjectViewModel project, SymbolIndex symbols, SymbolDefinition target)
+    private void ShowReferences(
+        ProjectViewModel project,
+        SymbolIndex symbols,
+        SymbolDefinition target
+    )
     {
         Dictionary<string, string[]?> lines = [];
         string? LineAt(string file, int line)
@@ -532,7 +575,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
                 lines[file] = fileLines;
             }
 
-            return fileLines is not null && line >= 1 && line <= fileLines.Length ? fileLines[line - 1].TrimEnd('\r') : null;
+            return fileLines is not null && line >= 1 && line <= fileLines.Length
+                ? fileLines[line - 1].TrimEnd('\r')
+                : null;
         }
 
         Factory.ReferencesTool.Show(target, SymbolUsages.Find(symbols, target), LineAt);
@@ -541,8 +586,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     /// <summary>After a compile, re-runs the search shown in the References pane, so its places follow edits.</summary>
     private void RefreshReferences()
     {
-        if (Project is { CurrentSymbols: { } symbols } project && Factory.ReferencesTool.Target is { } previous
-            && SymbolUsages.Resolve(symbols, previous) is { } target)
+        if (
+            Project is { CurrentSymbols: { } symbols } project
+            && Factory.ReferencesTool.Target is { } previous
+            && SymbolUsages.Resolve(symbols, previous) is { } target
+        )
         {
             ShowReferences(project, symbols, target);
         }
@@ -564,7 +612,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
 
         if (SymbolRename.FindAt(symbols, doc.RelativePath, doc.Caret) is not { } target)
         {
-            ShowStatus("Nothing to rename here: put the cursor on a knot, stitch, label, variable or constant");
+            ShowStatus(
+                "Nothing to rename here: put the cursor on a knot, stitch, label, variable or constant"
+            );
             return;
         }
 
@@ -575,7 +625,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
             return;
         }
 
-        var newName = (await _dialogs.AskTextAsync($"Rename {kind}", $"Rename the {kind} '{target.QualifiedName}' to:", target.Name, "Rename"))?.Trim();
+        var newName = (
+            await _dialogs.AskTextAsync(
+                $"Rename {kind}",
+                $"Rename the {kind} '{target.QualifiedName}' to:",
+                target.Name,
+                "Rename"
+            )
+        )?.Trim();
         if (string.IsNullOrEmpty(newName) || newName == target.Name)
         {
             return;
@@ -595,7 +652,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         }
 
         var (places, files) = project.Rename(symbols, target, newName);
-        ShowStatus($"Renamed {target.Name} to {newName}: {places} {(places == 1 ? "place" : "places")} in {files} {(files == 1 ? "file" : "files")}");
+        ShowStatus(
+            $"Renamed {target.Name} to {newName}: {places} {(places == 1 ? "place" : "places")} in {files} {(files == 1 ? "file" : "files")}"
+        );
     }
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]
@@ -686,7 +745,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     private void OpenSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
-    private void OpenKeyboardShortcuts() => KeyboardShortcutsRequested?.Invoke(this, EventArgs.Empty);
+    private void OpenKeyboardShortcuts() =>
+        KeyboardShortcutsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private void OpenWritingWithInk() => OpenUrlRequested?.Invoke(this, WritingWithInkUrl);
@@ -704,7 +764,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     private bool CanGoForward() => History.CanGoForward;
 
     private NavigationLocation CurrentLocation() =>
-        ActiveDocument is { } doc ? new NavigationLocation(doc.RelativePath, doc.Caret) : new NavigationLocation(string.Empty, new SourcePosition(1, 1));
+        ActiveDocument is { } doc
+            ? new NavigationLocation(doc.RelativePath, doc.Caret)
+            : new NavigationLocation(string.Empty, new SourcePosition(1, 1));
 
     private void NavigateTo(NavigationLocation location)
     {
@@ -715,7 +777,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     private IEnumerable<EditorDocumentDockable> DocumentDockables()
     {
         static IEnumerable<IDockable> Walk(IDockable dockable) =>
-            dockable is IDock dock ? [dockable, .. (dock.VisibleDockables ?? []).SelectMany(Walk)] : [dockable];
+            dockable is IDock dock
+                ? [dockable, .. (dock.VisibleDockables ?? []).SelectMany(Walk)]
+                : [dockable];
 
         IEnumerable<IDockable> all = Walk(Layout);
         foreach (var window in Layout.Windows ?? [])
@@ -738,9 +802,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         }
 
         // With auto-save on, closing saves, unless that would overwrite an unresolved change on disk.
-        _ = _settings.Current.AutoSave != AutoSaveMode.Off && !dockable.Editor.File.IsInConflict
-            ? AutoSaveAndCloseAsync(dockable)
-            : PromptAndCloseAsync(dockable);
+        _ =
+            _settings.Current.AutoSave != AutoSaveMode.Off && !dockable.Editor.File.IsInConflict
+                ? AutoSaveAndCloseAsync(dockable)
+                : PromptAndCloseAsync(dockable);
         return false;
     }
 
@@ -804,7 +869,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
             return true;
         }
 
-        switch (await _dialogs.AskUnsavedChangesAsync(dirty.Count == 1 ? dirty[0].RelativePath : what))
+        switch (
+            await _dialogs.AskUnsavedChangesAsync(dirty.Count == 1 ? dirty[0].RelativePath : what)
+        )
         {
             case UnsavedChangesChoice.Save:
                 try
@@ -825,7 +892,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         }
     }
 
-    private void OnActiveDockableChanged(object? sender, Dock.Model.Core.Events.ActiveDockableChangedEventArgs e)
+    private void OnActiveDockableChanged(
+        object? sender,
+        Dock.Model.Core.Events.ActiveDockableChangedEventArgs e
+    )
     {
         if (e.Dockable is EditorDocumentDockable doc && doc.Editor != ActiveDocument)
         {
@@ -843,7 +913,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         }
     }
 
-    private void OnDocumentPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnDocumentPropertyChanged(
+        object? sender,
+        System.ComponentModel.PropertyChangedEventArgs e
+    )
     {
         if (sender == ActiveDocument && e.PropertyName == nameof(EditorDocumentViewModel.Caret))
         {
@@ -852,7 +925,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     }
 
     private void UpdateCaretText() =>
-        CaretText = ActiveDocument is { } doc ? $"{doc.RelativePath}  Ln {doc.Caret.Line}, Col {doc.Caret.Column}" : string.Empty;
+        CaretText = ActiveDocument is { } doc
+            ? $"{doc.RelativePath}  Ln {doc.Caret.Line}, Col {doc.Caret.Column}"
+            : string.Empty;
 
     private void OnCompiled(object? sender, CompileResult result)
     {
@@ -861,7 +936,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         CompileStatus = result switch
         {
             CompileSucceeded s => $"Compiled in {s.Duration.TotalSeconds:0.00} s",
-            CompileFailed f => $"Failed to compile ({f.Issues.Count(i => i.Severity.IsError)} errors)",
+            CompileFailed f =>
+                $"Failed to compile ({f.Issues.Count(i => i.Severity.IsError)} errors)",
         };
     }
 
@@ -874,13 +950,20 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     }
 
     private void UpdateTitle() =>
-        WindowTitle = Project is { } p ? $"{p.Project.MainFile} — {p.Project.RootDirectory} — Inkitty" : "Inkitty";
+        WindowTitle = Project is { } p
+            ? $"{p.Project.MainFile} — {p.Project.RootDirectory} — Inkitty"
+            : "Inkitty";
 
     internal void ShowStatus(string text)
     {
         StatusText = text;
         _statusTimer?.Dispose();
-        _statusTimer = _time.CreateTimer(_ => _dispatcher.Post(() => StatusText = string.Empty), null, TimeSpan.FromSeconds(6), Timeout.InfiniteTimeSpan);
+        _statusTimer = _time.CreateTimer(
+            _ => _dispatcher.Post(() => StatusText = string.Empty),
+            null,
+            TimeSpan.FromSeconds(6),
+            Timeout.InfiniteTimeSpan
+        );
     }
 
     partial void OnProjectChanged(ProjectViewModel? value) => OnPropertyChanged(nameof(Settings));

@@ -16,10 +16,20 @@ public class FallbackSymbolScannerTests
         ~ return x * 2
         """;
 
-    private static SymbolReference? At(string text, int line, int column, params (string File, string Text)[] others)
+    private static SymbolReference? At(
+        string text,
+        int line,
+        int column,
+        params (string File, string Text)[] others
+    )
     {
         var defs = FallbackSymbolScanner.ScanDefinitions([("main.ink", text), .. others]);
-        return FallbackSymbolScanner.ResolveAt("main.ink", text, new SourcePosition(line, column), defs);
+        return FallbackSymbolScanner.ResolveAt(
+            "main.ink",
+            text,
+            new SourcePosition(line, column),
+            defs
+        );
     }
 
     [Test]
@@ -27,8 +37,15 @@ public class FallbackSymbolScannerTests
     {
         var defs = FallbackSymbolScanner.ScanDefinitions([("main.ink", Main)]);
 
-        await Assert.That(defs.Select(d => $"{d.Kind}:{d.QualifiedName}")).IsEquivalentTo(
-            ["Variable:torch", "Knot:forest", "Label:forest.light", "Stitch:forest.clearing", "Function:double"]);
+        await Assert
+            .That(defs.Select(d => $"{d.Kind}:{d.QualifiedName}"))
+            .IsEquivalentTo([
+                "Variable:torch",
+                "Knot:forest",
+                "Label:forest.light",
+                "Stitch:forest.clearing",
+                "Function:double",
+            ]);
     }
 
     [Test]

@@ -9,7 +9,9 @@ public class VariablesTests
 {
     private static async Task Choose(PlayerToolViewModel player, string text)
     {
-        player.ChooseCommand.Execute(player.Choices.Single(c => c.Text.Contains(text, StringComparison.Ordinal)));
+        player.ChooseCommand.Execute(
+            player.Choices.Single(c => c.Text.Contains(text, StringComparison.Ordinal))
+        );
         await UiTestHelpers.WaitUntil(() => !player.IsBusy);
     }
 
@@ -51,7 +53,9 @@ public class VariablesTests
             // Stepping back replays to before the torch was lit.
             player.StepBackCommand.Execute(null);
             await UiTestHelpers.WaitUntil(() => !player.IsBusy && player.ChoiceCount == 1);
-            await Assert.That(variables.Items.Single(i => i.Name == "has_torch").Value).IsEqualTo("false");
+            await Assert
+                .That(variables.Items.Single(i => i.Name == "has_torch").Value)
+                .IsEqualTo("false");
         });
 
     [Test]
@@ -59,11 +63,21 @@ public class VariablesTests
         await HeadlessSession.Run(async () =>
         {
             var main = TestProjects.WriteMultiFile();
-            File.WriteAllText(main, File.ReadAllText(main).Replace("VAR has_torch = false", "VAR has_torch = false\nVAR gold = 5\nVAR player_name = \"Ada\"", StringComparison.Ordinal));
+            File.WriteAllText(
+                main,
+                File.ReadAllText(main)
+                    .Replace(
+                        "VAR has_torch = false",
+                        "VAR has_torch = false\nVAR gold = 5\nVAR player_name = \"Ada\"",
+                        StringComparison.Ordinal
+                    )
+            );
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var variables = app.Shell.Factory.VariablesTool;
-            await Assert.That(variables.Items.Select(i => i.Name)).IsEquivalentTo(["gold", "has_torch", "player_name"]);
+            await Assert
+                .That(variables.Items.Select(i => i.Name))
+                .IsEquivalentTo(["gold", "has_torch", "player_name"]);
 
             variables.Filter = "ada";
             await Assert.That(variables.Items.Select(i => i.Name)).IsEquivalentTo(["player_name"]);
@@ -84,7 +98,11 @@ public class VariablesTests
 
             variables.OpenCommand.Execute(variables.Items.Single(i => i.Name == "has_torch"));
 
-            await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.Caret.Line == 5)).IsTrue();
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.Caret.Line == 5)
+                )
+                .IsTrue();
             await Assert.That(app.Shell.ActiveDocument?.RelativePath).IsEqualTo("main.ink");
         });
 }

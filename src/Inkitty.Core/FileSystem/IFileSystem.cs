@@ -12,7 +12,11 @@ public interface IFileSystem
     Task<byte[]> ReadAllBytesAsync(string path, CancellationToken cancellationToken = default);
 
     /// <summary>Writes the file atomically: a temp file in the same directory replaces the target.</summary>
-    Task WriteAllBytesAtomicAsync(string path, byte[] contents, CancellationToken cancellationToken = default);
+    Task WriteAllBytesAtomicAsync(
+        string path,
+        byte[] contents,
+        CancellationToken cancellationToken = default
+    );
 
     void CreateDirectory(string path);
 
