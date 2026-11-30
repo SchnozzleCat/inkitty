@@ -67,7 +67,7 @@ public sealed class InkEditor : UserControl
         _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
         _editor.TextArea.TextView.PointerExited += (_, _) => ClearUnderline();
         _editor.PointerHover += OnPointerHover;
-        _editor.PointerHoverStopped += (_, _) => ToolTip.SetIsOpen(_editor, false);
+        _editor.PointerHoverStopped += (_, _) => HideIssueTip();
         _editor.KeyDown += OnEditorKeyDown;
         _editor.KeyUp += (_, e) =>
         {
@@ -325,6 +325,8 @@ public sealed class InkEditor : UserControl
         }
 
         _markers.SetIssues(_editor.Document, _viewModel.Issues);
+        HideIssueTip(); // it may be about an issue that's gone
+        _gutter.HideTip();
         _editor.TextArea.TextView.InvalidateLayer(AvaloniaEdit.Rendering.KnownLayer.Selection);
         _gutter.InvalidateVisual();
     }
@@ -510,21 +512,40 @@ public sealed class InkEditor : UserControl
     {
         var textView = _editor.TextArea.TextView;
         var position = textView.GetPosition(e.GetPosition(textView) + textView.ScrollOffset);
-        if (position is not { } p)
+        if (ShowIssueTipAt(position is { } p ? _editor.Document.GetOffset(p.Location) : null))
         {
-            return;
+            e.Handled = true;
         }
+    }
 
-        var offset = _editor.Document.GetOffset(p.Location);
-        var messages = _markers.MarkersAt(offset).Where(m => m.Issue.Severity != IssueSeverity.Todo).Select(m => $"{IssueGutterMargin.Label(m.Issue.Severity)}: {m.Issue.Message}").Distinct().ToList();
+    /// <summary>
+    /// Shows the messages of the issues at <paramref name="offset"/> as the editor's tooltip, or clears it if
+    /// there are none. Returns true if it's showing; exposed for tests.
+    /// </summary>
+    internal bool ShowIssueTipAt(int? offset)
+    {
+        var messages = offset is { } o
+            ? _markers.MarkersAt(o).Where(m => m.Issue.Severity != IssueSeverity.Todo).Select(m => $"{IssueGutterMargin.Label(m.Issue.Severity)}: {m.Issue.Message}").Distinct().ToList()
+            : [];
         if (messages.Count == 0)
         {
-            return;
+            HideIssueTip();
+            return false;
         }
 
         ToolTip.SetTip(_editor, string.Join("\n", messages));
         ToolTip.SetIsOpen(_editor, true);
-        e.Handled = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Closes the issue tooltip and forgets its text: a tip left on the editor would be shown again by
+    /// Avalonia whenever the pointer rests anywhere in it, long after the issue was fixed.
+    /// </summary>
+    private void HideIssueTip()
+    {
+        ToolTip.SetIsOpen(_editor, false);
+        _editor.ClearValue(ToolTip.TipProperty);
     }
 
     /// <summary>Briefly highlights a navigation target line.</summary>

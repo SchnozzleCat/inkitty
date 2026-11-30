@@ -87,7 +87,14 @@ public sealed class IssueGutterMargin : AbstractMargin
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
+        HideTip();
+    }
+
+    /// <summary>Closes the tooltip and forgets its text (the issues changed); the next pointer move sets it again.</summary>
+    internal void HideTip()
+    {
         ToolTip.SetIsOpen(this, false);
+        ClearValue(ToolTip.TipProperty);
     }
 
     internal static string Label(IssueSeverity severity) => severity switch
