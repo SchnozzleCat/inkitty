@@ -1,4 +1,4 @@
-// Welcome to Inkitty!
+// Welcome to Inkitty! 🐈
 
 VAR yarn = 3
 
