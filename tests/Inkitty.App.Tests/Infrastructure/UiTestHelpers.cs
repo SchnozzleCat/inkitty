@@ -25,32 +25,4 @@ public static class UiTestHelpers
         return true;
     }
 
-    public static string FindSample(string relative)
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            var candidate = Path.Join(dir.FullName, "samples", relative);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new FileNotFoundException("Sample not found", relative);
-    }
-
-    /// <summary>Copies a sample project to a temp directory so tests can modify it.</summary>
-    public static string CopySample(string folder, out string root)
-    {
-        var source = Path.GetDirectoryName(FindSample(Path.Join(folder, "main.ink")))!;
-        root = Path.Join(Path.GetTempPath(), "inkitty-app-tests", Guid.NewGuid().ToString("N"));
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
-        {
-            var target = Path.Join(root, Path.GetRelativePath(source, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target);
-        }
-
-        return Path.Join(root, "main.ink");
-    }
 }

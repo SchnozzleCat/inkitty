@@ -95,7 +95,7 @@ public class DockingTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
             main.Document.Insert(0, "// edit\n");
 
@@ -734,7 +734,7 @@ public class DockingTests
             Dock.Settings.DockSettings.FloatingWindowHostMode = DockFloatingWindowHostMode.Managed;
             using var restore = new Restore(() => Dock.Settings.DockSettings.FloatingWindowHostMode = hostMode);
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var factory = app.Shell.Factory;
             Inkitty.App.StoryMap.StoryMapControl? Map()
             {

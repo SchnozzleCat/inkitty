@@ -14,7 +14,7 @@ public class FileTreeTests
     public async Task Files_are_grouped_by_folder() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             Directory.CreateDirectory(Path.Join(root, "chapters", "act2"));
             File.WriteAllText(Path.Join(root, "chapters", "act2", "castle.ink"), "=== castle ===\n-> END\n");
             File.WriteAllText(Path.Join(root, "chapters", "town.ink"), File.ReadAllText(Path.Join(root, "chapters", "town.ink")) + "\nINCLUDE chapters/act2/castle.ink\n");
@@ -49,7 +49,7 @@ public class FileTreeTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var tree = app.Shell.Factory.FilesTool;
             tree.Nodes.Single(n => n.IsFolder).IsExpanded = false;
 
@@ -68,7 +68,7 @@ public class FileTreeTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var tree = app.Shell.Factory.FilesTool;
             var town = tree.Nodes.Single(n => n.IsFolder).Children.Single(n => n.Label == "town.ink");
 

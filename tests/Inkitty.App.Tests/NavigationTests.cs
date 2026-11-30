@@ -11,7 +11,7 @@ public class NavigationTests
     public async Task Go_to_definition_opens_the_other_file_at_the_stitch() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             File.AppendAllText(main, "\n=== shortcut ===\n-> forest.clearing\n");
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
@@ -38,7 +38,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             app.Project.RequestCompile(); // no-op; then type without waiting for the compile
 
             var main = app.Shell.ActiveDocument!;
@@ -55,7 +55,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
             var forest = app.Project.FindDocument("chapters/forest.ink")!;
             var town = app.Project.FindDocument("chapters/town.ink")!;
@@ -86,7 +86,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
             var town = app.Project.FindDocument("chapters/town.ink")!;
 
@@ -103,7 +103,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
             var before = main.Document.Text;
 
@@ -121,7 +121,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
             main.Document.Insert(main.Document.TextLength, "\n=== detour ===\n-> detour_end\n= detour_end\n-> END\n");
             await Assert.That(app.Project.CurrentSymbols).IsNull();
@@ -138,7 +138,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
             var references = app.Shell.Factory.ReferencesTool;
 
@@ -168,7 +168,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
             var references = app.Shell.Factory.ReferencesTool;
 
@@ -190,7 +190,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
 
             main.Caret = PositionOf(main.Document.Text, "Once upon");
@@ -213,7 +213,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
 
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
             await app.WaitForCompileAfter(() =>
@@ -240,7 +240,7 @@ public class NavigationTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
 
             await Assert.That(app.Shell.TodoCount).IsEqualTo(1);
             app.Shell.NextIssueCommand.Execute(null);

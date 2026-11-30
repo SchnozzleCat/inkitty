@@ -30,7 +30,7 @@ public class VariablesTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
             var variables = app.Shell.Factory.VariablesTool;
 
@@ -58,7 +58,7 @@ public class VariablesTests
     public async Task Filter_and_changed_only_narrow_the_list() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             File.WriteAllText(main, File.ReadAllText(main).Replace("VAR has_torch = false", "VAR has_torch = false\nVAR gold = 5\nVAR player_name = \"Ada\"", StringComparison.Ordinal));
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
@@ -79,7 +79,7 @@ public class VariablesTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var variables = app.Shell.Factory.VariablesTool;
 
             variables.OpenCommand.Execute(variables.Items.Single(i => i.Name == "has_torch"));

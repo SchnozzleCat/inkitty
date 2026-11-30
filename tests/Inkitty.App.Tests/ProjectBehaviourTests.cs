@@ -10,7 +10,7 @@ public class ProjectBehaviourTests
     public async Task Typing_an_include_creates_the_file_and_save_writes_it() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
 
@@ -29,7 +29,7 @@ public class ProjectBehaviourTests
     public async Task External_change_reloads_clean_file_and_prompts_for_dirty_file() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var town = app.Shell.OpenDocument(app.Project.Project.Find("chapters/town.ink")!);
@@ -56,7 +56,7 @@ public class ProjectBehaviourTests
     public async Task Own_saves_are_not_treated_as_external_changes() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var doc = app.Shell.ActiveDocument!;
@@ -74,7 +74,7 @@ public class ProjectBehaviourTests
     public async Task Auto_save_after_delay_writes_the_file() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.AfterDelay, AutoSaveDelayMs = 200 }));
             await app.OpenAsync(main);
             var doc = app.Shell.ActiveDocument!;
@@ -95,7 +95,7 @@ public class ProjectBehaviourTests
                 return; // read-only folders are a Unix permission; root ignores them
             }
 
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             var chapters = Path.Join(root, "chapters");
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.AfterDelay, AutoSaveDelayMs = 200 }));
             await app.OpenAsync(main);
@@ -118,7 +118,7 @@ public class ProjectBehaviourTests
     public async Task Auto_save_on_focus_lost_skips_conflicted_files() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost }));
             await app.OpenAsync(main);
             var doc = app.Shell.ActiveDocument!;
@@ -141,7 +141,7 @@ public class ProjectBehaviourTests
     public async Task Closing_a_tab_with_auto_save_saves_it() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost }));
             await app.OpenAsync(main);
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
@@ -159,7 +159,7 @@ public class ProjectBehaviourTests
     public async Task Closing_a_conflicted_tab_with_auto_save_asks_instead_of_overwriting() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { AutoSave = AutoSaveMode.OnFocusLost }));
             await app.OpenAsync(main);
             var forestPath = Path.Join(root, "chapters", "forest.ink");
@@ -183,7 +183,7 @@ public class ProjectBehaviourTests
     public async Task Closing_asks_about_unsaved_files_that_are_no_longer_included() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out var root);
+            var main = TestProjects.WriteMultiFile(out var root);
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
@@ -210,7 +210,7 @@ public class ProjectBehaviourTests
     public async Task Closing_with_unsaved_changes_asks_and_can_cancel() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             app.Shell.ActiveDocument!.Document.Insert(0, "// unsaved\n");

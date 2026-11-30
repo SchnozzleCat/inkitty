@@ -16,7 +16,7 @@ public class OutlineTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var factory = app.Shell.Factory;
 
             await Assert.That(factory.OutlineTool.Owner?.Owner?.Id).IsEqualTo(DockIds.LeftColumn);
@@ -33,7 +33,7 @@ public class OutlineTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var outline = app.Shell.Factory.OutlineTool;
 
             await Assert.That(outline.FileName).IsEqualTo("main.ink");
@@ -64,7 +64,7 @@ public class OutlineTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var outline = app.Shell.Factory.OutlineTool;
             outline.Nodes.Single(n => n.Name == "start").IsExpanded = false;
 
@@ -79,10 +79,7 @@ public class OutlineTests
     public async Task A_long_outline_only_creates_the_rows_on_screen() =>
         await HeadlessSession.Run(async () =>
         {
-            var dir = Path.Join(Path.GetTempPath(), "inkitty-app-tests", Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(dir);
-            var main = Path.Join(dir, "TheIntercept.ink");
-            File.Copy(UiTestHelpers.FindSample("the-intercept/TheIntercept.ink"), main);
+            var main = TestProjects.Large();
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var outline = app.Shell.Factory.OutlineTool;
@@ -105,7 +102,7 @@ public class OutlineTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var outline = app.Shell.Factory.OutlineTool;
             var start = outline.Nodes.Single(n => n.Name == "start");
             await Assert.That(outline.Rows).IsEquivalentTo(Expected(outline.Nodes), TUnit.Assertions.Enums.CollectionOrdering.Matching);
@@ -134,7 +131,7 @@ public class OutlineTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var outline = app.Shell.Factory.OutlineTool;
             var main = app.Shell.ActiveDocument!;
 

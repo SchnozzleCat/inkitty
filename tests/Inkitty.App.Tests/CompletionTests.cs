@@ -17,7 +17,7 @@ public class CompletionTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var doc = app.Shell.ActiveDocument!;
             await UiTestHelpers.WaitUntil(() => app.EditorFor(doc) is not null);
             var editor = app.EditorFor(doc)!;
@@ -46,7 +46,7 @@ public class CompletionTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var doc = app.Shell.ActiveDocument!;
             await UiTestHelpers.WaitUntil(() => app.EditorFor(doc) is not null);
             var editor = app.EditorFor(doc)!;
@@ -74,7 +74,7 @@ public class CompletionTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var doc = app.Shell.ActiveDocument!;
             await UiTestHelpers.WaitUntil(() => app.EditorFor(doc) is not null);
             var editor = app.EditorFor(doc)!;
@@ -102,7 +102,7 @@ public class CompletionTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var doc = app.Shell.ActiveDocument!;
             await UiTestHelpers.WaitUntil(() => app.EditorFor(doc) is not null);
             var editor = app.EditorFor(doc)!;
@@ -125,7 +125,7 @@ public class CompletionTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var doc = app.Shell.ActiveDocument!;
             await UiTestHelpers.WaitUntil(() => app.EditorFor(doc) is not null);
             var editor = app.EditorFor(doc)!;
@@ -159,7 +159,7 @@ public class CompletionTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var doc = app.Shell.ActiveDocument!;
             await UiTestHelpers.WaitUntil(() => app.EditorFor(doc) is not null);
             var editor = app.EditorFor(doc)!;

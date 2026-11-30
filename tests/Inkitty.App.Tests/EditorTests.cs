@@ -97,7 +97,7 @@ public class EditorTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var editor = app.EditorFor(app.Shell.ActiveDocument!)!;
             await Assert.That(editor.TextEditor.WordWrap).IsTrue();
 
@@ -111,7 +111,7 @@ public class EditorTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var editor = app.EditorFor(app.Shell.ActiveDocument!)!;
             var renderers = editor.TextEditor.TextArea.TextView.BackgroundRenderers;
             var before = renderers.Count;
@@ -132,7 +132,7 @@ public class EditorTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var editor = app.EditorFor(app.Shell.ActiveDocument!)!;
             var margins = editor.TextEditor.TextArea.LeftMargins;
 

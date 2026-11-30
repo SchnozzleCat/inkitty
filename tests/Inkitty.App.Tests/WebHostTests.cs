@@ -167,7 +167,7 @@ public class WebHostTests
     public async Task Export_saves_a_zip_of_the_project_including_unsaved_edits() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             app.Project.Project.Main.SetText(app.Project.Project.Main.Text + "\nEdited.");
@@ -186,7 +186,7 @@ public class WebHostTests
     public async Task A_project_namer_names_the_files_pane_title_and_export() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             await using var app = AppFixture.Create(projectNamer: _ => "My story");
             await app.OpenAsync(main);
 

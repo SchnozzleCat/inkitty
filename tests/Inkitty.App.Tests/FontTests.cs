@@ -23,7 +23,7 @@ public class FontTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var editor = app.EditorFor(app.Shell.ActiveDocument!)!;
 
             FontManager.Current.TryGetGlyphTypeface(new Typeface(editor.TextEditor.FontFamily), out var glyphs);

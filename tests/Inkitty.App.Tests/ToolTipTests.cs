@@ -26,7 +26,7 @@ public class ToolTipTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
             var longTodo = "TODO: " + string.Join(' ', Enumerable.Repeat("a very long note that will not fit in the pane", 8));
             await app.WaitForCompileAfter(() => main.Document.Insert(main.Document.TextLength, "\n" + longTodo + "\n"));
@@ -47,7 +47,7 @@ public class ToolTipTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var main = app.Shell.ActiveDocument!;
             var editor = app.EditorFor(main)!;
             var doc = main.Document;

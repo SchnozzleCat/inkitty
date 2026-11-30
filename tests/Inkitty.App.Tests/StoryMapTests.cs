@@ -38,7 +38,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
             var map = app.Shell.Factory.StoryMapTool;
 
@@ -67,10 +67,7 @@ public class StoryMapTests
     public async Task Panning_and_zooming_move_the_map_without_redrawing_it() =>
         await HeadlessSession.Run(async () =>
         {
-            var dir = Path.Join(Path.GetTempPath(), "inkitty-app-tests", Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(dir);
-            var main = Path.Join(dir, "TheIntercept.ink");
-            File.Copy(UiTestHelpers.FindSample("the-intercept/TheIntercept.ink"), main);
+            var main = TestProjects.Large();
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
             var control = MapControl(app)!;
@@ -104,7 +101,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
             await Choose(player, "forest");
 
@@ -119,7 +116,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
 
             app.Shell.Factory.StoryMapTool.OpenNodeCommand.Execute("town.square");
             await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/town.ink");
@@ -133,7 +130,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
             var main = app.Shell.ActiveDocument!;
 
@@ -161,7 +158,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
             await Choose(player, "forest");
 
@@ -181,7 +178,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var graph = app.Shell.Factory.StoryMapTool.Graph;
             var sizes = new StoryMapLayoutEngine.Measurements(
                 graph.Nodes.ToDictionary(n => n.Id, _ => new Avalonia.Size(80, 30)),
@@ -202,7 +199,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
 
             async Task AllLinked(string when)
@@ -234,7 +231,7 @@ public class StoryMapTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var graph = app.Shell.Factory.StoryMapTool.Graph;
 
             // main.ink: * {has_torch} [Light the torch first] -> light_torch
@@ -325,11 +322,26 @@ public class StoryMapTests
     }
 
     [Test]
-    public async Task Cat_map_draws_yarn_returns_from_each_caller() =>
+    public async Task Map_draws_a_shared_tunnel_from_each_caller() =>
         await HeadlessSession.Run(async () =>
         {
+            var main = TestProjects.Write("""
+                VAR yarn = 3
+                -> cat
+                === cat ===
+                + {yarn > 0} [Throw]
+                    -> yarnthrow -> cat
+                * [Wait] -> attracted
+                = yarnthrow
+                ~ yarn--
+                ->->
+                = attracted
+                + {yarn > 0} [Throw]
+                    -> yarnthrow -> attracted
+                * [Leave] -> END
+                """);
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("cat", out _));
+            await app.OpenAsync(main);
             var control = MapControl(app)!;
             await Assert.That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Edges.Count > 0)).IsTrue();
 

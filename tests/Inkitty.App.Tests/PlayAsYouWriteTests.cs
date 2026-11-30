@@ -12,7 +12,7 @@ public class PlayAsYouWriteTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
 
             await Assert.That(app.Project.LastResult).IsTypeOf<CompileSucceeded>();
             await Assert.That(await UiTestHelpers.WaitUntil(() => app.Shell.Factory.PlayerTool.Choices.Count > 0)).IsTrue();
@@ -26,7 +26,7 @@ public class PlayAsYouWriteTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
 
             // Go left into the forest, then light the torch.
@@ -51,7 +51,7 @@ public class PlayAsYouWriteTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
             var itemsBefore = player.Items.Count;
 
@@ -69,7 +69,7 @@ public class PlayAsYouWriteTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create();
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var player = app.Shell.Factory.PlayerTool;
 
             player.ChooseCommand.Execute(player.Choices[0]);
@@ -90,7 +90,7 @@ public class PlayAsYouWriteTests
     public async Task Player_recovers_from_an_unexpected_runtime_exception() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             File.WriteAllText(main, "VAR z = 0\nBefore.\n* [Divide] {1 / z}\n-> END\n* [Safe] Fine.\n-> END\n");
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);
@@ -111,7 +111,7 @@ public class PlayAsYouWriteTests
     public async Task Reachable_warns_about_unreached_lines_until_the_next_edit() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             File.WriteAllText(main, "Start.\n* [Go] Gone.\n-> END\n=== orphan ===\nNobody comes here.\n-> END\n");
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { ReachabilityRuns = 20 }));
             await app.OpenAsync(main);
@@ -136,7 +136,7 @@ public class PlayAsYouWriteTests
     public async Task Random_text_survives_edits_and_keep_seed_keeps_it_on_restart() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             File.WriteAllText(main, "Roll {RANDOM(1, 1000000)}.\n* [Go] Gone.\n-> END\n");
             await using var app = AppFixture.Create();
             await app.OpenAsync(main);

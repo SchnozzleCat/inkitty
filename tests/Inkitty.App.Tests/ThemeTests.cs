@@ -90,7 +90,7 @@ public class ThemeTests
         await HeadlessSession.Run(async () =>
         {
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { ColorTheme = "light-plus" }));
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
             var editor = app.EditorFor(app.Shell.ActiveDocument!)!;
             var lightRegion = ColorOf("RegionColor");
 
@@ -131,7 +131,7 @@ public class ThemeTests
             // Dock aliases its pane brushes with StaticResource, so they only follow a theme switch
             // if the underlying brushes are updated rather than replaced.
             await using var app = AppFixture.Create(configure: s => s.Update(x => x with { ColorTheme = "light-plus" }));
-            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            await app.OpenAsync(TestProjects.WriteMultiFile());
 
             app.Settings.Update(s => s with { ColorTheme = "dracula" });
             app.Window.UpdateLayout();

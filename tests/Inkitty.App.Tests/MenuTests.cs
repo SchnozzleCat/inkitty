@@ -24,7 +24,7 @@ public class MenuTests
     public async Task Every_menu_opens_without_throwing_and_recent_items_open_projects() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             await using var app = AppFixture.Create(configure: s => s.Update(x => x.WithRecentProject(main)));
             ShowInWindowMenu(app);
 
@@ -56,7 +56,7 @@ public class MenuTests
     public async Task Clicking_a_recent_project_closes_the_menu() =>
         await HeadlessSession.Run(async () =>
         {
-            var main = UiTestHelpers.CopySample("multi-file", out _);
+            var main = TestProjects.WriteMultiFile();
             await using var app = AppFixture.Create(configure: s => s.Update(x => x.WithRecentProject(main)));
             ShowInWindowMenu(app);
 
