@@ -45,7 +45,7 @@
       </NativeMenuItem>
       <NativeMenuItem Header="Story">
         <NativeMenu>
-          <NativeMenuItem Header="Restart Story" Command="{Binding RestartStoryCommand}" input:Shortcut.Id="story.restart" />
+          <NativeMenuItem Header="Restart" Command="{Binding RestartStoryCommand}" input:Shortcut.Id="story.restart" />
           <NativeMenuItem Header="Step Back" Command="{Binding StepBackStoryCommand}" input:Shortcut.Id="story.stepBack" />
           <NativeMenuItemSeparator />
           <NativeMenuItem Header="Show Current Line" Command="{Binding RevealStoryPositionCommand}" input:Shortcut.Id="story.showCurrentLine" />
