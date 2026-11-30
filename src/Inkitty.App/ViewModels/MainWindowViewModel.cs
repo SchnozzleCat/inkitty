@@ -23,11 +23,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     private const string NewProjectTemplate = """
         // Welcome to Inkitty! Start writing your story here.
         Once upon a time...
-
-        * [There were two choices.] They lived happily ever after.
-            -> END
-        * [There were four lines of content.]
-            -> END
         """;
 
     private readonly IInkCompilerService _compiler;
