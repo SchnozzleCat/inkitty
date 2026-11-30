@@ -17,6 +17,7 @@ public static class TestAppBuilder
         return AppBuilder.Configure<App>()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true })
             .ConfigureFonts(InkittyAppBuilder.ConfigureFonts)
+            .With(new Avalonia.Media.FontManagerOptions { FontFallbacks = InkittyAppBuilder.FontFallbacks([]) })
             .LogToTextWriter(Console.Error, Avalonia.Logging.LogEventLevel.Warning);
     }
 }

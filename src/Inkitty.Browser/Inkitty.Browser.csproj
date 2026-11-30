@@ -34,6 +34,11 @@
     <ProjectReference Include="..\Inkitty.App\Inkitty.App.csproj" />
   </ItemGroup>
 
+  <!-- Emoji fallback font (see Program.EmojiFont). -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
   <!-- Seeded into the workspace on first visit: the cat sample (samples/cat). -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\samples\cat\**\*.ink" LogicalName="Inkitty.Browser.Sample.%(RecursiveDir)%(Filename)%(Extension)" />

@@ -29,4 +29,20 @@ public class FontTests
             FontManager.Current.TryGetGlyphTypeface(new Typeface(editor.TextEditor.FontFamily), out var glyphs);
             await Assert.That(glyphs?.FamilyName).IsEqualTo("JetBrains Mono");
         });
+
+    // The browser has no system fonts: characters the UI font (Inter) lacks must come from a bundled font.
+    [Test]
+    [Arguments('\u2500')] // ─ box drawing
+    [Arguments('\u2588')] // █ block element
+    [Arguments('\u219D')] // ↝ the chosen-choice arrow
+    [Arguments('\u2261')] // ≡ the outline's list icon
+    public async Task Characters_missing_from_inter_fall_back_to_jetbrains_mono(char c) =>
+        await HeadlessSession.Run(async () =>
+        {
+            var found = FontManager.Current.TryMatchCharacter(c, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal,
+                FontFamily.Default, null, out var typeface);
+
+            await Assert.That(found).IsTrue();
+            await Assert.That(typeface.FontFamily.Name).IsEqualTo("JetBrains Mono");
+        });
 }

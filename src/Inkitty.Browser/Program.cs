@@ -16,6 +16,12 @@ internal static partial class Program
     private static readonly string ProjectsDirectory = Path.Join(Root, "projects");
     private static readonly string ConfigDirectory = Path.Join(Root, "config");
 
+    /// <summary>
+    /// Monochrome Noto Emoji: Avalonia draws text with Skia on a canvas, so the browser's own emoji fonts
+    /// aren't available. Only the browser bundles it; desktop falls back to the system's colour emoji.
+    /// </summary>
+    private static readonly Avalonia.Media.FontFamily EmojiFont = new("avares://Inkitty.Browser/Assets/Fonts/NotoEmoji#Noto Emoji");
+
     private static async Task Main(string[] args)
     {
         await JSHost.ImportAsync("inkitty", "../inkitty.js");
@@ -36,7 +42,7 @@ internal static partial class Program
             ShellCreated = (shell, _) => HookPage(shell),
         };
 
-        await InkittyAppBuilder.Configure()
+        await InkittyAppBuilder.Configure(EmojiFont)
             .UseFloatingWindowHostMode(DockFloatingWindowHostMode.Managed)
             .StartBrowserAppAsync("out");
     }

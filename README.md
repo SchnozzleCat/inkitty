@@ -188,3 +188,8 @@ into the icon files by `scripts/make-icons.sh`).
 The completion list's icons are from [Codicons](https://github.com/microsoft/vscode-codicons) by
 Microsoft, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 (`src/Inkitty.App/Assets/Icons/Codicons`; unchanged, filled in theme colours).
+
+The bundled fonts are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/):
+[JetBrains Mono](https://www.jetbrains.com/lp/mono/) (`src/Inkitty.App/Assets/Fonts/JetBrainsMono`) and,
+in the browser version, Google's monochrome [Noto Emoji](https://fonts.google.com/noto/specimen/Noto+Emoji)
+(`src/Inkitty.Browser/Assets/Fonts/NotoEmoji`).
