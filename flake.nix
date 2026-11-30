@@ -98,14 +98,14 @@
 
     devShells = forAllSystems (pkgs: {
       default = pkgs.mkShell {
-        packages =
+        packages = with pkgs;
           [
-            pkgs.dotnetCorePackages.sdk_11_0
-            pkgs.just
-            # `just icons` (scripts/make-icons.sh): SVG to PNG, PNGs to .ico, PNGs to .icns.
-            pkgs.librsvg
-            pkgs.imagemagick
-            pkgs.libicns
+            dotnetCorePackages.sdk_11_0
+            just
+            librsvg
+            imagemagick
+            libicns
+            pre-commit
           ]
           ++ runtimeLibs pkgs;
 

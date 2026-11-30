@@ -15,6 +15,13 @@
         "tunit-report"
       ],
       "rollForward": false
+    },
+    "csharpier": {
+      "version": "1.4.2",
+      "commands": [
+        "csharpier"
+      ],
+      "rollForward": false
     }
   }
 }
