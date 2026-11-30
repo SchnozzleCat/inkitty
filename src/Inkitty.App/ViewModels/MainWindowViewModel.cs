@@ -217,6 +217,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         Factory.VariablesTool.Attach(vm);
         Factory.IssuesTool.HasProject = true;
         Factory.IssuesTool.SetIssues([]);
+        Factory.ReferencesTool.Clear();
+        Factory.ReferencesTool.HasProject = true;
         _autoSave.Attach(vm);
         _settings.Update(s => s.WithRecentProject(project.Main.FullPath));
         OnPropertyChanged(nameof(RecentProjects));
@@ -252,6 +254,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         Factory.VariablesTool.Attach(null);
         Factory.IssuesTool.HasProject = false;
         Factory.IssuesTool.SetIssues([]);
+        Factory.ReferencesTool.Clear();
+        Factory.ReferencesTool.HasProject = false;
         _autoSave.Attach(null);
         History.Clear();
         Project = null;
@@ -490,6 +494,65 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         }
     }
 
+    /// <summary>Lists every place the symbol under the cursor is defined and used, in the References pane.</summary>
+    [RelayCommand]
+    private async Task FindReferences()
+    {
+        if (ActiveDocument is not { } doc || Project is not { } project)
+        {
+            return;
+        }
+
+        if (await project.GetCurrentSymbolsAsync() is not { } symbols)
+        {
+            ShowStatus("Can't find references yet: the story is still compiling");
+            return;
+        }
+
+        if (SymbolRename.FindAt(symbols, doc.RelativePath, doc.Caret) is not { } target)
+        {
+            ShowStatus("Nothing to find here: put the cursor on a knot, stitch, label, variable or function");
+            return;
+        }
+
+        ShowReferences(project, symbols, target);
+        Factory.ShowTool(Factory.ReferencesTool);
+        ShowStatus(Factory.ReferencesTool.Header);
+    }
+
+    [RelayCommand]
+    private void NextReference() => Factory.ReferencesTool.NextCommand.Execute(null);
+
+    [RelayCommand]
+    private void PreviousReference() => Factory.ReferencesTool.PreviousCommand.Execute(null);
+
+    private void ShowReferences(ProjectViewModel project, SymbolIndex symbols, SymbolDefinition target)
+    {
+        Dictionary<string, string[]?> lines = [];
+        string? LineAt(string file, int line)
+        {
+            if (!lines.TryGetValue(file, out var fileLines))
+            {
+                fileLines = project.Project.Find(file)?.Text.Split('\n');
+                lines[file] = fileLines;
+            }
+
+            return fileLines is not null && line >= 1 && line <= fileLines.Length ? fileLines[line - 1].TrimEnd('\r') : null;
+        }
+
+        Factory.ReferencesTool.Show(target, SymbolUsages.Find(symbols, target), LineAt);
+    }
+
+    /// <summary>After a compile, re-runs the search shown in the References pane, so its places follow edits.</summary>
+    private void RefreshReferences()
+    {
+        if (Project is { CurrentSymbols: { } symbols } project && Factory.ReferencesTool.Target is { } previous
+            && SymbolUsages.Resolve(symbols, previous) is { } target)
+        {
+            ShowReferences(project, symbols, target);
+        }
+    }
+
     [RelayCommand]
     private async Task RenameSymbol()
     {
@@ -577,6 +640,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
 
     [RelayCommand]
     private void ShowOutline() => Factory.ShowTool(Factory.OutlineTool);
+
+    [RelayCommand]
+    private void ShowReferences() => Factory.ShowTool(Factory.ReferencesTool);
 
     /// <summary>Jumps the editor to the line the story is currently at.</summary>
     [RelayCommand(CanExecute = nameof(HasProject))]
@@ -796,6 +862,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     private void OnCompiled(object? sender, CompileResult result)
     {
         Factory.IssuesTool.SetIssues(Project?.Issues ?? result.Issues);
+        RefreshReferences();
         CompileStatus = result switch
         {
             CompileSucceeded s => $"Compiled in {s.Duration.TotalSeconds:0.00} s",

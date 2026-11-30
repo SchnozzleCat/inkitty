@@ -10,10 +10,10 @@ namespace Inkitty.App.Docking;
 
 /// <summary>
 /// Builds Inkitty's docking layout. The default is three panes, like Inky:
-/// Files (with the Outline below) | Editor (with Issues and Variables tabbed below) | Player (with the Story Map below).
+/// Files (with the Outline below) | Editor (with Issues, Variables and References tabbed below) | Player (with the Story Map below).
 /// Every tool can be moved, tabbed, floated or pinned.
 /// </summary>
-public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolViewModel player, IssuesToolViewModel issues, StoryMapToolViewModel storyMap, VariablesToolViewModel variables, OutlineToolViewModel outline) : Factory, IDockOperationObserver
+public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolViewModel player, IssuesToolViewModel issues, StoryMapToolViewModel storyMap, VariablesToolViewModel variables, OutlineToolViewModel outline, ReferencesToolViewModel references) : Factory, IDockOperationObserver
 {
     private IRootDock? _root;
     private IDocumentDock? _documents;
@@ -30,11 +30,13 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
 
     public OutlineToolViewModel OutlineTool { get; } = outline;
 
+    public ReferencesToolViewModel ReferencesTool { get; } = references;
+
     public IDocumentDock? DocumentDock => _documents;
 
     public IRootDock? Root => _root;
 
-    public IEnumerable<ITool> Tools => [FilesTool, PlayerTool, IssuesTool, StoryMapTool, VariablesTool, OutlineTool];
+    public IEnumerable<ITool> Tools => [FilesTool, PlayerTool, IssuesTool, StoryMapTool, VariablesTool, OutlineTool, ReferencesTool];
 
     public override IRootDock CreateLayout()
     {
@@ -81,7 +83,7 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             Proportion = 0.25,
             Alignment = Alignment.Bottom,
             ActiveDockable = IssuesTool,
-            VisibleDockables = CreateList<IDockable>(IssuesTool, VariablesTool),
+            VisibleDockables = CreateList<IDockable>(IssuesTool, VariablesTool, ReferencesTool),
         };
 
         var center = new ProportionalDock
@@ -163,6 +165,7 @@ public sealed class InkittyDockFactory(FileTreeToolViewModel files, PlayerToolVi
             [DockIds.StoryMap] = () => StoryMapTool,
             [DockIds.Variables] = () => VariablesTool,
             [DockIds.Outline] = () => OutlineTool,
+            [DockIds.References] = () => ReferencesTool,
         };
 
         HostWindowLocator = new Dictionary<string, Func<IHostWindow?>>

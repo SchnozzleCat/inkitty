@@ -20,6 +20,7 @@ public sealed class ViewLocator : IDataTemplate
         StoryMapToolViewModel => new StoryMapToolView(),
         VariablesToolViewModel => new VariablesToolView(),
         OutlineToolViewModel => new OutlineToolView(),
+        ReferencesToolViewModel => new ReferencesToolView(),
         _ => new TextBlock { Text = $"No view for {param?.GetType().Name}" },
     };
 

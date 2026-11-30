@@ -403,7 +403,7 @@
   </Style>
 
   <!-- Issues and Variables: the list sits on the pane's background, like the filter bar above it. -->
-  <Style Selector="ListBox.issues, ListBox.variables">
+  <Style Selector="ListBox.issues, ListBox.variables, ListBox.references">
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
@@ -424,6 +424,28 @@
   <Style Selector="TextBlock.location">
     <Setter Property="Foreground" Value="{DynamicResource InkittyMuted}" />
     <Setter Property="FontSize" Value="12" />
+  </Style>
+  <!-- References -->
+  <Style Selector="ListBox.references ListBoxItem">
+    <Setter Property="Padding" Value="6,3" />
+    <Setter Property="MinHeight" Value="0" />
+  </Style>
+  <Style Selector="TextBlock.references-header">
+    <Setter Property="Foreground" Value="{DynamicResource InkittyMuted}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Margin" Value="8,6,8,2" />
+  </Style>
+  <Style Selector="TextBlock.reference-line">
+    <Setter Property="FontFamily" Value="fonts:Inkitty#JetBrains Mono, monospace" />
+  </Style>
+  <Style Selector="TextBlock.reference-line Run.match">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Background" Value="{DynamicResource InkittyTagBackground}" />
+  </Style>
+  <Style Selector="TextBlock.definition-badge">
+    <Setter Property="Foreground" Value="{DynamicResource InkittyValueFunction}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <!-- Outline -->
   <Style Selector="WrapPanel.outline-toolbar">

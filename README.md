@@ -31,6 +31,7 @@ An IDE for [ink](https://github.com/inkle/ink), inkle's narrative scripting lang
 - **Docking** so you can customise the experience.
 - **Autocomplete** to mistype less.
 - **Renaming** so you can refactor quickly.
+- **Find all references** to quickly identify where pieces of the story are used.
 
 ## Downloads
 
@@ -126,6 +127,8 @@ can open them with Inkitty.
 | Save / Save all               | Ctrl+S / Ctrl+Shift+S | Cmd+S / Cmd+Shift+S   |
 | Close tab                     | Ctrl+W                | Cmd+W                 |
 | Go to definition              | F12, Ctrl+click       | F12, Cmd+click        |
+| Find all references           | Shift+F12             | Shift+F12             |
+| Next / previous reference     | F4 / Shift+F4         | F4 / Shift+F4         |
 | Rename symbol                 | F2                    | F2                    |
 | Back / Forward                | Alt+← / Alt+→         | Ctrl+- / Ctrl+Shift+- |
 | Next / previous issue         | F8 / Shift+F8         | F8 / Shift+F8         |

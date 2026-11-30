@@ -133,6 +133,73 @@ public class NavigationTests
             await Assert.That(main.Document.Text).Contains("=== detour ===\n-> finish\n= finish\n");
         });
 
+    [Test]
+    public async Task Find_references_lists_every_place_across_files_and_opens_them() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            var main = app.Shell.ActiveDocument!;
+            var references = app.Shell.Factory.ReferencesTool;
+
+            main.Caret = PositionOf(main.Document.Text, "has_torch");
+            await app.Shell.FindReferencesCommand.ExecuteAsync(null);
+
+            await Assert.That(references.Target?.QualifiedName).IsEqualTo("has_torch");
+            await Assert.That(app.Shell.Factory.IsToolVisible(references)).IsTrue();
+            await Assert.That(references.Items.Select(i => i.Location)).IsEquivalentTo(
+                ["main.ink:5", "main.ink:15", "main.ink:18", "chapters/forest.ink:4"]);
+            await Assert.That(references.Items[0].IsDefinition).IsTrue();
+            await Assert.That(references.Items[1].Match).IsEqualTo("has_torch");
+            await Assert.That(references.Items[1].Before).IsEqualTo("* {");
+            await Assert.That(references.Header).IsEqualTo("variable has_torch: 3 references in 2 files");
+
+            // Opening the last one goes to the other file; stepping on cycles back to the definition.
+            references.OpenCommand.Execute(references.Items[3]);
+            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "chapters/forest.ink");
+            await Assert.That(app.Shell.ActiveDocument!.Caret.Line).IsEqualTo(4);
+            app.Shell.NextReferenceCommand.Execute(null);
+            await UiTestHelpers.WaitUntil(() => app.Shell.ActiveDocument?.RelativePath == "main.ink");
+            await Assert.That(app.Shell.ActiveDocument!.Caret.Line).IsEqualTo(5);
+        });
+
+    [Test]
+    public async Task Find_references_works_from_a_use_and_follows_edits() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
+            var references = app.Shell.Factory.ReferencesTool;
+
+            // From the read count in another file: the label in forest.ink.
+            var town = app.Shell.OpenDocument(app.Project.Project.Find("chapters/town.ink")!);
+            town.Caret = PositionOf(town.Document.Text, "light:");
+            await app.Shell.FindReferencesCommand.ExecuteAsync(null);
+            await Assert.That(references.Target?.QualifiedName).IsEqualTo("forest.light");
+            await Assert.That(references.Items.Select(i => i.Location)).IsEquivalentTo(["chapters/forest.ink:3", "chapters/town.ink:6"]);
+
+            // A new use of it shows up after the next compile.
+            forest.Document.Insert(forest.Document.Text.IndexOf("A quiet clearing", StringComparison.Ordinal), "{forest.light: Lit.}\n");
+            await UiTestHelpers.WaitUntil(() => references.Items.Count == 3);
+            await Assert.That(references.Items.Select(i => i.Location)).Contains("chapters/forest.ink:10");
+        });
+
+    [Test]
+    public async Task Find_references_on_nothing_says_so() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            var main = app.Shell.ActiveDocument!;
+
+            main.Caret = PositionOf(main.Document.Text, "Once upon");
+            await app.Shell.FindReferencesCommand.ExecuteAsync(null);
+
+            await Assert.That(app.Shell.StatusText).StartsWith("Nothing to find here");
+            await Assert.That(app.Shell.Factory.ReferencesTool.Target).IsNull();
+        });
+
     /// <summary>The position of the start of <paramref name="needle"/> (1-based, first occurrence).</summary>
     private static SourcePosition PositionOf(string text, string needle)
     {

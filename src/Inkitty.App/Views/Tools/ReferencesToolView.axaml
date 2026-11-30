@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tools="using:Inkitty.App.ViewModels.Tools"
+             xmlns:controls="using:Inkitty.App.Controls"
+             x:Class="Inkitty.App.Views.Tools.ReferencesToolView"
+             x:DataType="tools:ReferencesToolViewModel">
+  <DockPanel>
+    <controls:PaneGrip DockPanel.Dock="Top" Dockable="{Binding}" />
+    <TextBlock DockPanel.Dock="Top" Classes="references-header" Text="{Binding Header}" IsVisible="{Binding Target, Converter={x:Static ObjectConverters.IsNotNull}}"
+               TextTrimming="CharacterEllipsis" />
+    <TextBlock DockPanel.Dock="Top" Classes="placeholder" Text="{Binding Placeholder}" IsVisible="{Binding !Items.Count}" />
+    <ListBox x:Name="List"
+             ItemsSource="{Binding Items}"
+             SelectedItem="{Binding SelectedItem}"
+             DoubleTapped="OnDoubleTapped"
+             KeyDown="OnKeyDown"
+             Classes="references">
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="tools:ReferenceItem">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Classes="reference-line" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="" controls:TrimmedToolTip.IsEnabled="True">
+              <Run Text="{Binding Before}" /><Run Classes="match" Text="{Binding Match}" /><Run Text="{Binding After}" />
+            </TextBlock>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="12,0,4,0">
+              <TextBlock Classes="definition-badge" Text="definition" IsVisible="{Binding IsDefinition}" />
+              <TextBlock Classes="location" Text="{Binding Location}" />
+            </StackPanel>
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

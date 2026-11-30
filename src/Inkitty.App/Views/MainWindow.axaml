@@ -36,11 +36,14 @@
       <NativeMenuItem Header="Go">
         <NativeMenu>
           <NativeMenuItem Header="Go to Definition" Command="{Binding GoToDefinitionCommand}" input:Shortcut.Id="go.definition" />
+          <NativeMenuItem Header="Find All References" Command="{Binding FindReferencesCommand}" input:Shortcut.Id="go.references" />
           <NativeMenuItem Header="Back" Command="{Binding GoBackCommand}" input:Shortcut.Id="go.back" />
           <NativeMenuItem Header="Forward" Command="{Binding GoForwardCommand}" input:Shortcut.Id="go.forward" />
           <NativeMenuItemSeparator />
           <NativeMenuItem Header="Next Issue" Command="{Binding NextIssueCommand}" input:Shortcut.Id="go.nextIssue" />
           <NativeMenuItem Header="Previous Issue" Command="{Binding PreviousIssueCommand}" input:Shortcut.Id="go.previousIssue" />
+          <NativeMenuItem Header="Next Reference" Command="{Binding NextReferenceCommand}" input:Shortcut.Id="go.nextReference" />
+          <NativeMenuItem Header="Previous Reference" Command="{Binding PreviousReferenceCommand}" input:Shortcut.Id="go.previousReference" />
         </NativeMenu>
       </NativeMenuItem>
       <NativeMenuItem Header="Story">
@@ -60,6 +63,7 @@
           <NativeMenuItem Header="Issues" Command="{Binding ShowIssuesCommand}" input:Shortcut.Id="view.issues" />
           <NativeMenuItem Header="Map" Command="{Binding ShowStoryMapCommand}" input:Shortcut.Id="story.map" />
           <NativeMenuItem Header="Variables" Command="{Binding ShowVariablesCommand}" input:Shortcut.Id="view.variables" />
+          <NativeMenuItem Header="References" Command="{Binding ShowReferencesCommand}" input:Shortcut.Id="view.references" />
           <NativeMenuItemSeparator />
           <NativeMenuItem Header="Reset Layout" Command="{Binding ResetLayoutCommand}" input:Shortcut.Id="view.resetLayout" />
         </NativeMenu>

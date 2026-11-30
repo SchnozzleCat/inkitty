@@ -36,11 +36,7 @@ public static partial class SymbolRename
 
     /// <summary>The name tokens to replace: the definition, then its references, each once.</summary>
     public static IReadOnlyList<RenameEdit> EditsFor(SymbolIndex symbols, SymbolDefinition target) =>
-    [
-        .. ((IEnumerable<RenameEdit>)[new RenameEdit(target.Range, target.Name)])
-            .Concat(symbols.References.Where(r => r.Target == target).Select(r => new RenameEdit(r.Range, r.Text)))
-            .DistinctBy(e => e.Range),
-    ];
+        [.. SymbolUsages.Find(symbols, target).Select(u => new RenameEdit(u.Range, u.Text))];
 
     /// <summary>
     /// Where in its line an edit's name is: (0-based start, length), or null if the line no longer has it there.
