@@ -7,7 +7,7 @@ namespace Inkitty.Core.Tests.StoryMap;
 
 public class StoryProgressTests
 {
-    // Mirrors samples/multi-file: "town" only diverts to its stitch, so it never outputs anything itself.
+    // "town" only diverts to its stitch, so it never outputs anything itself.
     private const string Story = """
         Crossroads.
         * [Forest] -> forest

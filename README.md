@@ -54,7 +54,7 @@ submodule.
 ```sh
 git clone --recurse-submodules <repo-url> inkitty   # or: git submodule update --init
 cd inkitty
-dotnet run --project src/Inkitty.Desktop -- samples/multi-file/main.ink
+dotnet run --project src/Inkitty.Desktop -- samples/cat/main.ink
 ```
 
 On Linux, Inkitty uses X11 (XWayland on Wayland desktops) by default. When there is no X server

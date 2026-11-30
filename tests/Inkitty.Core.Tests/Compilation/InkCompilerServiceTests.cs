@@ -100,19 +100,6 @@ public class InkCompilerServiceTests
     }
 
     [Test]
-    public async Task Compiles_the_bundled_multi_file_sample_from_disk()
-    {
-        var main = FindSample("multi-file/main.ink");
-        var project = InkProject.Open(main);
-
-        var result = _compiler.Compile(project.CreateSnapshot());
-
-        await Assert.That(result.Issues.Where(i => i.Severity.IsError)).IsEmpty();
-        await Assert.That(result).IsTypeOf<CompileSucceeded>();
-        await Assert.That(project.Files.Count).IsEqualTo(3);
-    }
-
-    [Test]
     public async Task Compiles_the_intercept_sample_without_errors()
     {
         var project = InkProject.Open(FindSample("the-intercept/TheIntercept.ink"));
