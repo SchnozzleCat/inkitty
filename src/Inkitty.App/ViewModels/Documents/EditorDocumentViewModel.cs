@@ -98,6 +98,49 @@ public sealed partial class EditorDocumentViewModel : ViewModelBase, IDisposable
     /// <summary>Completion suggestions at a position, or null if nothing can be completed there.</summary>
     public Inkitty.Core.Completion.CompletionResult? CompleteAt(SourcePosition position) => _project.CompleteAt(File, position);
 
+    /// <summary>
+    /// Replaces each edit's name with <paramref name="newText"/> as one undoable edit. Edits whose name isn't
+    /// where it was any more are left alone. Returns how many were replaced.
+    /// </summary>
+    public int Replace(IEnumerable<RenameEdit> edits, string newText)
+    {
+        List<(int Offset, int Length)> spans = [];
+        foreach (var edit in edits)
+        {
+            if (edit.Range.Line < 1 || edit.Range.Line > Document.LineCount)
+            {
+                continue;
+            }
+
+            var line = Document.GetLineByNumber(edit.Range.Line);
+            if (SymbolRename.Locate(edit, Document.GetText(line)) is var (start, length))
+            {
+                spans.Add((line.Offset + start, length));
+            }
+        }
+
+        if (spans.Count == 0)
+        {
+            return 0;
+        }
+
+        // Back to front, so earlier offsets stay valid.
+        Document.BeginUpdate();
+        try
+        {
+            foreach (var (offset, length) in spans.OrderByDescending(s => s.Offset))
+            {
+                Document.Replace(offset, length, newText);
+            }
+        }
+        finally
+        {
+            Document.EndUpdate();
+        }
+
+        return spans.Count;
+    }
+
     /// <summary>Raised to ask the editor control to open the completion list at the caret.</summary>
     public event EventHandler? CompletionRequested;
 

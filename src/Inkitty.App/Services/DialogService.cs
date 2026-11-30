@@ -86,6 +86,54 @@ public class DialogService : IDialogService
     public Task ShowErrorAsync(string title, string message) =>
         ShowButtonsAsync(title, message, [("OK", true, true)]);
 
+    public async Task<string?> AskTextAsync(string title, string message, string initialText, string confirmLabel)
+    {
+        if (ModalHost is not { } host)
+        {
+            return null;
+        }
+
+        string? result = null;
+        var box = new TextBox { Text = initialText, MinWidth = 320 };
+        void Confirm()
+        {
+            result = box.Text ?? string.Empty;
+            host.CloseModal();
+        }
+
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                e.Handled = true;
+                Confirm();
+            }
+        };
+
+        // After the modal host focuses its default button: typing goes straight into the box.
+        box.AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            box.Focus();
+            box.SelectAll();
+        }, Avalonia.Threading.DispatcherPriority.Background);
+
+        var content = new StackPanel
+        {
+            Margin = new Avalonia.Thickness(20),
+            Spacing = 12,
+            MinWidth = 360,
+            Children =
+            {
+                new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 480 },
+                box,
+                ButtonRow([(confirmLabel, true, Confirm), ("Cancel", false, host.CloseModal)]),
+            },
+        };
+
+        await host.ShowModalAsync(title, content);
+        return result;
+    }
+
     /// <summary>Shows a message with a row of buttons; returns the clicked button's value (default if dismissed).</summary>
     protected async Task<T?> ShowButtonsAsync<T>(string title, string message, IReadOnlyList<(string Label, T Value, bool IsDefault)> buttons)
     {

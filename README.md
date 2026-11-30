@@ -124,12 +124,16 @@ can open them with Inkitty.
 | Save / Save all               | Ctrl+S / Ctrl+Shift+S | Cmd+S / Cmd+Shift+S   |
 | Close tab                     | Ctrl+W                | Cmd+W                 |
 | Go to definition              | F12, Ctrl+click       | F12, Cmd+click        |
+| Rename symbol                 | F2                    | F2                    |
 | Back / Forward                | Alt+← / Alt+→         | Ctrl+- / Ctrl+Shift+- |
 | Next / previous issue         | F8 / Shift+F8         | F8 / Shift+F8         |
 | Restart story                 | Ctrl+R                | Cmd+R                 |
 | Show the story's current line | Ctrl+J                | Cmd+J                 |
 | Show the map                  | Ctrl+Shift+M          | Cmd+Shift+M           |
+| Show files / outline / player | Ctrl+Shift+F / O / P  | Cmd+Shift+F / O / P   |
+| Show issues / variables       | Ctrl+Shift+I / V      | Cmd+Shift+I / V       |
 | Settings                      | Ctrl+,                | Cmd+,                 |
+| Writing with Ink (help)       | F1                    | F1                    |
 
 These are the defaults. To change them, open **Edit → Keyboard Shortcuts…** (or the button in
 Settings), click a command's shortcut and press the new one. Changes are saved in `settings.json`

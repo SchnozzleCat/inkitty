@@ -20,6 +20,9 @@ public interface IDialogService
 
     Task ShowErrorAsync(string title, string message);
 
+    /// <summary>Asks for a line of text (e.g. a new name); returns null if cancelled.</summary>
+    Task<string?> AskTextAsync(string title, string message, string initialText, string confirmLabel);
+
     /// <summary>
     /// Saves a copy of some content outside the project (a save picker on desktop, a download in
     /// the browser). Returns false if the user cancelled.

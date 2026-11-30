@@ -150,6 +150,25 @@ public static class ParsedStorySymbolCollector
             {
                 CollectVariable(variable);
             }
+
+            // Writes are uses too: "~ x = 5" (but not "VAR x =" / "~ temp x =", which define it), "~ x++", "~ x += 2".
+            foreach (var assignment in story.FindAll<VariableAssignment>(a => !a.isDeclaration))
+            {
+                CollectWrite(assignment.variableIdentifier, assignment);
+            }
+
+            foreach (var incDec in story.FindAll<IncDecExpression>())
+            {
+                CollectWrite(incDec.varIdentifier, incDec);
+            }
+        }
+
+        private void CollectWrite(Identifier? identifier, Ink.Parsed.Object context)
+        {
+            if (identifier?.name is { Length: > 0 } name && RangeOf(identifier) is { } range)
+            {
+                References.Add(new SymbolReference(name, range, ResolveVariable(name, context)));
+            }
         }
 
         private void CollectDivert(Divert divert)
@@ -241,7 +260,7 @@ public static class ParsedStorySymbolCollector
 
             // Same rules as FlowBase.ResolveVariableWithName: arguments and temporaries of the
             // owning knot/stitch, then globals.
-            if (context.ClosestFlowBase() is { } owner and not Story && _locals.TryGetValue((owner, name), out var local))
+            if (context.ClosestFlowBase() is { } owner && _locals.TryGetValue((owner, name), out var local))
             {
                 return local;
             }

@@ -51,6 +51,97 @@ public class NavigationTests
         });
 
     [Test]
+    public async Task Rename_changes_every_file_and_undoes_per_file() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            var main = app.Shell.ActiveDocument!;
+            var forest = app.Project.FindDocument("chapters/forest.ink")!;
+            var town = app.Project.FindDocument("chapters/town.ink")!;
+
+            // On the variable in "VAR has_torch", typed into the prompt as " lit_torch " (trimmed).
+            main.Caret = PositionOf(main.Document.Text, "has_torch");
+            app.Dialogs.NextText = " lit_torch ";
+            await app.Shell.RenameSymbolCommand.ExecuteAsync(null);
+
+            await Assert.That(app.Dialogs.TextPrompts).IsEquivalentTo(["Rename the variable 'has_torch' to:"]);
+            await Assert.That(main.Document.Text).DoesNotContain("has_torch");
+            await Assert.That(main.Document.Text).Contains("VAR lit_torch = false");
+            await Assert.That(main.Document.Text).Contains("* {lit_torch} [Light the torch first]");
+            await Assert.That(main.Document.Text).Contains("~ lit_torch = true");
+            await Assert.That(forest.Document.Text).Contains("~ lit_torch = true");
+            await Assert.That(forest.IsDirty).IsTrue();
+            await Assert.That(town.IsDirty).IsFalse();
+
+            // It still compiles cleanly, and one undo puts a file back.
+            await UiTestHelpers.WaitUntil(() => app.Project.CurrentSymbols is not null);
+            await Assert.That(app.Project.Issues.Where(i => i.Severity.IsError)).IsEmpty();
+            forest.Document.UndoStack.Undo();
+            await Assert.That(forest.Document.Text).Contains("~ has_torch = true");
+        });
+
+    [Test]
+    public async Task Rename_of_a_label_reaches_its_read_count_in_another_file() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            var forest = app.Shell.OpenDocument(app.Project.Project.Find("chapters/forest.ink")!);
+            var town = app.Project.FindDocument("chapters/town.ink")!;
+
+            forest.Caret = PositionOf(forest.Document.Text, "light)");
+            app.Dialogs.NextText = "torchlit";
+            await app.Shell.RenameSymbolCommand.ExecuteAsync(null);
+
+            await Assert.That(forest.Document.Text).Contains("* (torchlit) [Light a torch]");
+            await Assert.That(town.Document.Text).Contains("{forest.torchlit: Someone admires your torch.}");
+        });
+
+    [Test]
+    public async Task Rename_refuses_a_clashing_name_and_changes_nothing() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            var main = app.Shell.ActiveDocument!;
+            var before = main.Document.Text;
+
+            main.Caret = PositionOf(before, "light_torch ===");
+            app.Dialogs.NextText = "start";
+            await app.Shell.RenameSymbolCommand.ExecuteAsync(null);
+
+            await Assert.That(app.Dialogs.Errors).Count().IsEqualTo(1);
+            await Assert.That(app.Dialogs.Errors[0]).Contains("already a knot called 'start'");
+            await Assert.That(main.Document.Text).IsEqualTo(before);
+        });
+
+    [Test]
+    public async Task Rename_waits_for_the_compile_after_typing() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(UiTestHelpers.CopySample("multi-file", out _));
+            var main = app.Shell.ActiveDocument!;
+            main.Document.Insert(main.Document.TextLength, "\n=== detour ===\n-> detour_end\n= detour_end\n-> END\n");
+            await Assert.That(app.Project.CurrentSymbols).IsNull();
+
+            main.Caret = PositionOf(main.Document.Text, "detour_end\n=");
+            app.Dialogs.NextText = "finish";
+            await app.Shell.RenameSymbolCommand.ExecuteAsync(null);
+
+            await Assert.That(main.Document.Text).Contains("=== detour ===\n-> finish\n= finish\n");
+        });
+
+    /// <summary>The position of the start of <paramref name="needle"/> (1-based, first occurrence).</summary>
+    private static SourcePosition PositionOf(string text, string needle)
+    {
+        var index = text.IndexOf(needle, StringComparison.Ordinal);
+        var lineStart = text.LastIndexOf('\n', Math.Max(0, index - 1)) + 1;
+        return new SourcePosition(text[..index].Count(c => c == '\n') + 1, index - lineStart + 1);
+    }
+
+    [Test]
     public async Task Clicking_an_issue_navigates_and_markers_are_placed() =>
         await HeadlessSession.Run(async () =>
         {

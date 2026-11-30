@@ -487,6 +487,56 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
         }
     }
 
+    [RelayCommand]
+    private async Task RenameSymbol()
+    {
+        if (ActiveDocument is not { } doc || Project is not { } project)
+        {
+            return;
+        }
+
+        if (await project.GetCurrentSymbolsAsync() is not { } symbols)
+        {
+            ShowStatus("Can't rename yet: the story is still compiling");
+            return;
+        }
+
+        if (SymbolRename.FindAt(symbols, doc.RelativePath, doc.Caret) is not { } target)
+        {
+            ShowStatus("Nothing to rename here: put the cursor on a knot, stitch, label, variable or constant");
+            return;
+        }
+
+        var kind = SymbolRename.KindName(target.Kind);
+        if (!SymbolRename.CanRename(target.Kind))
+        {
+            ShowStatus($"A {kind} can't be renamed");
+            return;
+        }
+
+        var newName = (await _dialogs.AskTextAsync($"Rename {kind}", $"Rename the {kind} '{target.QualifiedName}' to:", target.Name, "Rename"))?.Trim();
+        if (string.IsNullOrEmpty(newName) || newName == target.Name)
+        {
+            return;
+        }
+
+        if (SymbolRename.Validate(symbols, target, newName) is { } problem)
+        {
+            await _dialogs.ShowErrorAsync($"Can't rename {target.Name}", problem);
+            return;
+        }
+
+        // The story may have been edited while the prompt was open (in another window, or on disk).
+        if (project.CurrentSymbols != symbols)
+        {
+            ShowStatus("The story changed while renaming; try again");
+            return;
+        }
+
+        var (places, files) = project.Rename(symbols, target, newName);
+        ShowStatus($"Renamed {target.Name} to {newName}: {places} {(places == 1 ? "place" : "places")} in {files} {(files == 1 ? "file" : "files")}");
+    }
+
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void GoBack()
     {

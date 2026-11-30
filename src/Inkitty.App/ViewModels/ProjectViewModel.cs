@@ -260,6 +260,61 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
         return true;
     }
 
+    /// <summary>
+    /// The symbol index for the current text: right away if it's up to date, otherwise after compiling now.
+    /// Null if no current index arrives within <paramref name="timeout"/> (e.g. the user keeps typing).
+    /// </summary>
+    public async Task<SymbolIndex?> GetCurrentSymbolsAsync(TimeSpan? timeout = null)
+    {
+        if (CurrentSymbols is { } current)
+        {
+            return current;
+        }
+
+        var arrived = new TaskCompletionSource<SymbolIndex>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnCompiled(object? sender, CompileResult result)
+        {
+            if (CurrentSymbols is { } symbols)
+            {
+                arrived.TrySetResult(symbols);
+            }
+        }
+
+        Compiled += OnCompiled;
+        try
+        {
+            _scheduler.RequestNow();
+            return await arrived.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(10));
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
+        finally
+        {
+            Compiled -= OnCompiled;
+        }
+    }
+
+    /// <summary>
+    /// Renames a symbol everywhere the compiler saw it (see <see cref="SymbolRename"/>), as one undoable edit
+    /// per file. The files are left unsaved. Returns the number of places and files changed.
+    /// </summary>
+    public (int Places, int Files) Rename(SymbolIndex symbols, SymbolDefinition target, string newName)
+    {
+        var (places, files) = (0, 0);
+        foreach (var group in SymbolRename.EditsFor(symbols, target).GroupBy(e => e.Range.File, PathComparer.Default))
+        {
+            if (FindDocument(group.Key) is { } document && document.Replace(group, newName) is > 0 and var count)
+            {
+                places += count;
+                files++;
+            }
+        }
+
+        return (places, files);
+    }
+
     /// <summary>Re-checks every file against disk (on window activation, or after watcher overflow).</summary>
     public Task RescanAllAsync() =>
         HandleExternalChangesAsync([.. Project.Files.Select(f => f.FullPath)]);

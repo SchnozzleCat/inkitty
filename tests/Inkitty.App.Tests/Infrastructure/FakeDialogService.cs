@@ -34,6 +34,18 @@ public sealed class FakeDialogService : IDialogService
         return Task.FromResult(true);
     }
 
+    /// <summary>What <see cref="AskTextAsync"/> answers (null = cancelled).</summary>
+    public string? NextText { get; set; }
+
+    /// <summary>Messages of the text prompts shown.</summary>
+    public List<string> TextPrompts { get; } = [];
+
+    public Task<string?> AskTextAsync(string title, string message, string initialText, string confirmLabel)
+    {
+        TextPrompts.Add(message);
+        return Task.FromResult(NextText);
+    }
+
     public Task ShowErrorAsync(string title, string message)
     {
         Errors.Add($"{title}: {message}");
