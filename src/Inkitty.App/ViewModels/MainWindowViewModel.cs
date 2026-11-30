@@ -165,6 +165,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
     /// <summary>The ink language guide, by inkle.</summary>
     public static Uri WritingWithInkUrl { get; } = new("https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md");
 
+    /// <summary>Inkitty's issue tracker, for bug reports.</summary>
+    public static Uri ReportBugUrl { get; } = new("https://github.com/SchnozzleCat/inkitty/issues");
+
     /// <summary>Raised when the view should quit the application.</summary>
     public event EventHandler? ExitRequested;
 
@@ -626,6 +629,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Navi
 
     [RelayCommand]
     private void OpenWritingWithInk() => OpenUrlRequested?.Invoke(this, WritingWithInkUrl);
+
+    [RelayCommand]
+    private void OpenReportBug() => OpenUrlRequested?.Invoke(this, ReportBugUrl);
 
     [RelayCommand]
     private void Exit() => ExitRequested?.Invoke(this, EventArgs.Empty);

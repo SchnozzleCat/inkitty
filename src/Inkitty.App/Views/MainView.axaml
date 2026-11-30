@@ -71,6 +71,8 @@
           <MenuItem Header="_Help">
             <MenuItem Header="_Writing with Ink" Command="{Binding OpenWritingWithInkCommand}" input:Shortcut.Id="help.writingWithInk"
                       ToolTip.Tip="inkle's guide to the ink language, in your browser" />
+            <MenuItem Header="_Report a Bug" Command="{Binding OpenReportBugCommand}" input:Shortcut.Id="help.reportBug"
+                      ToolTip.Tip="Open Inkitty's issue tracker on GitHub, in your browser" />
           </MenuItem>
         </Menu>
       </DockPanel>

@@ -67,6 +67,7 @@
       <NativeMenuItem Header="Help">
         <NativeMenu>
           <NativeMenuItem Header="Writing with Ink" Command="{Binding OpenWritingWithInkCommand}" input:Shortcut.Id="help.writingWithInk" />
+          <NativeMenuItem Header="Report a Bug" Command="{Binding OpenReportBugCommand}" input:Shortcut.Id="help.reportBug" />
         </NativeMenu>
       </NativeMenuItem>
     </NativeMenu>
