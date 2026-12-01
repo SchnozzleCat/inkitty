@@ -30,6 +30,7 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     private int _replayGeneration;
     private List<StoryEvent> _events = [];
     private CancellationTokenSource? _reachabilityCts;
+    private CancellationTokenSource? _travelCts;
 
     /// <summary>
     /// Seed of the story's randomness. Kept across replays (edits, step back) so random text and choices
@@ -164,12 +165,17 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
             ? $"Checking… {ReachabilityRunsDone} of {_settings.Current.ReachabilityRuns} playthroughs. Click to stop"
             : $"Play the story {_settings.Current.ReachabilityRuns} times with random choices and warn about every line that was never reached";
 
+    /// <summary>True while looking for the choices that lead to a node of the map.</summary>
+    [ObservableProperty]
+    public partial bool IsTravelling { get; private set; }
+
     /// <summary>Raised after the transcript changes, so the view can scroll to the end.</summary>
     public event EventHandler? TranscriptUpdated;
 
     public void Attach(ProjectViewModel? project)
     {
         CancelReachabilityCheck();
+        CancelTravel();
         if (_project is not null)
         {
             _project.Compiled -= OnCompiled;
@@ -210,6 +216,7 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     [RelayCommand]
     private void Restart()
     {
+        CancelTravel();
         if (!KeepSeed)
         {
             _seed = PlaySession.NewSeed();
@@ -226,6 +233,7 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     [RelayCommand(CanExecute = nameof(CanStepBack))]
     private void StepBack()
     {
+        CancelTravel();
         _history = _history.RemoveLast();
         ChoiceCount = _history.Count;
         if (_project?.LastSuccess is { } success)
@@ -330,7 +338,158 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
         }
     }
 
-    private void OnProjectEdited(object? sender, EventArgs e) => CancelReachabilityCheck();
+    private void OnProjectEdited(object? sender, EventArgs e)
+    {
+        CancelReachabilityCheck();
+        CancelTravel();
+    }
+
+    /// <summary>
+    /// Plays on from where the story is to a node of the map, picking the fewest choices that get there
+    /// (a random one of the ways, if several are as short). Goes back to the beginning first if it can't be
+    /// reached from here. Asking again while it looks cancels the search and starts a new one.
+    /// </summary>
+    public async Task TravelToAsync(string nodeId)
+    {
+        CancelTravel();
+        if (_project is not { } project || IsStale)
+        {
+            return;
+        }
+
+        if (project.LastSuccess is not { } success || !project.IsCurrent(success.Snapshot))
+        {
+            project.SendStatus("The story is still compiling; try again in a moment");
+            return;
+        }
+
+        var graph = success.DetailedGraph;
+        var name = Describe(graph, nodeId);
+        var cts = _travelCts = new CancellationTokenSource();
+        var history = _history;
+        var seed = _seed;
+        var budget = TimeSpan.FromMilliseconds(
+            Math.Max(10_000, 5 * _settings.Current.ReplayTimeBudgetMs)
+        );
+        IsTravelling = true;
+        project.SendStatus($"Finding the way to {name}…");
+        try
+        {
+            var (result, restarted) = await Task.Run(
+                () =>
+                {
+                    // One time limit for both searches: from here, then (if that finds nothing) from
+                    // the beginning with whatever time is left.
+                    var start = _time.GetTimestamp();
+                    var here = PathFinder.Find(
+                        success.Story,
+                        seed,
+                        history,
+                        graph,
+                        nodeId,
+                        new PathSearchOptions(TimeBudget: budget),
+                        time: _time,
+                        cancellationToken: cts.Token
+                    );
+                    var left = budget - _time.GetElapsedTime(start);
+                    if (here.Found || history.Count == 0 || left <= TimeSpan.Zero)
+                    {
+                        return (here, false);
+                    }
+
+                    var fromStart = PathFinder.Find(
+                        success.Story,
+                        seed,
+                        ChoiceHistory.Empty,
+                        graph,
+                        nodeId,
+                        new PathSearchOptions(TimeBudget: left),
+                        time: _time,
+                        cancellationToken: cts.Token
+                    );
+
+                    // If neither found it, say why the first one stopped rather than the second.
+                    return fromStart.Found || !here.GaveUp ? (fromStart, true) : (here, false);
+                },
+                cts.Token
+            );
+
+            if (cts.IsCancellationRequested || !ReferenceEquals(project, _project))
+            {
+                return;
+            }
+
+            if (result.History is not { } found)
+            {
+                project.SendStatus(
+                    result.TimedOut
+                        ? $"Couldn't find a way to {name} within {budget.TotalSeconds:0.#} s (5× the replay time limit)"
+                    : result.OutOfStates
+                        ? $"Couldn't find a way to {name}: the story has too many branches to search them all"
+                    : $"There's no way to {name} from here"
+                );
+                return;
+            }
+
+            _history = found;
+            ChoiceCount = found.Count;
+            StartReplay(success);
+            project.SendStatus(
+                (result.ChoicesAdded, restarted) switch
+                {
+                    _ when found.Count < history.Count && result.ChoicesAdded == 0 =>
+                        $"Restarted from {name}",
+                    (0, false) => $"Already at {name}",
+                    (_, true) =>
+                        $"Restarted, then made {Plural(result.ChoicesAdded)} to get to {name}",
+                    _ => $"Made {Plural(result.ChoicesAdded)} to get to {name}",
+                }
+            );
+        }
+        catch (OperationCanceledException)
+        {
+            // Asked to go somewhere else, or the story was edited.
+        }
+        catch (Exception ex)
+        {
+            project.SendStatus($"Couldn't find the way to {name}: {ex.Message}");
+        }
+        finally
+        {
+            if (ReferenceEquals(_travelCts, cts))
+            {
+                _travelCts = null;
+                IsTravelling = false;
+            }
+
+            cts.Dispose();
+        }
+
+        static string Plural(int choices) => choices == 1 ? "1 choice" : $"{choices} choices";
+    }
+
+    private static string Describe(StoryGraph graph, string nodeId) =>
+        graph.Find(nodeId) switch
+        {
+            null => nodeId,
+            { Kind: StoryNodeKind.End } => "the end",
+            { Kind: StoryNodeKind.Start } => "the beginning",
+            { Kind: StoryNodeKind.Choice } choice => $"\"{choice.Title}\"",
+            { Kind: StoryNodeKind.TunnelExit, Parent: var tunnel } => $"the exit of {tunnel}",
+            { Kind: StoryNodeKind.Gather, Title: "", Parent: var flow } => $"a gather in {flow}",
+            { Kind: StoryNodeKind.Gather } gather => $"\"{gather.Title}\"",
+            var node => node.Id.Replace(".", " › ", StringComparison.Ordinal),
+        };
+
+    private void CancelTravel()
+    {
+        if (_travelCts is { } cts)
+        {
+            _travelCts = null;
+            cts.Cancel();
+            IsTravelling = false;
+        }
+    }
 
     /// <summary>Jumps the editor to where a transcript line (or, without a parameter, the current position) was written.</summary>
     [RelayCommand]
@@ -349,6 +508,8 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
         {
             return;
         }
+
+        CancelTravel();
 
         var session = _session;
         var budget = Budget();
@@ -565,6 +726,7 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     public void Dispose()
     {
         CancelReachabilityCheck();
+        CancelTravel();
         _replayCts?.Cancel();
         _replayCts?.Dispose();
         ReleaseSession();

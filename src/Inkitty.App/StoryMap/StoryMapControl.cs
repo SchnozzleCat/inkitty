@@ -11,7 +11,8 @@ namespace Inkitty.App.StoryMap;
 /// <summary>
 /// Draws a <see cref="StoryGraph"/> as a flow chart and overlays the current playthrough: visited knots
 /// are filled, the path taken is drawn in the accent colour, and the current knot is highlighted.
-/// Wheel zooms, drag pans, clicking a knot raises <see cref="NodeActivated"/>.
+/// Wheel zooms, drag pans, clicking a knot raises <see cref="NodeActivated"/>, right-clicking one
+/// <see cref="NodeTravelRequested"/>.
 /// </summary>
 /// <remarks>
 /// The map is drawn once onto an inner layer in map coordinates, and redrawn only when what it shows
@@ -163,6 +164,9 @@ public sealed class StoryMapControl : Control
 
     /// <summary>Raised when the user clicks a knot or stitch.</summary>
     public event EventHandler<string>? NodeActivated;
+
+    /// <summary>Raised when the user right-clicks a node, to play on to it.</summary>
+    public event EventHandler<string>? NodeTravelRequested;
 
     /// <summary>Raised when a new layout has been applied.</summary>
     public event EventHandler? MapLayoutUpdated;
@@ -1110,7 +1114,19 @@ public sealed class StoryMapControl : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        var pointer = e.GetCurrentPoint(this);
+        if (pointer.Properties.IsRightButtonPressed && _dragStart is null)
+        {
+            if (_layout.HitTest(ToMap(pointer.Position)) is { } target)
+            {
+                NodeTravelRequested?.Invoke(this, target.Id);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (!pointer.Properties.IsLeftButtonPressed)
         {
             return;
         }

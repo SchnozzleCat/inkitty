@@ -97,6 +97,16 @@ public enum StoryEdgeKind
 /// (<c>x = 5</c>, <c>coins++</c>, <c>temp y = f()</c>) and function calls on their own line (<c>f()</c>).
 /// Those in its stitches, or in its choices and gathers in the detailed graph, belong to them instead.
 /// </param>
+/// <param name="Sets">
+/// Global variables the node sets to <c>true</c> or <c>false</c> outright (<c>~ found = true</c>), by name.
+/// Only literal values: <c>~ x = y</c> or <c>~ x = f()</c> could be anything. For finding a way through the
+/// story (see <see cref="Requires"/>), not for showing.
+/// </param>
+/// <param name="Requires">
+/// For a choice, the global variables that must be <c>true</c> for it to be offered: those its condition
+/// tests on their own (<c>* {found} [...]</c>, <c>* {found and ready} [...]</c>). Anything else a condition
+/// tests (<c>not</c>, <c>or</c>, comparisons, functions) isn't listed: it only says what's needed at least.
+/// </param>
 public sealed record StoryNode(
     string Id,
     string Title,
@@ -104,7 +114,9 @@ public sealed record StoryNode(
     SourceRange? Range,
     string? Parent = null,
     string? RuntimePath = null,
-    IReadOnlyList<string>? Effects = null
+    IReadOnlyList<string>? Effects = null,
+    IReadOnlyDictionary<string, bool>? Sets = null,
+    IReadOnlyList<string>? Requires = null
 )
 {
     /// <summary>The runtime path whose visit count is this node's (null for the start and end).</summary>
@@ -184,8 +196,14 @@ public sealed class StoryGraph
     /// <summary>Gathers and choices (detailed graphs only), by <see cref="StoryNode.RuntimePath"/>.</summary>
     private readonly FrozenDictionary<string, string> _byRuntimePath;
 
-    public StoryGraph(IEnumerable<StoryNode> nodes, IEnumerable<StoryEdge> edges)
+    /// <param name="isComplete">See <see cref="IsComplete"/>.</param>
+    public StoryGraph(
+        IEnumerable<StoryNode> nodes,
+        IEnumerable<StoryEdge> edges,
+        bool isComplete = false
+    )
     {
+        IsComplete = isComplete;
         Nodes = [.. nodes.DistinctBy(n => n.Id)];
         _byId = Nodes.ToFrozenDictionary(n => n.Id);
         _byRuntimePath = Nodes
@@ -224,12 +242,24 @@ public sealed class StoryGraph
     public IReadOnlyList<StoryEdge> Edges { get; }
 
     /// <summary>
+    /// Every way the story can move is an edge: it has no diverts to a variable (<c>-> target_var</c>), and
+    /// none inside functions. A complete graph can show a node can't be reached; any other only where to
+    /// look first. Edges may still be impossible to take at run time (their conditions), so it only ever
+    /// over-approximates.
+    /// </summary>
+    public bool IsComplete { get; }
+
+    /// <summary>
     /// Identifies the shape of the graph (nodes, edges, labels and effects, not source positions), so a
     /// view only re-lays out when the structure actually changed.
     /// </summary>
     public string StructureKey { get; }
 
     public StoryNode? Find(string? id) => id is null ? null : _byId.GetValueOrDefault(id);
+
+    /// <summary>The gather or choice whose content is exactly at a runtime path (e.g. a choice's <c>targetPath</c>), if any.</summary>
+    public string? NodeAtRuntimePath(string runtimePath) =>
+        _byRuntimePath.GetValueOrDefault(runtimePath);
 
     public bool HasEdge(string from, string to) => Edges.Any(e => e.From == from && e.To == to);
 

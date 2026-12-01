@@ -70,6 +70,9 @@ public sealed partial class StoryMapToolViewModel : Tool
         }
     }
 
+    /// <summary>Plays on to a node: makes the choices that lead there (see <see cref="PlayerToolViewModel.TravelToAsync"/>).</summary>
+    public Task TravelTo(string id) => _player.TravelToAsync(id);
+
     [RelayCommand]
     private void FitToView() => ViewRequested?.Invoke(this, null);
 

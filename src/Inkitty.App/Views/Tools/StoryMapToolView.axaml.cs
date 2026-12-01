@@ -11,6 +11,7 @@ public partial class StoryMapToolView : UserControl
     {
         InitializeComponent();
         Map.NodeActivated += (_, id) => _viewModel?.OpenNode(id);
+        Map.NodeTravelRequested += (_, id) => _ = _viewModel?.TravelTo(id);
     }
 
     protected override void OnDataContextChanged(EventArgs e)

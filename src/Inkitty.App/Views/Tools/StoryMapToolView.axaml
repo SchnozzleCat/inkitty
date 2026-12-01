@@ -14,7 +14,7 @@
           <Button Classes="flat" Command="{Binding CenterOnCurrentCommand}" ToolTip.Tip="Centre the map on the current knot">
             <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="icon" Data="{StaticResource IconTarget}" /><TextBlock Text="Locate" /></StackPanel>
           </Button>
-          <Button Classes="flat" Content="Fit" Command="{Binding FitToViewCommand}" ToolTip.Tip="Show the whole story (0). Ctrl+wheel or +/- zooms, drag pans." />
+          <Button Classes="flat" Content="Fit" Command="{Binding FitToViewCommand}" ToolTip.Tip="Show the whole story (0). Ctrl+wheel or +/- zooms, drag pans. Click a node to open it; right-click to play on to it." />
           <ToggleButton Classes="filter" IsChecked="{Binding FollowCurrent}" Content="Follow"
                         ToolTip.Tip="Keep the current knot in view as you play" />
         </WrapPanel>

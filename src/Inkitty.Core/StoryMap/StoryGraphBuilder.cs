@@ -254,12 +254,27 @@ public static class StoryGraphBuilder
         }
 
         var effects = EffectsByNode(story, turns, conditions);
+        // Global true/false variables, which a route through the story may need set (see StoryNode.Requires).
+        // Only those set nowhere but by "~ flag = true/false" outside functions: one changed any other way
+        // (by a function, through "ref", to an expression, by "++") could be set from anywhere.
+        var flags = story
+            .variableDeclarations.Values.Where(v =>
+                v is { isGlobalDeclaration: true, expression: Number { value: bool } }
+            )
+            .Select(v => v.variableName)
+            .ToHashSet();
+        flags.ExceptWith(FlagsChangedOtherwise(story));
+        var sets = turns is null ? [] : FlagsSet(story, turns, flags);
+        var requires = turns is null ? [] : turns.FlagsRequired(flags);
         for (var i = 0; i < nodes.Count; i++)
         {
-            if (effects.TryGetValue(nodes[i].Id, out var list))
+            var id = nodes[i].Id;
+            nodes[i] = nodes[i] with
             {
-                nodes[i] = nodes[i] with { Effects = list };
-            }
+                Effects = effects.GetValueOrDefault(id),
+                Sets = sets.GetValueOrDefault(id),
+                Requires = requires.GetValueOrDefault(id),
+            };
         }
 
         if (edges.Any(e => e.To == StoryGraph.EndId))
@@ -267,7 +282,19 @@ public static class StoryGraphBuilder
             nodes.Add(new StoryNode(StoryGraph.EndId, "END", StoryNodeKind.End, null));
         }
 
-        return new StoryGraph(nodes, edges);
+        // Diverts the graph can't follow: to a variable, or from inside a function (which can leave
+        // wherever it was called from).
+        var complete = !story
+            .FindAll<Divert>(d => !d.isFunctionCall && d.parent is not DivertTarget)
+            .Any(d =>
+                d.target is not null
+                    && d.targetContent is null
+                    && !d.isEnd
+                    && !d.isDone
+                    && !d.isEmpty
+                || d.ClosestFlowBase() is { isFunction: true } && !d.isDone && !d.isEnd
+            );
+        return new StoryGraph(nodes, edges, complete);
     }
 
     /// <summary>
@@ -315,6 +342,145 @@ public static class StoryGraphBuilder
             kv => kv.Key,
             kv => kv.Value.OrderBy(e => e.Line).ThenBy(e => e.Column).Select(e => e.Text).ToList()
         );
+    }
+
+    /// <summary>
+    /// In the detailed graph, the global variables each node sets to a literal <c>true</c> or <c>false</c>
+    /// (see <see cref="StoryNode.Sets"/>); the last value wins where one node sets a variable twice.
+    /// </summary>
+    private static Dictionary<string, Dictionary<string, bool>> FlagsSet(
+        Story story,
+        Turns turns,
+        HashSet<string> flags
+    )
+    {
+        Dictionary<string, Dictionary<string, bool>> sets = [];
+        foreach (
+            var assignment in story
+                .FindAll<VariableAssignment>(a =>
+                    a
+                        is {
+                            isGlobalDeclaration: false,
+                            isNewTemporaryDeclaration: false,
+                            expression: Number { value: bool },
+                        }
+                )
+                .OrderBy(a => a.debugMetadata?.startLineNumber ?? 0)
+        )
+        {
+            if (
+                !flags.Contains(assignment.variableName)
+                || assignment.ClosestFlowBase() is not { isFunction: false } flow
+                || IsLocal(flow, assignment.variableName)
+                || turns.SectionOf(assignment)?.Id is not { } id
+            )
+            {
+                continue;
+            }
+
+            if (!sets.TryGetValue(id, out var values))
+            {
+                sets[id] = values = [];
+            }
+
+            values[assignment.variableName] = (bool)((Number)assignment.expression).value;
+        }
+
+        return sets;
+    }
+
+    /// <summary>
+    /// Variables changed other than by a literal <c>~ x = true/false</c> outside a function: in a function, to
+    /// an expression, by <c>++</c>/<c>+=</c>, or passed to a function (which may change it by <c>ref</c>).
+    /// </summary>
+    private static HashSet<string> FlagsChangedOtherwise(Story story)
+    {
+        HashSet<string> changed = [];
+        foreach (var assignment in story.FindAll<VariableAssignment>(a => !a.isGlobalDeclaration))
+        {
+            if (
+                assignment.expression is not Number { value: bool }
+                || assignment.ClosestFlowBase() is { isFunction: true }
+            )
+            {
+                changed.Add(assignment.variableName);
+            }
+        }
+
+        foreach (var change in story.FindAll<IncDecExpression>())
+        {
+            if (change.varIdentifier?.name is { } name)
+            {
+                changed.Add(name);
+            }
+        }
+
+        foreach (var call in story.FindAll<FunctionCall>())
+        {
+            foreach (var argument in call.arguments ?? [])
+            {
+                if (argument is VariableReference { path.Count: 1 } variable)
+                {
+                    changed.Add(variable.name);
+                }
+            }
+        }
+
+        // Tunnels and diverts with arguments can take a variable by "ref" too.
+        foreach (var divert in story.FindAll<Divert>(d => d.arguments is { Count: > 0 }))
+        {
+            foreach (var argument in divert.arguments)
+            {
+                if (argument is VariableReference { path.Count: 1 } variable)
+                {
+                    changed.Add(variable.name);
+                }
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// The global true/false variables a condition needs to be <c>true</c> (see <see cref="StoryNode.Requires"/>).
+    /// </summary>
+    private static IEnumerable<string> FlagsRequiredBy(
+        Expression? condition,
+        HashSet<string> flags
+    ) =>
+        condition switch
+        {
+            VariableReference { path.Count: 1 } variable
+                when flags.Contains(variable.name)
+                    && variable.ClosestFlowBase() is { } flow
+                    && !IsLocal(flow, variable.name) => [variable.name],
+            MultipleConditionExpression all => all.subExpressions.SelectMany(c =>
+                FlagsRequiredBy(c, flags)
+            ),
+            BinaryExpression { opName: "&&" or "and" } both => FlagsRequiredBy(
+                    both.leftExpression,
+                    flags
+                )
+                .Concat(FlagsRequiredBy(both.rightExpression, flags)),
+            _ => [],
+        };
+
+    /// <summary>Whether a name means a parameter or temporary variable of the flow (hiding a global of that name).</summary>
+    private static bool IsLocal(FlowBase flow, string name)
+    {
+        for (var f = flow; f is not null and not Story; f = f.parent as FlowBase)
+        {
+            if (
+                f.arguments?.Any(a => a.identifier?.name == name) == true
+                || f.variableDeclarations.TryGetValue(name, out var local)
+                    && local.isNewTemporaryDeclaration
+            )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Flows that are threaded into, or that thread others in.</summary>
@@ -543,6 +709,24 @@ public static class StoryGraphBuilder
         }
 
         public bool HasNode(Ink.Parsed.Object point) => _ids.ContainsKey(point);
+
+        /// <summary>For each choice, the variables its condition needs to be <c>true</c> (see <see cref="StoryNode.Requires"/>).</summary>
+        public Dictionary<string, IReadOnlyList<string>> FlagsRequired(HashSet<string> flags)
+        {
+            Dictionary<string, IReadOnlyList<string>> required = [];
+            foreach (var (point, id, _) in _points)
+            {
+                if (
+                    point is Choice { condition: { } condition }
+                    && FlagsRequiredBy(condition, flags).Distinct().ToList() is { Count: > 0 } needs
+                )
+                {
+                    required[id] = needs;
+                }
+            }
+
+            return required;
+        }
 
         public IEnumerable<StoryNode> Nodes(Func<Ink.Parsed.Object?, SourceRange?> rangeOf) =>
             _points.Select(p => new StoryNode(

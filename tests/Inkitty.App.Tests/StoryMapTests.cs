@@ -113,6 +113,69 @@ public class StoryMapTests
         });
 
     [Test]
+    public async Task Right_clicking_a_node_plays_on_to_it() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(
+                TestProjects.Write(
+                    """
+                    VAR key = false
+                    -> hall
+                    === hall ===
+                    A hall.
+                    * [Left] -> library
+                    * [Right] -> garden
+                    + {key} [Open the vault] -> vault
+                    === library ===
+                    A key.
+                    ~ key = true
+                    -> hall
+                    === garden ===
+                    Flowers. -> hall
+                    === vault ===
+                    Gold.
+                    * [Leave] -> END
+                    """
+                )
+            );
+            var map = app.Shell.Factory.StoryMapTool;
+            var player = app.Shell.Factory.PlayerTool;
+            var control = MapControl(app)!;
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() => control.MapLayout.Find("vault") is not null)
+                )
+                .IsTrue();
+
+            // Right-click the vault, in the middle of the view.
+            control.CenterOn("vault");
+            var onScreen = control
+                .TranslatePoint(
+                    new Avalonia.Point(control.Bounds.Width / 2, control.Bounds.Height / 2),
+                    app.Window
+                )!
+                .Value;
+            app.Window.MouseDown(onScreen, Avalonia.Input.MouseButton.Right);
+            app.Window.MouseUp(onScreen, Avalonia.Input.MouseButton.Right);
+
+            // Left for the key, then the vault: two choices.
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(
+                        () =>
+                            !player.IsTravelling
+                            && !player.IsBusy
+                            && map.Progress.CurrentNode == "vault",
+                        5000
+                    )
+                )
+                .IsTrue();
+            await Assert.That(player.ChoiceCount).IsEqualTo(2);
+            await Assert.That(map.Progress.WasVisited("vault")).IsTrue();
+        });
+
+    [Test]
     public async Task Panning_and_zooming_move_the_map_without_redrawing_it() =>
         await HeadlessSession.Run(async () =>
         {
