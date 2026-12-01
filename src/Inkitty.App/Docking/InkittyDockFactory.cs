@@ -10,7 +10,7 @@ namespace Inkitty.App.Docking;
 
 /// <summary>
 /// Builds Inkitty's docking layout. The default is three panes, like Inky:
-/// Files (with the Outline below) | Editor (with Issues, Variables and References tabbed below) | Player (with the Story Map below).
+/// Files (with the Outline below) | Editor (with Issues, Variables, Breakpoints and References tabbed below) | Player (with the Story Map below).
 /// Every tool can be moved, tabbed, floated or pinned.
 /// </summary>
 public sealed class InkittyDockFactory(
@@ -19,6 +19,7 @@ public sealed class InkittyDockFactory(
     IssuesToolViewModel issues,
     StoryMapToolViewModel storyMap,
     VariablesToolViewModel variables,
+    BreakpointsToolViewModel breakpoints,
     OutlineToolViewModel outline,
     ReferencesToolViewModel references
 ) : Factory, IDockOperationObserver
@@ -36,6 +37,8 @@ public sealed class InkittyDockFactory(
 
     public VariablesToolViewModel VariablesTool { get; } = variables;
 
+    public BreakpointsToolViewModel BreakpointsTool { get; } = breakpoints;
+
     public OutlineToolViewModel OutlineTool { get; } = outline;
 
     public ReferencesToolViewModel ReferencesTool { get; } = references;
@@ -51,6 +54,7 @@ public sealed class InkittyDockFactory(
             IssuesTool,
             StoryMapTool,
             VariablesTool,
+            BreakpointsTool,
             OutlineTool,
             ReferencesTool,
         ];
@@ -104,7 +108,12 @@ public sealed class InkittyDockFactory(
             Proportion = 0.25,
             Alignment = Alignment.Bottom,
             ActiveDockable = IssuesTool,
-            VisibleDockables = CreateList<IDockable>(IssuesTool, VariablesTool, ReferencesTool),
+            VisibleDockables = CreateList<IDockable>(
+                IssuesTool,
+                VariablesTool,
+                BreakpointsTool,
+                ReferencesTool
+            ),
         };
 
         var center = new ProportionalDock
@@ -194,6 +203,7 @@ public sealed class InkittyDockFactory(
             [DockIds.Issues] = () => IssuesTool,
             [DockIds.StoryMap] = () => StoryMapTool,
             [DockIds.Variables] = () => VariablesTool,
+            [DockIds.Breakpoints] = () => BreakpointsTool,
             [DockIds.Outline] = () => OutlineTool,
             [DockIds.References] = () => ReferencesTool,
         };
@@ -211,7 +221,49 @@ public sealed class InkittyDockFactory(
 
         _root = layout as IRootDock;
         _documents = FindDocumentDock(layout);
+        AddMissingTools();
     }
+
+    /// <summary>
+    /// Tools new since the layout was saved aren't in it: put each in the dock it has in the default
+    /// layout (e.g. Breakpoints next to Variables), or with the hidden ones if that dock is gone.
+    /// </summary>
+    private void AddMissingTools()
+    {
+        if (_root is null)
+        {
+            return;
+        }
+
+        foreach (var tool in Tools)
+        {
+            if (FindRoot(tool, _ => true) is not null)
+            {
+                continue;
+            }
+
+            var home = DefaultDockOf(tool) is { } id ? FindMainDock(id) : null;
+            if (home is not null)
+            {
+                AddDockable(home, tool);
+            }
+            else
+            {
+                HideInMainWindow(tool, home: null);
+            }
+        }
+    }
+
+    /// <summary>The id of the tool dock a tool is in by default (see <see cref="CreateLayout"/>).</summary>
+    private string? DefaultDockOf(ITool tool) =>
+        tool switch
+        {
+            _ when ReferenceEquals(tool, FilesTool) => DockIds.LeftDock,
+            _ when ReferenceEquals(tool, OutlineTool) => DockIds.OutlineDock,
+            _ when ReferenceEquals(tool, PlayerTool) => DockIds.RightDock,
+            _ when ReferenceEquals(tool, StoryMapTool) => DockIds.MapDock,
+            _ => DockIds.BottomDock,
+        };
 
     // In-window (managed) floating panels are part of the main window's visual tree, so while one is being
     // moved, Dock's drop search hits the panel itself whenever the pointer is over its body - e.g. once the

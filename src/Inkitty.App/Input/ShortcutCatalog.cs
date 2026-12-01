@@ -128,6 +128,7 @@ public static class ShortcutCatalog
             vm => vm.ShowVariablesCommand,
             "Mod+Shift+V"
         ),
+        new("view.breakpoints", "View", "Show breakpoints", vm => vm.ShowBreakpointsCommand),
         new("view.resetLayout", "View", "Reset layout", vm => vm.ResetLayoutCommand),
         new(
             "help.writingWithInk",

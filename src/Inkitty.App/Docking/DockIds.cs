@@ -17,6 +17,7 @@ public static class DockIds
     public const string Issues = "Issues";
     public const string StoryMap = "StoryMap";
     public const string Variables = "Variables";
+    public const string Breakpoints = "Breakpoints";
     public const string Outline = "Outline";
     public const string References = "References";
     public const string OutlineDock = "OutlineDock";

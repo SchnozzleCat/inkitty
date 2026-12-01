@@ -245,6 +245,47 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     private bool CanStepBack() => ChoiceCount > 0;
 
     /// <summary>
+    /// A breakpoint at the current position (see <see cref="StoryBreakpoint"/>), named after the last line
+    /// of prose; null if nothing is playing.
+    /// </summary>
+    public StoryBreakpoint? CaptureBreakpoint()
+    {
+        if (_session is null || !HasProject)
+        {
+            return null;
+        }
+
+        var prose = Items.OfType<PlayerParagraph>().LastOrDefault()?.Text;
+        var location = Progress.Current;
+        return new StoryBreakpoint(
+            prose is { Length: > 0 } ? StoryBreakpoint.NameFrom(prose)
+                : LocationText is { Length: > 0 } where ? where
+                : "Beginning",
+            _seed,
+            _history,
+            location?.File,
+            location?.Line,
+            _time.GetUtcNow()
+        );
+    }
+
+    /// <summary>
+    /// Goes back to a breakpoint: replays its choices with its seed. Choices that no longer exist (the story
+    /// was edited) stop the replay there, as after any edit.
+    /// </summary>
+    public void LoadBreakpoint(StoryBreakpoint breakpoint)
+    {
+        CancelTravel();
+        _seed = breakpoint.Seed;
+        _history = breakpoint.Choices;
+        ChoiceCount = _history.Count;
+        if (_project?.LastSuccess is { } success)
+        {
+            StartReplay(success);
+        }
+    }
+
+    /// <summary>
     /// Plays the story many times with automatic choices and reports every line no playthrough
     /// reached as a warning. Clicking again while it runs stops it. Any edit stops it too, and clears
     /// the warnings, since reachability may then have changed.

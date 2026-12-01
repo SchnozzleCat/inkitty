@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tools="using:Inkitty.App.ViewModels.Tools"
+             xmlns:controls="using:Inkitty.App.Controls"
+             x:Class="Inkitty.App.Views.Tools.BreakpointsToolView"
+             x:DataType="tools:BreakpointsToolViewModel">
+  <Panel>
+    <DockPanel>
+      <controls:PaneGrip DockPanel.Dock="Top" Dockable="{Binding}" />
+      <StackPanel DockPanel.Dock="Top" Classes="breakpoints-toolbar">
+        <Button Classes="flat" Command="{Binding AddCommand}"
+                ToolTip.Tip="Save where the player is now (its choices and random seed), to come back to it later">
+          <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="icon" Data="{StaticResource IconBreakpoint}" /><TextBlock Text="Add breakpoint" /></StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Top" Classes="placeholder" Text="{Binding Placeholder}" IsVisible="{Binding !HasItems}" />
+      <ListBox x:Name="List"
+               ItemsSource="{Binding Items}"
+               SelectedItem="{Binding SelectedItem}"
+               KeyDown="OnKeyDown"
+               Classes="breakpoints">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="tools:BreakpointItem">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ToolTip.Tip="{Binding Detail}">
+              <TextBox Grid.Column="0" Classes="breakpoint-name" Text="{Binding Name}" PlaceholderText="Name"
+                       ToolTip.Tip="Name of the breakpoint" />
+              <Button Grid.Column="1" Classes="flat breakpoint-line" Content="{Binding Location}"
+                      Command="{Binding $parent[ListBox].((tools:BreakpointsToolViewModel)DataContext).OpenCommand}"
+                      CommandParameter="{Binding}"
+                      ToolTip.Tip="Where it was set. Click to show the line" />
+              <Button Grid.Column="2" Classes="flat" Content="Load"
+                      Command="{Binding $parent[ListBox].((tools:BreakpointsToolViewModel)DataContext).LoadCommand}"
+                      CommandParameter="{Binding}"
+                      ToolTip.Tip="Go back to this point: replay its choices with its random seed" />
+              <Button Grid.Column="3" Classes="flat"
+                      Command="{Binding $parent[ListBox].((tools:BreakpointsToolViewModel)DataContext).DeleteCommand}"
+                      CommandParameter="{Binding}"
+                      ToolTip.Tip="Delete this breakpoint">
+                <Path Classes="icon" Data="{StaticResource IconClose}" />
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </Panel>
+</UserControl>

@@ -240,6 +240,7 @@ public sealed partial class MainWindowViewModel
         Factory.FilesTool.Attach(vm);
         Factory.PlayerTool.Attach(vm);
         Factory.VariablesTool.Attach(vm);
+        Factory.BreakpointsTool.Attach(vm);
         Factory.IssuesTool.HasProject = true;
         Factory.IssuesTool.SetIssues([]);
         Factory.ReferencesTool.Clear();
@@ -277,6 +278,7 @@ public sealed partial class MainWindowViewModel
         Factory.FilesTool.Attach(null);
         Factory.PlayerTool.Attach(null);
         Factory.VariablesTool.Attach(null);
+        Factory.BreakpointsTool.Attach(null);
         Factory.IssuesTool.HasProject = false;
         Factory.IssuesTool.SetIssues([]);
         Factory.ReferencesTool.Clear();
@@ -691,6 +693,9 @@ public sealed partial class MainWindowViewModel
 
     [RelayCommand]
     private void ShowVariables() => Factory.ShowTool(Factory.VariablesTool);
+
+    [RelayCommand]
+    private void ShowBreakpoints() => Factory.ShowTool(Factory.BreakpointsTool);
 
     [RelayCommand]
     private void ShowOutline() => Factory.ShowTool(Factory.OutlineTool);

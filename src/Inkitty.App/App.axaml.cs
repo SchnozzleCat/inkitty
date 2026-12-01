@@ -147,6 +147,11 @@ public partial class App : Application
         ));
         services.AddSingleton<StoryMapToolViewModel>();
         services.AddSingleton<VariablesToolViewModel>();
+        services.AddSingleton(sp => new BreakpointsToolViewModel(
+            sp.GetRequiredService<PlayerToolViewModel>(),
+            sp.GetRequiredService<IMessenger>(),
+            sp.GetRequiredService<ILoggerFactory>()
+        ));
         services.AddSingleton(sp => new OutlineToolViewModel(
             sp.GetRequiredService<IMessenger>(),
             sp.GetRequiredService<IUiDispatcher>(),

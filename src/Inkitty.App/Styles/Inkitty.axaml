@@ -31,6 +31,7 @@
       <StreamGeometry x:Key="IconFloat">M5.5,2.5 L13.5,2.5 L13.5,10.5 L5.5,10.5 Z M2.5,5.5 L2.5,13.5 L10.5,13.5</StreamGeometry>
       <StreamGeometry x:Key="IconPin">M6,2.5 L10,2.5 L9.5,7 L11.5,9 L4.5,9 L6.5,7 Z M8,9 L8,13.5</StreamGeometry>
       <StreamGeometry x:Key="IconClose">M4,4 L12,12 M12,4 L4,12</StreamGeometry>
+      <StreamGeometry x:Key="IconBreakpoint">M8,3 A5,5 0 1 1 7.99,3 Z M8,6 L8,10 M6,8 L10,8</StreamGeometry>
       <StreamGeometry x:Key="IconInclude">M9,2.5 L13.5,2.5 L13.5,13.5 L9,13.5 M2,8 L10,8 M7,5 L10,8 L7,11</StreamGeometry>
 
       <!-- Dock layout: no boxes around panes or the editor, a hairline under the tab strip. -->
@@ -403,7 +404,7 @@
   </Style>
 
   <!-- Issues and Variables: the list sits on the pane's background, like the filter bar above it. -->
-  <Style Selector="ListBox.issues, ListBox.variables, ListBox.references">
+  <Style Selector="ListBox.issues, ListBox.variables, ListBox.references, ListBox.breakpoints">
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
@@ -643,6 +644,34 @@
   </Style>
 
   <!-- Player -->
+  <!-- Breakpoints -->
+  <Style Selector="StackPanel.breakpoints-toolbar">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="2" />
+    <Setter Property="Margin" Value="6,6,6,2" />
+  </Style>
+  <Style Selector="ListBox.breakpoints ListBoxItem">
+    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="MinHeight" Value="0" />
+  </Style>
+  <!-- The name reads as plain text until it's hovered or edited. -->
+  <Style Selector="TextBox.breakpoint-name">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="TextBox.breakpoint-name:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+  </Style>
+  <Style Selector="Button.breakpoint-line">
+    <Setter Property="FontFamily" Value="fonts:Inkitty#JetBrains Mono, monospace" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Opacity" Value="0.75" />
+  </Style>
+
   <Style Selector="StackPanel.player-toolbar">
     <Setter Property="Orientation" Value="Horizontal" />
     <Setter Property="Spacing" Value="2" />
