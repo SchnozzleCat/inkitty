@@ -94,7 +94,10 @@ public sealed class InkCompilerService : IInkCompilerService
         }
 
         var graph = compiler.parsedStory is { } parsedStory
-            ? SafeBuildGraph(parsedStory, snapshot, ResolveFile)
+            ? SafeBuildGraph(parsedStory, snapshot, ResolveFile, StoryGraphDetail.Overview, story)
+            : StoryGraph.Empty;
+        var detailedGraph = compiler.parsedStory is { } parsedAgain
+            ? SafeBuildGraph(parsedAgain, snapshot, ResolveFile, StoryGraphDetail.Turns, story)
             : StoryGraph.Empty;
 
         stopwatch.Stop();
@@ -102,10 +105,12 @@ public sealed class InkCompilerService : IInkCompilerService
             ? new CompileSucceeded(generation, snapshot, issues, symbols, stopwatch.Elapsed, story)
             {
                 Graph = graph,
+                DetailedGraph = detailedGraph,
             }
             : new CompileFailed(generation, snapshot, issues, symbols, stopwatch.Elapsed)
             {
                 Graph = graph,
+                DetailedGraph = detailedGraph,
             };
     }
 
@@ -128,12 +133,23 @@ public sealed class InkCompilerService : IInkCompilerService
     private static StoryGraph SafeBuildGraph(
         Ink.Parsed.Story parsed,
         ProjectSnapshot snapshot,
-        Func<string?, string?> resolveFile
+        Func<string?, string?> resolveFile,
+        StoryGraphDetail detail,
+        Ink.Runtime.Story? story
     )
     {
         try
         {
-            return StoryGraphBuilder.Build(parsed, snapshot.MainFile, resolveFile, snapshot.TextOf);
+            // The detailed graph reads where weaves fall through from the runtime hierarchy, which only
+            // exists (complete) when the story compiled.
+            return StoryGraphBuilder.Build(
+                parsed,
+                snapshot.MainFile,
+                resolveFile,
+                snapshot.TextOf,
+                detail,
+                runtimeBuilt: story is not null
+            );
         }
         catch (Exception)
         {

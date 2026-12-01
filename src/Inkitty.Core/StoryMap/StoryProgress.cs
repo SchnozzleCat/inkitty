@@ -38,7 +38,7 @@ public sealed class StoryProgress
     public static StoryProgress Empty { get; } =
         new([], [], new Dictionary<string, int>(), null, [], [], hasEnded: false);
 
-    /// <summary>Knots/stitches in the order the playthrough entered them (repeats kept, consecutive duplicates collapsed).</summary>
+    /// <summary>Nodes (knots/stitches, and gathers/choices in a detailed graph) in the order the playthrough entered them (repeats kept, consecutive duplicates collapsed).</summary>
     public IReadOnlyList<string> Path { get; }
 
     /// <summary>How many times each visited knot/stitch was entered.</summary>
@@ -136,8 +136,8 @@ public sealed class StoryProgress
         foreach (var node in graph.Nodes)
         {
             var count =
-                node.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch && visitCount is not null
-                    ? visitCount(node.Id)
+                node.VisitCountPath is { } countPath && visitCount is not null
+                    ? visitCount(countPath)
                     : 0;
             count = Math.Max(count, path.Count(p => p == node.Id));
             if (count > 0)
@@ -155,6 +155,12 @@ public sealed class StoryProgress
         if (filled.Count > 0 && filled[^1] == StoryGraph.EndId)
         {
             counts[StoryGraph.EndId] = 1;
+        }
+
+        // Tunnel exits show nothing of their own: they're visited as often as the path went through them.
+        foreach (var exit in filled.Where(id => StoryGraph.TunnelOfExit(id) is not null).Distinct())
+        {
+            counts[exit] = filled.Count(id => id == exit);
         }
 
         return new StoryProgress(filled, takenEdges, counts, current, trail, offered, ended);
@@ -213,9 +219,34 @@ public sealed class StoryProgress
             }
         }
 
+        // Leaving a tunnel goes through the "->->" it was left by: one written in the part of the tunnel
+        // the story was last in, or failing that (it was left from a part that showed nothing) any in that
+        // tunnel that was visited. A tunnel left by "->-> target", or by ending, has none.
+        void Exit(Frame frame, string from)
+        {
+            var tunnel = frame.Tunnels[^1];
+            var exits = graph
+                .Edges.Where(e =>
+                    e.Kind == StoryEdgeKind.ExitTunnel && StoryGraph.TunnelOfExit(e.To) == tunnel
+                )
+                .ToList();
+            if (
+                (
+                    exits.FirstOrDefault(e => e.From == from)
+                    ?? exits.FirstOrDefault(e => e.From != tunnel && counts.ContainsKey(e.From))
+                    ?? exits.FirstOrDefault(e => e.From == tunnel)
+                ) is
+                { } exit
+            )
+            {
+                taken.Add((exit.From, exit.To, exit.ViaKey));
+                filled.Add(exit.To);
+            }
+        }
+
         // Back out of one or more tunnels (an inner one can return into an outer one that then returns
         // without output of its own), to the first caller that goes on to `to`.
-        bool Return(string to)
+        bool Return(string from, string to)
         {
             var depth = 0;
             foreach (var frame in stack)
@@ -228,9 +259,18 @@ public sealed class StoryProgress
                     continue;
                 }
 
+                // Each tunnel left on the way returns through its "->->"; the innermost from where the story
+                // was, the rest from whichever part of them called the next one in.
                 for (var i = after is null ? depth : depth - 1; i > 0; i--)
                 {
-                    stack.Pop();
+                    var left = stack.Pop();
+                    Exit(left, from);
+                    from = left.Caller;
+                }
+
+                if (after is not null)
+                {
+                    Exit(frame, from);
                 }
 
                 if ((after ?? onwards) is { } edge)
@@ -251,13 +291,14 @@ public sealed class StoryProgress
 
             if (frame is not null && FindAfter(graph, frame, to) is { } next)
             {
+                Exit(frame, from);
                 Take(next); // out of a tunnel, on to the next part of the caller's line
             }
             else if (DirectEdge(graph, from, to) is { } direct)
             {
                 Take(direct);
             }
-            else if (Return(to))
+            else if (Return(from, to))
             {
                 // back from the tunnel(s), maybe then straight on somewhere without output
             }
@@ -285,8 +326,30 @@ public sealed class StoryProgress
                 Take(end);
                 filled.Add(StoryGraph.EndId);
             }
-            else if (Return(StoryGraph.EndId))
+            else if (Return(filled[^1], StoryGraph.EndId))
             {
+                filled.Add(StoryGraph.EndId);
+            }
+            else if (
+                ShortestVisitedChain(outgoing, filled[^1], StoryGraph.EndId, counts) is { } chain
+            )
+            {
+                // Through nodes that showed nothing on the way out (e.g. a gather that's just "- -> END").
+                var from = filled[^1];
+                foreach (
+                    var (a, b) in ((IEnumerable<string>)[from, .. chain]).Zip([
+                        .. chain,
+                        StoryGraph.EndId,
+                    ])
+                )
+                {
+                    if (DirectEdge(graph, a, b) is { } link)
+                    {
+                        Take(link);
+                    }
+                }
+
+                filled.AddRange(chain);
                 filled.Add(StoryGraph.EndId);
             }
         }

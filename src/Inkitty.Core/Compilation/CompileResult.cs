@@ -18,6 +18,9 @@ public closed record CompileResult(
 
     /// <summary>Knot/stitch flow of the story (partial if compilation failed).</summary>
     public StoryGraph Graph { get; init; } = StoryGraph.Empty;
+
+    /// <summary>The same flow turn by turn: every choice and gather is a node too.</summary>
+    public StoryGraph DetailedGraph { get; init; } = StoryGraph.Empty;
 }
 
 /// <summary>Compiled successfully (possibly with warnings); <see cref="Story"/> is ready to play.</summary>

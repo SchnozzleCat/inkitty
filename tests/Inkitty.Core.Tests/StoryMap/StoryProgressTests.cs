@@ -44,6 +44,135 @@ public class StoryProgressTests
         return (StoryProgress.Build(compiled.Graph, events, session.VisitCount), compiled.Graph);
     }
 
+    private static (StoryProgress Progress, StoryGraph Graph) PlayTurns(
+        string story,
+        params int[] choices
+    )
+    {
+        var snapshot = InMemoryProject.OneFile(story);
+        var compiled = (CompileSucceeded)new InkCompilerService().Compile(snapshot);
+        using var session = new PlaySession(compiled.Story, snapshot);
+        List<StoryEvent> events = [.. session.ContinueUntilChoice(PlaybackBudget.Default)];
+        foreach (var choice in choices)
+        {
+            events.Add(session.Choose(choice));
+            events.AddRange(session.ContinueUntilChoice(PlaybackBudget.Default));
+        }
+
+        return (
+            StoryProgress.Build(compiled.DetailedGraph, events, session.VisitCount),
+            compiled.DetailedGraph
+        );
+    }
+
+    [Test]
+    public async Task Turns_go_through_the_tunnel_exit_each_return_was_made_by()
+    {
+        var (progress, graph) = PlayTurns(
+            """
+            -> hub
+            === hub ===
+            Hub.
+            * [Fight] -> fight -> hub.after
+            * [Rest] -> END
+            = after
+            After the fight.
+            * [Done] -> END
+            === fight ===
+            You fight.
+            * [Win] You win.
+                ->->
+            * [Lose] You lose.
+                -> hospital ->
+                ->->
+            === hospital ===
+            Patched up.
+            ->->
+            """,
+            0,
+            1
+        );
+
+        // Each "->->" has an exit of its own.
+        await Assert.That(graph.Find("fight/->->1")!.Kind).IsEqualTo(StoryNodeKind.TunnelExit);
+        await Assert
+            .That(
+                graph
+                    .Edges.Where(e => e.Kind == StoryEdgeKind.ExitTunnel)
+                    .Select(e => $"{e.From}->{e.To}")
+            )
+            .IsEquivalentTo([
+                "fight/c1->fight/->->1",
+                "fight/c2->fight/->->2",
+                "hospital->hospital/->->1",
+            ]);
+
+        // Lose: into the hospital and out, then out of the fight from the "->->" under Lose.
+        await Assert
+            .That(progress.Path)
+            .IsEquivalentTo([
+                "hub",
+                "hub/c1",
+                "fight",
+                "fight/c2",
+                "hospital",
+                "hospital/->->1",
+                "fight/->->2",
+                "hub.after",
+            ]);
+        await Assert.That(progress.TookEdge("hospital", "hospital/->->1")).IsTrue();
+        await Assert.That(progress.TookEdge("fight/c2", "fight/->->2")).IsTrue();
+        await Assert.That(progress.WasVisited("fight/->->1")).IsFalse(); // Win wasn't taken
+        await Assert.That(progress.TookEdge("hub/c1", "hub.after", "fight")).IsTrue();
+    }
+
+    [Test]
+    public async Task Turns_follow_the_playthrough_through_gathers_and_choices()
+    {
+        var (progress, _) = PlayTurns(
+            """
+            -> hub
+            === hub ===
+            You stand at a fork.
+            * [Left] Left you go.
+            * [Right] Right you go.
+                * * [Fast] Quickly.
+                * * [Slow] Slowly.
+                - - (arrived) Either way, you arrive.
+            - Back together.
+            * [Done] -> ending
+            === ending ===
+            The end.
+            - -> END
+            """,
+            1,
+            0,
+            0
+        );
+
+        await Assert
+            .That(progress.Path)
+            .IsEquivalentTo([
+                "hub",
+                "hub/c2",
+                "hub/c3",
+                "hub.arrived",
+                "hub/g1",
+                "hub/c5",
+                "ending",
+                "ending/g1",
+                StoryGraph.EndId,
+            ]);
+        await Assert.That(progress.TookEdge("hub", "hub/c2")).IsTrue();
+        await Assert.That(progress.TookEdge("hub/c2", "hub/c3")).IsTrue();
+        await Assert.That(progress.TookEdge("hub/c3", "hub.arrived")).IsTrue();
+        await Assert.That(progress.TookEdge("hub.arrived", "hub/g1")).IsTrue();
+        await Assert.That(progress.TookEdge("hub/c5", "ending")).IsTrue(); // "Done" shows nothing itself
+        await Assert.That(progress.WasVisited("hub/c1")).IsFalse(); // Left wasn't taken
+        await Assert.That(progress.VisitCount("hub/g1")).IsEqualTo(1);
+        await Assert.That(progress.WasVisited("ending/g1")).IsTrue(); // silent, but passed through to END
+    }
+
     [Test]
     public async Task Fresh_story_is_at_the_start()
     {

@@ -8,12 +8,14 @@ using MsaglPoint = Microsoft.Msagl.Core.Geometry.Point;
 namespace Inkitty.App.StoryMap;
 
 /// <summary>A positioned knot/stitch box, in map coordinates.</summary>
+/// <param name="Effects">The effects listed in the box (see <see cref="StoryNode.Effects"/>); null if they aren't shown.</param>
 public sealed record MapNode(
     string Id,
     string Title,
     string? Subtitle,
     StoryNodeKind Kind,
-    Rect Bounds
+    Rect Bounds,
+    IReadOnlyList<string>? Effects = null
 );
 
 /// <summary>One piece of an edge's route.</summary>
@@ -110,9 +112,45 @@ public static class StoryMapLayoutEngine
             _ => node.Title,
         };
 
-    /// <summary>Stitches show their knot underneath, as one graph can have many stitches with the same name.</summary>
+    /// <summary>A gather with no text or label of its own: drawn without a title, just its knot or stitch.</summary>
+    public static bool IsBlank(StoryNode node) =>
+        node.Kind == StoryNodeKind.Gather && node.Title.Length == 0;
+
+    /// <summary>The effects a node lists: at most <see cref="MaxEffects"/>, then how many more.</summary>
+    public static IReadOnlyList<string>? EffectsOf(StoryNode node)
+    {
+        if (node.Effects is not { Count: > 0 } effects)
+        {
+            return null;
+        }
+
+        static string Shorten(string effect) =>
+            effect.Length > MaxEffectLength
+                ? effect[..(MaxEffectLength - 1)].TrimEnd() + "…"
+                : effect;
+        return effects.Count <= MaxEffects
+            ? [.. effects.Select(Shorten)]
+            :
+            [
+                .. effects.Take(MaxEffects - 1).Select(Shorten),
+                $"… {effects.Count - MaxEffects + 1} more",
+            ];
+    }
+
+    public const int MaxEffects = 6;
+
+    public const int MaxEffectLength = 36;
+
+    /// <summary>
+    /// Stitches show their knot underneath, as one graph can have many stitches with the same name; gathers
+    /// and choices show their knot or stitch.
+    /// </summary>
     public static string? SubtitleOf(StoryNode node) =>
-        node.Kind == StoryNodeKind.Stitch ? node.Parent : null;
+        node.Kind is StoryNodeKind.Stitch or StoryNodeKind.Gather or StoryNodeKind.Choice
+        && node.Parent is { } parent
+        && parent != StoryGraph.StartId
+            ? parent
+            : null;
 
     public static StoryMapLayout Compute(
         StoryGraph graph,
@@ -184,7 +222,8 @@ public static class StoryMapLayoutEngine
                     TitleOf(node),
                     SubtitleOf(node),
                     node.Kind,
-                    new Rect(Map(bounds.LeftTop), Map(bounds.RightBottom))
+                    new Rect(Map(bounds.LeftTop), Map(bounds.RightBottom)),
+                    EffectsOf(node)
                 )
             );
         }

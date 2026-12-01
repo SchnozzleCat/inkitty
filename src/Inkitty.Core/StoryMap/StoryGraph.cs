@@ -3,6 +3,19 @@ using Inkitty.Core.Symbols;
 
 namespace Inkitty.Core.StoryMap;
 
+/// <summary>How finely a <see cref="StoryGraph"/> divides the story.</summary>
+public enum StoryGraphDetail
+{
+    /// <summary>One node per knot and stitch.</summary>
+    Overview,
+
+    /// <summary>
+    /// One node per turn as well: each choice and each gather gets a node, so the flow inside a knot or
+    /// stitch is visible.
+    /// </summary>
+    Turns,
+}
+
 public enum StoryNodeKind
 {
     /// <summary>Top-level content before the first knot.</summary>
@@ -10,8 +23,20 @@ public enum StoryNodeKind
     Knot,
     Stitch,
 
+    /// <summary>A gather (<c>- ...</c>), in the detailed (turn-by-turn) graph only.</summary>
+    Gather,
+
+    /// <summary>A choice (<c>* ...</c> / <c>+ ...</c>), in the detailed (turn-by-turn) graph only.</summary>
+    Choice,
+
     /// <summary>A shared node for every <c>-> END</c> / <c>-> DONE</c>.</summary>
     End,
+
+    /// <summary>
+    /// Where a tunnel returns to its caller: one per plain <c>->-></c>, in the detailed graph only. Its id is
+    /// <see cref="StoryGraph.ExitIdOf"/> the tunnel, and its <see cref="StoryNode.Parent"/> is the tunnel.
+    /// </summary>
+    TunnelExit,
 }
 
 public enum StoryEdgeKind
@@ -39,24 +64,58 @@ public enum StoryEdgeKind
     /// <summary><c>->-> target</c>: leaving a tunnel for somewhere other than its caller.</summary>
     TunnelOnwards,
 
+    /// <summary>A plain <c>->-></c>: returning from a tunnel to its caller, drawn into the tunnel's exit node.</summary>
+    ExitTunnel,
+
     /// <summary><c>&lt;- target</c></summary>
     Thread,
 
     /// <summary>A knot with no content of its own flows into its first stitch.</summary>
     Auto,
+
+    /// <summary>
+    /// In the detailed graph: content that runs on into the next gather without a divert (a gather
+    /// with no choices before it, or a loose end of a weave).
+    /// </summary>
+    FallThrough,
 }
 
-/// <summary>A knot or stitch (or the start/end of the story).</summary>
-/// <param name="Id">Dotted ink path (<c>forest</c>, <c>forest.clearing</c>), or <see cref="StoryGraph.StartId"/>/<see cref="StoryGraph.EndId"/>.</param>
-/// <param name="Range">The name in the source, for navigation.</param>
-/// <param name="Parent">The knot of a stitch.</param>
+/// <summary>A knot or stitch (or the start/end of the story); in the detailed graph also choices and gathers.</summary>
+/// <param name="Id">
+/// Dotted ink path (<c>forest</c>, <c>forest.clearing</c>, <c>forest.top</c> for a labelled gather), or
+/// <see cref="StoryGraph.StartId"/>/<see cref="StoryGraph.EndId"/>. Unlabelled gathers and choices are
+/// numbered within their knot or stitch: <c>forest/g1</c>, <c>forest/c2</c>.
+/// </param>
+/// <param name="Range">The name (or the gather/choice) in the source, for navigation.</param>
+/// <param name="Parent">The knot of a stitch; the knot or stitch of a gather or choice.</param>
+/// <param name="RuntimePath">
+/// For gathers and choices, the ink runtime path of their content, for following the playthrough and
+/// reading visit counts; null otherwise (knots and stitches are found by name).
+/// </param>
+/// <param name="Effects">
+/// What the node does besides telling the story, as written and in source order: variable changes
+/// (<c>x = 5</c>, <c>coins++</c>, <c>temp y = f()</c>) and function calls on their own line (<c>f()</c>).
+/// Those in its stitches, or in its choices and gathers in the detailed graph, belong to them instead.
+/// </param>
 public sealed record StoryNode(
     string Id,
     string Title,
     StoryNodeKind Kind,
     SourceRange? Range,
-    string? Parent = null
-);
+    string? Parent = null,
+    string? RuntimePath = null,
+    IReadOnlyList<string>? Effects = null
+)
+{
+    /// <summary>The runtime path whose visit count is this node's (null for the start and end).</summary>
+    public string? VisitCountPath =>
+        Kind switch
+        {
+            StoryNodeKind.Knot or StoryNodeKind.Stitch => Id,
+            StoryNodeKind.Gather or StoryNodeKind.Choice => RuntimePath,
+            _ => null,
+        };
+}
 
 /// <summary>A way the story can move from one node to another.</summary>
 /// <param name="Range">Where the divert (or choice) is written.</param>
@@ -99,7 +158,7 @@ public sealed record StoryEdge(
 }
 
 /// <summary>
-/// The flow of a story at knot/stitch level: which knots can lead to which, and through which choices.
+/// The flow of a story at knot/stitch level (or, in the detailed graph, gather/choice level): which knots can lead to which, and through which choices.
 /// Built from the compiler's parsed hierarchy; variable diverts (<c>-> some_var</c>) can't be known statically and are left out.
 /// </summary>
 public sealed class StoryGraph
@@ -107,12 +166,32 @@ public sealed class StoryGraph
     public const string StartId = "(start)";
     public const string EndId = "(end)";
 
+    private const string ExitMarker = "/->->";
+
+    /// <summary>The id of a tunnel's <paramref name="n"/>th <see cref="StoryNodeKind.TunnelExit"/> node (from 1, in source order).</summary>
+    public static string ExitIdOf(string tunnel, int n) => $"{tunnel}{ExitMarker}{n}";
+
+    /// <summary>The tunnel an exit node (<see cref="ExitIdOf"/>) belongs to, or null if it isn't one.</summary>
+    public static string? TunnelOfExit(string id) =>
+        id.LastIndexOf(ExitMarker, StringComparison.Ordinal) is var at and > 0
+        && id[(at + ExitMarker.Length)..] is { Length: > 0 } n
+        && n.All(char.IsAsciiDigit)
+            ? id[..at]
+            : null;
+
     private readonly FrozenDictionary<string, StoryNode> _byId;
+
+    /// <summary>Gathers and choices (detailed graphs only), by <see cref="StoryNode.RuntimePath"/>.</summary>
+    private readonly FrozenDictionary<string, string> _byRuntimePath;
 
     public StoryGraph(IEnumerable<StoryNode> nodes, IEnumerable<StoryEdge> edges)
     {
         Nodes = [.. nodes.DistinctBy(n => n.Id)];
         _byId = Nodes.ToFrozenDictionary(n => n.Id);
+        _byRuntimePath = Nodes
+            .Where(n => n.RuntimePath is not null)
+            .DistinctBy(n => n.RuntimePath)
+            .ToFrozenDictionary(n => n.RuntimePath!, n => n.Id);
         Edges =
         [
             .. edges
@@ -126,7 +205,10 @@ public sealed class StoryGraph
         StructureKey = string.Join(
             '\n',
             [
-                .. Nodes.Select(n => n.Id),
+                .. Nodes.Select(n =>
+                    (n.Title == n.Id ? n.Id : $"{n.Id}|{n.Title}")
+                    + (n.Effects is { Count: > 0 } e ? $"|{string.Join('\u001f', e)}" : "")
+                ),
                 "--",
                 .. Edges.Select(e =>
                     $"{e.From}>{e.To}:{e.Kind}:{e.Label}:{e.Condition}:{e.ViaKey}"
@@ -142,8 +224,8 @@ public sealed class StoryGraph
     public IReadOnlyList<StoryEdge> Edges { get; }
 
     /// <summary>
-    /// Identifies the shape of the graph (nodes, edges and labels, not source positions), so a view
-    /// only re-lays out when the structure actually changed.
+    /// Identifies the shape of the graph (nodes, edges, labels and effects, not source positions), so a
+    /// view only re-lays out when the structure actually changed.
     /// </summary>
     public string StructureKey { get; }
 
@@ -153,13 +235,35 @@ public sealed class StoryGraph
 
     /// <summary>
     /// Maps a runtime path (e.g. <c>forest.clearing.2</c>, <c>town.square.0.c-1</c>, <c>0.3</c>) to the
-    /// knot or stitch it is in. Returns null for content in functions.
+    /// node it is in: in a detailed graph the innermost gather or choice containing it, otherwise the knot
+    /// or stitch. Returns null for content in functions.
     /// </summary>
     public string? NodeForRuntimePath(string? runtimePath)
     {
         if (string.IsNullOrEmpty(runtimePath))
         {
             return null;
+        }
+
+        // Gathers and choices nest (an auto-entered gather sits inside the content before it, a choice's
+        // content inside the gather that offers it), so the longest containing path is the innermost.
+        if (_byRuntimePath.Count > 0)
+        {
+            for (var prefix = runtimePath; ; )
+            {
+                if (_byRuntimePath.TryGetValue(prefix, out var section))
+                {
+                    return section;
+                }
+
+                var dot = prefix.LastIndexOf('.');
+                if (dot <= 0)
+                {
+                    break;
+                }
+
+                prefix = prefix[..dot];
+            }
         }
 
         // The leading named components are knot[.stitch]; indices and weave names follow.

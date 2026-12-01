@@ -30,9 +30,10 @@ public sealed partial class StoryMapToolViewModel : Tool
         _player.PropertyChanged += OnPlayerPropertyChanged;
     }
 
-    public StoryGraph Graph => _player.Graph;
+    /// <summary>The graph on show: every turn (knots, stitches, choices and gathers), with what each one does.</summary>
+    public StoryGraph Graph => _player.DetailedGraph;
 
-    public StoryProgress Progress => _player.Progress;
+    public StoryProgress Progress => _player.DetailedProgress;
 
     public bool HasProject => _player.HasProject;
 
@@ -44,11 +45,13 @@ public sealed partial class StoryMapToolViewModel : Tool
     {
         get
         {
-            var knots = Graph.Nodes.Count(n =>
+            // Knots and stitches only: choices and gathers are steps within them.
+            var knots = _player.Graph.Nodes.Count(n =>
                 n.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch
             );
-            var visited = Graph.Nodes.Count(n =>
-                n.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch && Progress.WasVisited(n.Id)
+            var visited = _player.Graph.Nodes.Count(n =>
+                n.Kind is StoryNodeKind.Knot or StoryNodeKind.Stitch
+                && _player.Progress.WasVisited(n.Id)
             );
             return knots == 0 ? string.Empty : $"{visited} of {knots} visited";
         }
@@ -84,6 +87,7 @@ public sealed partial class StoryMapToolViewModel : Tool
         switch (e.PropertyName)
         {
             case nameof(PlayerToolViewModel.Graph):
+            case nameof(PlayerToolViewModel.DetailedGraph):
                 OnPropertyChanged(nameof(Graph));
                 OnPropertyChanged(nameof(Summary));
                 break;
@@ -91,6 +95,7 @@ public sealed partial class StoryMapToolViewModel : Tool
                 OnPropertyChanged(nameof(HasProject));
                 break;
             case nameof(PlayerToolViewModel.Progress):
+            case nameof(PlayerToolViewModel.DetailedProgress):
                 OnPropertyChanged(nameof(Progress));
                 OnPropertyChanged(nameof(Summary));
                 break;

@@ -51,10 +51,12 @@ public class StoryMapTests
             await Choose(player, "forest");
             await Choose(player, "Light a torch");
 
-            // forest -> clearing -> town.square, with the silent "town" knot skipped (it's diverted past).
+            // forest -> its "light" choice -> clearing -> town.square, with the silent "town" knot skipped
+            // (it's diverted past).
             await Assert.That(map.Progress.CurrentNode).IsEqualTo("town.square");
             await Assert.That(player.LocationText).IsEqualTo("town › square");
-            await Assert.That(map.Progress.TookEdge("forest", "forest.clearing")).IsTrue();
+            await Assert.That(map.Progress.TookEdge("forest", "forest.light")).IsTrue();
+            await Assert.That(map.Progress.TookEdge("forest.light", "forest.clearing")).IsTrue();
             await Assert.That(map.Progress.WasVisited("forest.clearing")).IsTrue();
             await Assert.That(map.Progress.WasVisited("light_torch")).IsFalse();
             await Assert.That(map.Summary).IsEqualTo("5 of 6 visited"); // all but light_torch ("town" is passed through)
@@ -68,6 +70,45 @@ public class StoryMapTests
                     )
                 )
                 .IsTrue();
+            await Assert.That(control.Progress).IsSameReferenceAs(map.Progress);
+        });
+
+    [Test]
+    public async Task Map_shows_every_turn_and_what_each_one_does() =>
+        await HeadlessSession.Run(async () =>
+        {
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(
+                TestProjects.Write(
+                    """
+                    VAR coins = 0
+                    -> hub
+                    === hub ===
+                    ~ coins++
+                    * [Left] Left.
+                    * [Right] Right.
+                    - Together again. -> END
+                    """
+                )
+            );
+            var map = app.Shell.Factory.StoryMapTool;
+            var control = MapControl(app)!;
+
+            await Assert.That(map.Graph.Find("hub/g1")?.Kind).IsEqualTo(StoryNodeKind.Gather);
+            await Assert.That(map.Graph.Find("hub/c2")?.Title).IsEqualTo("Right");
+            await Assert
+                .That(
+                    await UiTestHelpers.WaitUntil(() =>
+                        control.MapLayout.Find("hub/g1") is not null
+                    )
+                )
+                .IsTrue();
+            await Assert.That(control.MapLayout.Find("hub")!.Effects!).IsEquivalentTo(["coins++"]);
+            await Assert.That(map.Summary).IsEqualTo("1 of 1 visited"); // knots and stitches only
+
+            await Choose(app.Shell.Factory.PlayerTool, "Right");
+            await Assert.That(map.Progress.TookEdge("hub", "hub/c2")).IsTrue();
+            await Assert.That(map.Progress.TookEdge("hub/c2", "hub/g1")).IsTrue();
             await Assert.That(control.Progress).IsSameReferenceAs(map.Progress);
         });
 
@@ -296,11 +337,12 @@ public class StoryMapTests
             await app.OpenAsync(TestProjects.WriteMultiFile());
             var graph = app.Shell.Factory.StoryMapTool.Graph;
 
-            // main.ink: * {has_torch} [Light the torch first] -> light_torch
-            var torch = graph.Edges.Single(e => e.To == "light_torch");
+            // main.ink: * {has_torch} [Light the torch first] -> light_torch. The choice is a node (titled
+            // with its text), so the condition is on the way into it.
+            var torch = graph.Edges.Single(e => e.To == "start/c3");
             await Assert.That(torch.Condition).IsEqualTo("{has_torch}");
-            await Assert.That(torch.Label).IsEqualTo("Light the torch first");
-            var plain = graph.Edges.Single(e => e.From == "start" && e.To == "forest");
+            await Assert.That(graph.Find("start/c3")!.Title).IsEqualTo("Light the torch first");
+            var plain = graph.Edges.Single(e => e.From == "start" && e.To == "start/c1");
             await Assert.That(plain.IsConditional).IsFalse();
 
             var control = MapControl(app)!;
@@ -311,9 +353,9 @@ public class StoryMapTests
                     )
                 )
                 .IsTrue();
-            var drawnTorch = control.MapLayout.Edges.Single(e => e.To == "light_torch");
+            var drawnTorch = control.MapLayout.Edges.Single(e => e.To == "start/c3");
             var drawnPlain = control.MapLayout.Edges.Single(e =>
-                e.From == "start" && e.To == "forest"
+                e.From == "start" && e.To == "start/c1"
             );
 
             await Assert.That(drawnTorch.Condition).IsEqualTo("{has_torch}");
@@ -440,20 +482,33 @@ public class StoryMapTests
                 .That(await UiTestHelpers.WaitUntil(() => control.MapLayout.Edges.Count > 0))
                 .IsTrue();
 
+            // Called from each "Throw" choice, and each carries on in its own knot/stitch afterwards. Its
+            // "->->" goes to an exit node of its own, not back to either caller.
             var yarn = StoryMapControl.TunnelEdges(control.MapLayout.Edges, "cat.yarnthrow")!;
             await Assert
                 .That(yarn.Select(e => $"{e.From}->{e.To}:{e.Kind}").Order())
                 .IsEquivalentTo([
-                    "cat->cat.yarnthrow:Tunnel",
-                    "cat.attracted->cat.yarnthrow:Tunnel",
+                    "cat.attracted/c1->cat.attracted:AfterTunnel",
+                    "cat.attracted/c1->cat.yarnthrow:Tunnel",
+                    "cat.yarnthrow->cat.yarnthrow/->->1:ExitTunnel",
+                    "cat/c1->cat.yarnthrow:Tunnel",
+                    "cat/c1->cat:AfterTunnel",
                 ]);
             await Assert
-                .That(control.MapLayout.Edges.Any(e => e.From == "cat.yarnthrow"))
-                .IsFalse();
+                .That(
+                    control.MapLayout.Edges.Where(e => e.From == "cat.yarnthrow").Select(e => e.To)
+                )
+                .IsEquivalentTo(["cat.yarnthrow/->->1"]);
+            await Assert
+                .That(control.MapLayout.Find("cat.yarnthrow/->->1")!.Title)
+                .IsEqualTo("Exit Tunnel");
+            await Assert
+                .That(StoryMapControl.TunnelEdges(control.MapLayout.Edges, "cat.yarnthrow/->->1"))
+                .IsEquivalentTo(yarn); // hovering the exit picks the tunnel out too
 
             // The pointer on a tunnel line finds it.
             var call = control.MapLayout.Edges.Single(e =>
-                e.From == "cat.attracted" && e.To == "cat.yarnthrow"
+                e.From == "cat.attracted/c1" && e.To == "cat.yarnthrow"
             );
             var middle = call.Route[call.Route.Count / 2];
             await Assert.That(control.HitTestTunnelEdge(middle.End, 2)).IsEqualTo(call);

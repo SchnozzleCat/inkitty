@@ -9,6 +9,23 @@ public class StoryGraphBuilderTests
     private static StoryGraph Graph(params (string Path, string Text)[] files) =>
         new InkCompilerService().Compile(InMemoryProject.Snapshot(files)).Graph;
 
+    private static StoryGraph Turns(string story) =>
+        new InkCompilerService().Compile(InMemoryProject.OneFile(story)).DetailedGraph;
+
+    private const string Weave = """
+        -> hub
+        === hub ===
+        You stand at a fork.
+        * [Left] Left you go.
+        * [Right] Right you go.
+            * * [Fast] Quickly.
+            * * [Slow] Slowly.
+            - - (arrived) Either way, you arrive.
+        - Back together.
+        * [Again] -> hub
+        * [Done] -> END
+        """;
+
     private static string[] EdgeList(StoryGraph graph) =>
         [
             .. graph
@@ -415,5 +432,160 @@ public class StoryGraphBuilderTests
             .That(ConditionsTo("c"))
             .IsEquivalentTo(["(always)", "(always)", "{coins > 3}"]);
         await Assert.That(graph.Edges.Single(e => e.Label == "Plain").IsConditional).IsFalse();
+    }
+
+    [Test]
+    public async Task Overview_has_no_gathers_or_choices()
+    {
+        var graph = Graph(("main.ink", Weave));
+
+        await Assert
+            .That(graph.Nodes.Select(n => n.Id))
+            .IsEquivalentTo(["(start)", "hub", "(end)"]);
+    }
+
+    [Test]
+    public async Task Turns_give_every_choice_and_gather_a_node()
+    {
+        var graph = Turns(Weave);
+
+        await Assert
+            .That(graph.Nodes.Select(n => $"{n.Id}:{n.Kind}:{n.Title}"))
+            .IsEquivalentTo([
+                "(start):Start:Beginning",
+                "hub:Knot:hub",
+                "hub/c1:Choice:Left",
+                "hub/c2:Choice:Right",
+                "hub/c3:Choice:Fast",
+                "hub/c4:Choice:Slow",
+                "hub.arrived:Gather:Either way, you arrive.",
+                "hub/g1:Gather:Back together.",
+                "hub/c5:Choice:Again",
+                "hub/c6:Choice:Done",
+                "(end):End:END",
+            ]);
+        await Assert.That(graph.Find("hub/g1")!.Parent).IsEqualTo("hub");
+        await Assert.That(graph.Find("hub/g1")!.Range!.Value.Line).IsEqualTo(9);
+        await Assert
+            .That(EdgeList(graph))
+            .IsEquivalentTo([
+                "(start)->hub:Divert",
+                "hub->hub/c1:Choice",
+                "hub->hub/c2:Choice",
+                "hub/c1->hub/g1:FallThrough", // a choice that runs out falls through to the gather
+                "hub/c2->hub/c3:Choice",
+                "hub/c2->hub/c4:Choice",
+                "hub/c3->hub.arrived:FallThrough",
+                "hub/c4->hub.arrived:FallThrough",
+                "hub.arrived->hub/g1:FallThrough",
+                "hub/g1->hub/c5:Choice",
+                "hub/g1->hub/c6:Choice",
+                "hub/c5->hub:Divert",
+                "hub/c6->(end):Divert",
+            ]);
+    }
+
+    [Test]
+    public async Task Turns_run_on_into_gathers_without_choices_before_them()
+    {
+        var graph = Turns(
+            """
+            -> a
+            === a ===
+            First.
+            - Second.
+            - (third) Third. -> END
+            """
+        );
+
+        await Assert
+            .That(EdgeList(graph))
+            .IsEquivalentTo([
+                "(start)->a:Divert",
+                "a->a/g1:FallThrough",
+                "a/g1->a.third:FallThrough",
+                "a.third->(end):Divert",
+            ]);
+    }
+
+    [Test]
+    public async Task Turns_divert_to_labels_lead_to_their_gather()
+    {
+        var graph = Turns(
+            """
+            -> a
+            === a ===
+            - (top) Top.
+            * [Loop] -> top
+            * [Other] -> b.mid
+            === b ===
+            Before.
+            * [Pick] Picked.
+            - (mid) Middle. -> END
+            """
+        );
+
+        await Assert.That(EdgeList(graph)).Contains("a/c1->a.top:Divert"); // Loop
+        await Assert.That(EdgeList(graph)).Contains("a/c2->b.mid:Divert"); // Other
+        await Assert.That(EdgeList(graph)).Contains("b/c1->b.mid:FallThrough"); // Pick
+    }
+
+    private const string Shop = """
+        VAR coins = 0
+        VAR mood = "fine"
+        ~ coins = 5
+        -> shop
+        === shop ===
+        ~ temp price = cost(2)
+        ~ coins -= price // pay up
+        * [Buy]
+            ~ coins++
+            ~ log("bought")
+            You buy it. {coins > 3: Rich.}
+        * [Leave]
+            ~ mood = "sad"
+        - (after) Bye.
+        ~ coins += 1
+        -> END
+        === function cost(n) ===
+        ~ coins = coins
+        ~ return n * 2
+        === function log(x) ===
+        ~ return
+        """;
+
+    [Test]
+    public async Task Effects_are_listed_as_written_on_the_node_they_happen_in()
+    {
+        var graph = Graph(("main.ink", Shop));
+
+        // Global VARs aren't effects, and what functions do shows only as the call.
+        await Assert.That(graph.Find("(start)")!.Effects!).IsEquivalentTo(["coins = 5"]);
+        await Assert
+            .That(graph.Find("shop")!.Effects!)
+            .IsEquivalentTo([
+                "temp price = cost(2)",
+                "coins -= price",
+                "coins++",
+                "log(\"bought\")",
+                "mood = \"sad\"",
+                "coins += 1",
+            ]);
+        await Assert.That(graph.Nodes.Select(n => n.Id)).DoesNotContain("cost");
+    }
+
+    [Test]
+    public async Task Turns_effects_belong_to_their_choice_or_gather()
+    {
+        var graph = Turns(Shop);
+
+        await Assert
+            .That(graph.Find("shop")!.Effects!)
+            .IsEquivalentTo(["temp price = cost(2)", "coins -= price"]);
+        await Assert
+            .That(graph.Find("shop/c1")!.Effects!)
+            .IsEquivalentTo(["coins++", "log(\"bought\")"]);
+        await Assert.That(graph.Find("shop/c2")!.Effects!).IsEquivalentTo(["mood = \"sad\""]);
+        await Assert.That(graph.Find("shop.after")!.Effects!).IsEquivalentTo(["coins += 1"]);
     }
 }

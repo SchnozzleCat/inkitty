@@ -44,6 +44,17 @@ public sealed class StoryMapControl : Control
     private const double MaxZoom = 3;
     private const double NodeFontSize = 12.5;
     private const double SubtitleFontSize = 10;
+    private const double EffectFontSize = 10;
+
+    /// <summary>Space between a node's title and its list of effects, which is split off by a line.</summary>
+    private const double EffectsGap = 7;
+
+    /// <summary>Left and right padding of the effects (titles are centred, effects read from the left).</summary>
+    private const double EffectsPadding = 10;
+
+    private static readonly Typeface EffectTypeface = new(
+        new FontFamily(Inkitty.Core.Settings.AppSettings.BundledMonoFont)
+    );
     private const double LabelFontSize = 10.5;
 
     private StoryMapLayout _layout = StoryMapLayout.Empty;
@@ -352,14 +363,16 @@ public sealed class StoryMapControl : Control
         Dictionary<string, Size> nodes = [];
         foreach (var node in graph.Nodes)
         {
-            var title = Text(
-                StoryMapLayoutEngine.TitleOf(node),
-                NodeFontSize,
-                FontWeight.SemiBold,
-                Brushes.Black
-            );
-            var width = title.Width;
-            var height = title.Height;
+            var title = StoryMapLayoutEngine.IsBlank(node)
+                ? null
+                : Text(
+                    StoryMapLayoutEngine.TitleOf(node),
+                    NodeFontSize,
+                    FontWeight.SemiBold,
+                    Brushes.Black
+                );
+            var width = title?.Width ?? 0;
+            var height = title?.Height ?? 0;
             if (StoryMapLayoutEngine.SubtitleOf(node) is { } subtitle)
             {
                 var sub = Text(subtitle, SubtitleFontSize, FontWeight.Normal, Brushes.Black);
@@ -367,7 +380,15 @@ public sealed class StoryMapControl : Control
                 height += sub.Height;
             }
 
-            nodes[node.Id] = new Size(Math.Max(56, width + 24), height + 14);
+            var sidePadding = node.Kind == StoryNodeKind.Choice ? 24 + 2 * ChoicePoint : 24;
+            if (StoryMapLayoutEngine.EffectsOf(node) is { } effects)
+            {
+                var list = EffectsText(effects, Brushes.Black);
+                width = Math.Max(width, list.Width + 2 * EffectsPadding - 24);
+                height += (height > 0 ? EffectsGap : 0) + list.Height;
+            }
+
+            nodes[node.Id] = new Size(Math.Max(56, width + sidePadding), height + 14);
         }
 
         Dictionary<string, Size> labels = [];
@@ -547,18 +568,29 @@ public sealed class StoryMapControl : Control
         return (cached.Edges, cached.Nodes);
     }
 
-    /// <summary>Every call into a tunnel, what each caller does after it, and its <c>->-></c> exits; null if it isn't one.</summary>
+    /// <summary>
+    /// Every call into a tunnel, what each caller does after it, and its <c>->-></c> exits; null if it
+    /// isn't one. Any of its exit nodes picks the tunnel out too.
+    /// </summary>
     internal static IReadOnlySet<MapEdge>? TunnelEdges(IEnumerable<MapEdge> edges, string tunnel)
     {
+        tunnel = StoryGraph.TunnelOfExit(tunnel) ?? tunnel;
         HashSet<MapEdge> set =
         [
             .. edges.Where(e =>
                 e.Tunnels.Contains(tunnel)
-                || e.Kind == StoryEdgeKind.TunnelOnwards && e.From == tunnel
+                || e.Kind == StoryEdgeKind.TunnelOnwards && OwnerIs(e.From, tunnel)
+                || e.Kind == StoryEdgeKind.ExitTunnel && StoryGraph.TunnelOfExit(e.To) == tunnel
             ),
         ];
         return set.Any(e => e.Tunnels.Contains(tunnel)) ? set : null;
     }
+
+    /// <summary>Whether a node is the knot/stitch <paramref name="flow"/>, or a choice or gather in it.</summary>
+    private static bool OwnerIs(string node, string flow) =>
+        node == flow
+        || node.StartsWith(flow + "/", StringComparison.Ordinal)
+        || node.StartsWith(flow + ".", StringComparison.Ordinal);
 
     /// <summary>
     /// The edges written on the same tunnel chain as <paramref name="edge"/> (<c>-> a -> b -> c</c>: the calls to
@@ -571,9 +603,18 @@ public sealed class StoryMapControl : Control
     /// </remarks>
     internal static IReadOnlySet<MapEdge>? TunnelGroup(IReadOnlyList<MapEdge> edges, MapEdge edge)
     {
-        if (edge.Kind == StoryEdgeKind.TunnelOnwards)
+        if (edge.Kind is StoryEdgeKind.TunnelOnwards or StoryEdgeKind.ExitTunnel)
         {
-            return TunnelEdges(edges, edge.From) ?? new HashSet<MapEdge> { edge };
+            // The tunnel it leaves: the exit's, or the innermost one the edge starts in.
+            var tunnel =
+                edge.Kind == StoryEdgeKind.ExitTunnel
+                    ? StoryGraph.TunnelOfExit(edge.To)
+                    : edges
+                        .SelectMany(e => e.Tunnels)
+                        .Where(t => OwnerIs(edge.From, t))
+                        .MaxBy(t => t.Length);
+            return (tunnel is null ? null : TunnelEdges(edges, tunnel))
+                ?? new HashSet<MapEdge> { edge };
         }
 
         var chain = edge.Tunnels.ToList();
@@ -615,14 +656,22 @@ public sealed class StoryMapControl : Control
     internal static IDashStyle? DashFor(MapEdge edge) =>
         edge switch
         {
-            { Kind: StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards } => Dotted,
+            {
+                Kind: StoryEdgeKind.Tunnel
+                    or StoryEdgeKind.TunnelOnwards
+                    or StoryEdgeKind.ExitTunnel,
+            } => Dotted,
             { Kind: StoryEdgeKind.Thread } => DashDot,
             { IsConditional: true } => Dashed,
             _ => null,
         };
 
-    /// <summary>True for edges drawn faintly (a knot flowing into its first stitch); exposed for tests.</summary>
-    internal static bool IsFaint(MapEdge edge) => edge.Kind == StoryEdgeKind.Auto;
+    /// <summary>
+    /// True for edges drawn faintly (a knot flowing into its first stitch, content running on into a
+    /// gather): the author didn't write them; exposed for tests.
+    /// </summary>
+    internal static bool IsFaint(MapEdge edge) =>
+        edge.Kind is StoryEdgeKind.Auto or StoryEdgeKind.FallThrough;
 
     private static void DrawEdge(
         DrawingContext context,
@@ -655,6 +704,9 @@ public sealed class StoryMapControl : Control
 
         if (edge.Route.Count > 0)
         {
+            // A stitch is only ever entered from its knot, so the faint line needs no direction. Running on
+            // into a gather does.
+            var arrowhead = edge.Kind != StoryEdgeKind.Auto;
             var geometry = new StreamGeometry();
             using (var g = geometry.Open())
             {
@@ -672,15 +724,19 @@ public sealed class StoryMapControl : Control
                     }
                 }
 
-                g.LineTo(edge.ArrowTip);
+                // The route stops where the arrowhead starts (the layout leaves room for it), so the line
+                // doesn't run on under it: where a translucent line and arrowhead overlap, they'd show darker.
+                if (!arrowhead)
+                {
+                    g.LineTo(edge.ArrowTip);
+                }
+
                 g.EndFigure(false);
             }
 
             context.DrawGeometry(null, pen, geometry);
 
-            // A stitch is only ever entered from its knot, so the faint line needs no direction (and a
-            // translucent arrowhead overlapping the line looks blotchy).
-            if (!IsFaint(edge))
+            if (arrowhead)
             {
                 DrawArrowhead(context, edge.Route[^1].End, edge.ArrowTip, basePen.Brush!);
             }
@@ -778,7 +834,10 @@ public sealed class StoryMapControl : Control
             && !(progress.HasEnded && node.Kind != StoryNodeKind.End);
         var visits = progress.VisitCount(node.Id);
         var visited = visits > 0 || progress.WasVisited(node.Id);
-        var radius = node.Kind is StoryNodeKind.Start or StoryNodeKind.End
+        var radius = node.Kind
+            is StoryNodeKind.Start
+                or StoryNodeKind.End
+                or StoryNodeKind.TunnelExit
             ? node.Bounds.Height / 2
             : 6;
 
@@ -822,20 +881,56 @@ public sealed class StoryMapControl : Control
 
         DrawNodeShape(context, node.Kind, fill, border, node.Bounds, radius);
 
-        var title = Text(node.Title, NodeFontSize, FontWeight.SemiBold, text);
+        // A blank gather has no title, just its knot or stitch (and its effects, if any).
+        var title =
+            node.Title.Length > 0
+                ? Text(node.Title, NodeFontSize, FontWeight.SemiBold, text)
+                : null;
         var subtitle = node.Subtitle is { } s
             ? Text(s, SubtitleFontSize, FontWeight.Normal, text)
             : null;
-        var height = title.Height + (subtitle?.Height ?? 0);
+        var effects = node.Effects is { } list ? EffectsText(list, text) : null;
+        var heading = (title?.Height ?? 0) + (subtitle?.Height ?? 0);
+        var gap = heading > 0 ? EffectsGap : 0;
+        var height = heading + (effects is null ? 0 : gap + effects.Height);
         var y = node.Bounds.Center.Y - height / 2;
-        context.DrawText(title, new Point(node.Bounds.Center.X - title.Width / 2, y));
+        if (effects is not null)
+        {
+            var top = y + heading + gap / 2;
+            var inset = node.Kind == StoryNodeKind.Choice ? ChoicePoint : 0;
+            if (heading > 0)
+            {
+                var rule = new Pen(text, 0.5);
+                using (context.PushOpacity(0.3))
+                {
+                    context.DrawLine(
+                        rule,
+                        new Point(node.Bounds.Left + inset + 4, top),
+                        new Point(node.Bounds.Right - inset - 4, top)
+                    );
+                }
+            }
+
+            using (context.PushOpacity(0.85))
+            {
+                context.DrawText(
+                    effects,
+                    new Point(node.Bounds.Left + inset + EffectsPadding, top + gap / 2)
+                );
+            }
+        }
+
+        if (title is not null)
+        {
+            context.DrawText(title, new Point(node.Bounds.Center.X - title.Width / 2, y));
+        }
         if (subtitle is not null)
         {
             using (context.PushOpacity(0.75))
             {
                 context.DrawText(
                     subtitle,
-                    new Point(node.Bounds.Center.X - subtitle.Width / 2, y + title.Height)
+                    new Point(node.Bounds.Center.X - subtitle.Width / 2, y + (title?.Height ?? 0))
                 );
             }
         }
@@ -863,6 +958,12 @@ public sealed class StoryMapControl : Control
     /// <summary>Corner cut of a knot's octagon, which sets knots apart from stitches' rounded boxes.</summary>
     private const double KnotChamfer = 7;
 
+    /// <summary>How far the spikes on a choice's sides stick out.</summary>
+    private const double ChoicePoint = 6;
+
+    /// <summary>Half the height of a choice's spikes where they meet the box.</summary>
+    private const double ChoiceSpikeHalfHeight = 5;
+
     private static void DrawNodeShape(
         DrawingContext context,
         StoryNodeKind kind,
@@ -872,10 +973,20 @@ public sealed class StoryMapControl : Control
         double radius
     )
     {
-        if (kind != StoryNodeKind.Knot)
+        switch (kind)
         {
-            context.DrawRectangle(fill, border, bounds, radius, radius);
-            return;
+            case StoryNodeKind.Knot:
+                break;
+            case StoryNodeKind.Choice:
+                DrawChoiceShape(context, fill, border, bounds, radius);
+                return;
+            case StoryNodeKind.Gather:
+                // Nearly square corners: a gather is a point in the flow, not a place of its own.
+                context.DrawRectangle(fill, border, bounds, radius - 4, radius - 4);
+                return;
+            default:
+                context.DrawRectangle(fill, border, bounds, radius, radius);
+                return;
         }
 
         // The halo grows its radius by as much as it inflates the bounds; an outline offset by d around a
@@ -899,6 +1010,56 @@ public sealed class StoryMapControl : Control
         }
         context.DrawGeometry(fill, border, geometry);
     }
+
+    /// <summary>
+    /// A choice: a square-cornered box with a small spike on each side, like a toggle between ways on.
+    /// The spikes sit inside <paramref name="bounds"/>, so the box itself is narrower by
+    /// <see cref="ChoicePoint"/> each side.
+    /// </summary>
+    private static void DrawChoiceShape(
+        DrawingContext context,
+        IBrush? fill,
+        IPen? border,
+        Rect bounds,
+        double radius
+    )
+    {
+        // The halo inflates the bounds (and the radius) by the same amount: the spikes keep their length
+        // and widen with it, so its outline stays the same distance off the node's.
+        var grow = radius - 6;
+        var spike = Math.Min(ChoicePoint, bounds.Width / 4);
+        var half = Math.Min(ChoiceSpikeHalfHeight + grow, bounds.Height / 2);
+        var (left, right) = (bounds.Left + spike, bounds.Right - spike);
+        var middle = bounds.Center.Y;
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(new Point(left, bounds.Top), true);
+            g.LineTo(new Point(right, bounds.Top));
+            g.LineTo(new Point(right, middle - half));
+            g.LineTo(new Point(bounds.Right, middle));
+            g.LineTo(new Point(right, middle + half));
+            g.LineTo(new Point(right, bounds.Bottom));
+            g.LineTo(new Point(left, bounds.Bottom));
+            g.LineTo(new Point(left, middle + half));
+            g.LineTo(new Point(bounds.Left, middle));
+            g.LineTo(new Point(left, middle - half));
+            g.EndFigure(true);
+        }
+
+        context.DrawGeometry(fill, border, geometry);
+    }
+
+    /// <summary>A node's effects, one per line, in the editor's font: they're code.</summary>
+    private static FormattedText EffectsText(IReadOnlyList<string> effects, IBrush brush) =>
+        new(
+            string.Join('\n', effects),
+            System.Globalization.CultureInfo.CurrentUICulture,
+            FlowDirection.LeftToRight,
+            EffectTypeface,
+            EffectFontSize,
+            brush
+        );
 
     private static FormattedText Text(string text, double size, FontWeight weight, IBrush brush) =>
         new(
@@ -1072,7 +1233,12 @@ public sealed class StoryMapControl : Control
         {
             if (
                 edge.Via is null
-                && edge.Kind is not (StoryEdgeKind.Tunnel or StoryEdgeKind.TunnelOnwards)
+                && edge.Kind
+                    is not (
+                        StoryEdgeKind.Tunnel
+                        or StoryEdgeKind.TunnelOnwards
+                        or StoryEdgeKind.ExitTunnel
+                    )
             )
             {
                 continue;
@@ -1151,6 +1317,9 @@ public sealed class StoryMapControl : Control
         return best;
     }
 
+    private static string FlowName(string? flow) =>
+        flow is null or StoryGraph.StartId ? "the top of the story" : flow;
+
     /// <summary>What a hovered tunnel line means (edges can't be clicked, so this is how they explain themselves); exposed for tests.</summary>
     internal static string TooltipFor(MapEdge edge)
     {
@@ -1169,6 +1338,8 @@ public sealed class StoryMapControl : Control
             StoryEdgeKind.Tunnel => $"{Name(edge.From)} calls the tunnel {Name(edge.To)}{after}",
             StoryEdgeKind.TunnelOnwards =>
                 $"{Name(edge.From)} leaves its tunnel for {Name(edge.To)} (->->) instead of returning",
+            StoryEdgeKind.ExitTunnel =>
+                $"{Name(edge.From)} returns from the tunnel {Name(StoryGraph.TunnelOfExit(edge.To) ?? edge.To)} (->->) to its caller",
             _ => $"{Name(edge.From)} carries on to {Name(edge.To)}{after}",
         };
         return edge.Condition is { } condition ? $"{text}\nIf {condition}" : text;
@@ -1177,10 +1348,19 @@ public sealed class StoryMapControl : Control
     private string TooltipFor(string id)
     {
         var progress = Progress ?? StoryProgress.Empty;
-        var name = id switch
+        var node = Graph?.Find(id);
+        var name = node switch
         {
-            StoryGraph.StartId => "Beginning of the story (top of the main file)",
-            StoryGraph.EndId => "END",
+            { Id: StoryGraph.StartId } => "Beginning of the story (top of the main file)",
+            { Id: StoryGraph.EndId } => "END",
+            { Kind: StoryNodeKind.Gather, Title: "", Parent: var flow } =>
+                $"Gather in {FlowName(flow)}",
+            { Kind: StoryNodeKind.Gather, Parent: var flow } =>
+                $"Gather {node.Title} in {FlowName(flow)}",
+            { Kind: StoryNodeKind.Choice, Parent: var flow } =>
+                $"Choice \"{node.Title}\" in {FlowName(flow)}",
+            { Kind: StoryNodeKind.TunnelExit, Parent: var tunnel } =>
+                $"Exit from the tunnel {tunnel} (->->): back to whoever called it",
             _ => id,
         };
         var visits = progress.VisitCount(id);
@@ -1193,7 +1373,7 @@ public sealed class StoryMapControl : Control
                     1 => "Visited once",
                     _ => $"Visited {visits} times",
                 };
-        return Graph?.Find(id)?.Range is { } range
+        return node?.Range is { } range
             ? $"{name}\n{state}\n{range.File}:{range.Line} — click to open"
             : $"{name}\n{state}";
     }

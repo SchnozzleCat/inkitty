@@ -24,10 +24,11 @@
         <StackPanel><Border Classes="swatch visited" /><TextBlock Text="Visited" /></StackPanel>
         <StackPanel><Border Classes="swatch path" /><TextBlock Text="Path taken" /></StackPanel>
         <StackPanel><Border Classes="swatch unvisited" /><TextBlock Text="Not yet" /></StackPanel>
+        <StackPanel ToolTip.Tip="-&gt; target, or a choice that leads there"><Line Classes="swatch-line" StartPoint="0,5" EndPoint="18,5" /><TextBlock Text="Divert" /></StackPanel>
         <StackPanel><Line Classes="swatch-line" StartPoint="0,5" EndPoint="18,5" StrokeDashArray="3,2" /><TextBlock Text="Conditional" /></StackPanel>
         <StackPanel ToolTip.Tip="-> tunnel ->: a call that comes back. What the caller does next is drawn from the caller. Hover a tunnel or one of its lines to pick out its callers."><Line Classes="swatch-line" StartPoint="1,5" EndPoint="17,5" StrokeDashArray="0,2.5" StrokeLineCap="Round" /><TextBlock Text="Tunnel" /></StackPanel>
         <StackPanel ToolTip.Tip="&lt;- thread"><Line Classes="swatch-line" StartPoint="0,5" EndPoint="18,5" StrokeDashArray="6,3,1,3" /><TextBlock Text="Thread" /></StackPanel>
-        <StackPanel ToolTip.Tip="A knot with no content before its first stitch flows straight into it"><Line Classes="swatch-line faint" StartPoint="0,5" EndPoint="18,5" /><TextBlock Text="Stitch-entry" /></StackPanel>
+        <StackPanel ToolTip.Tip="A knot with no content before its first stitch flows straight into it; in the turns view, content that runs on into the next gather"><Line Classes="swatch-line faint" StartPoint="0,5" EndPoint="18,5" /><TextBlock Text="Runs on" /></StackPanel>
       </WrapPanel>
       <Panel>
         <map:StoryMapControl x:Name="Map"

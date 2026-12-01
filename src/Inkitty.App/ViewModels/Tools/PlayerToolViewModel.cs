@@ -90,6 +90,14 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
     [NotifyPropertyChangedFor(nameof(LocationText), nameof(HasLocation))]
     public partial StoryProgress Progress { get; private set; } = StoryProgress.Empty;
 
+    /// <summary>The graph turn by turn (gathers and choices too), for the map's detailed view.</summary>
+    [ObservableProperty]
+    public partial StoryGraph DetailedGraph { get; private set; } = StoryGraph.Empty;
+
+    /// <summary><see cref="Progress"/> on <see cref="DetailedGraph"/>.</summary>
+    [ObservableProperty]
+    public partial StoryProgress DetailedProgress { get; private set; } = StoryProgress.Empty;
+
     /// <summary>Every global variable at the current point of the playthrough.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<StoryVariable> Variables { get; private set; } = [];
@@ -183,7 +191,9 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
         IsStale = false;
         _events = [];
         Graph = StoryGraph.Empty;
+        DetailedGraph = StoryGraph.Empty;
         Progress = StoryProgress.Empty;
+        DetailedProgress = StoryProgress.Empty;
         Variables = [];
 
         if (project is not null)
@@ -344,6 +354,7 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
         var budget = Budget();
         var generation = ++_replayGeneration;
         var graph = Graph;
+        var detailedGraph = DetailedGraph;
         var previous = _events;
         IsBusy = true;
         _sessionWork = Task.Run(() =>
@@ -368,10 +379,12 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
 
             List<StoryEvent> all = [.. previous, .. events];
             StoryProgress progress;
+            StoryProgress detailedProgress;
             IReadOnlyList<StoryVariable> variables;
             try
             {
                 progress = StoryProgress.Build(graph, all, session.VisitCount);
+                detailedProgress = StoryProgress.Build(detailedGraph, all, session.VisitCount);
                 variables = session.Variables();
             }
             catch (Exception ex)
@@ -389,6 +402,7 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
 
                 _events = all;
                 Progress = progress;
+                DetailedProgress = detailedProgress;
                 Variables = variables;
                 _project?.SetProgress(progress);
                 _history = session.History;
@@ -449,12 +463,18 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
             PlaySession? session = null;
             ReplayResult result;
             StoryProgress progress;
+            StoryProgress detailedProgress;
             IReadOnlyList<StoryVariable> variables;
             try
             {
                 session = new PlaySession(success.Story, success.Snapshot, _time, seed);
                 result = ReplayEngine.Replay(session, history, budget, _time, cts.Token);
                 progress = StoryProgress.Build(success.Graph, result.Events, session.VisitCount);
+                detailedProgress = StoryProgress.Build(
+                    success.DetailedGraph,
+                    result.Events,
+                    session.VisitCount
+                );
                 variables = session.Variables();
             }
             catch (OperationCanceledException)
@@ -481,7 +501,9 @@ public sealed partial class PlayerToolViewModel : Tool, IDisposable
                 _session = session;
                 _events = [.. result.Events];
                 Graph = success.Graph;
+                DetailedGraph = success.DetailedGraph;
                 Progress = progress;
+                DetailedProgress = detailedProgress;
                 Variables = variables;
                 _project?.SetProgress(progress);
                 _history = session.History;
