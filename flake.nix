@@ -73,6 +73,26 @@
         AVALONIA_TELEMETRY_OPTOUT = "1";
         runtimeDeps = runtimeLibs pkgs;
 
+        # Desktop entry (app launchers) and its icon.
+        nativeBuildInputs = [pkgs.copyDesktopItems];
+        desktopItems = [
+          (pkgs.makeDesktopItem {
+            name = "inkitty";
+            desktopName = "Inkitty";
+            genericName = "ink IDE";
+            comment = "An IDE for inkle's ink narrative scripting language";
+            exec = "inkitty %f";
+            icon = "inkitty";
+            categories = ["Development" "IDE"];
+            keywords = ["ink" "inkle" "narrative" "story" "interactive fiction"];
+            # Avalonia's X11 WM_CLASS defaults to the entry assembly name.
+            startupWMClass = "Inkitty";
+          })
+        ];
+        postInstall = ''
+          install -Dm644 assets/icon/cat.svg $out/share/icons/hicolor/scalable/apps/inkitty.svg
+        '';
+
         # A lower-case name on PATH, like other Linux apps.
         postFixup = ''
           ln -s $out/bin/Inkitty $out/bin/inkitty
