@@ -788,11 +788,12 @@ public sealed class StoryMapControl : Control
         if (isCurrent)
         {
             // Soft halo, then a solid accent box.
-            context.DrawRectangle(
+            DrawNodeShape(
+                context,
+                node.Kind,
                 new SolidColorBrush(palette.Accent, 0.25),
                 null,
                 node.Bounds.Inflate(5),
-                radius + 5,
                 radius + 5
             );
             fill = new SolidColorBrush(palette.Accent);
@@ -819,7 +820,7 @@ public sealed class StoryMapControl : Control
             border = new Pen(border.Brush, border.Thickness + 1);
         }
 
-        context.DrawRectangle(fill, border, node.Bounds, radius, radius);
+        DrawNodeShape(context, node.Kind, fill, border, node.Bounds, radius);
 
         var title = Text(node.Title, NodeFontSize, FontWeight.SemiBold, text);
         var subtitle = node.Subtitle is { } s
@@ -857,6 +858,46 @@ public sealed class StoryMapControl : Control
             );
             context.DrawText(badge, new Point(badgeRect.X + 4, badgeRect.Y + 1));
         }
+    }
+
+    /// <summary>Corner cut of a knot's octagon, which sets knots apart from stitches' rounded boxes.</summary>
+    private const double KnotChamfer = 7;
+
+    private static void DrawNodeShape(
+        DrawingContext context,
+        StoryNodeKind kind,
+        IBrush? fill,
+        IPen? border,
+        Rect bounds,
+        double radius
+    )
+    {
+        if (kind != StoryNodeKind.Knot)
+        {
+            context.DrawRectangle(fill, border, bounds, radius, radius);
+            return;
+        }
+
+        // The halo grows its radius by as much as it inflates the bounds; an outline offset by d around a
+        // 45° cut needs the cut to grow by d·(√2 − 1) to stay parallel.
+        var c = Math.Min(
+            KnotChamfer + (radius - 6) * (Math.Sqrt(2) - 1),
+            Math.Min(bounds.Width, bounds.Height) / 2
+        );
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(new Point(bounds.Left + c, bounds.Top), true);
+            g.LineTo(new Point(bounds.Right - c, bounds.Top));
+            g.LineTo(new Point(bounds.Right, bounds.Top + c));
+            g.LineTo(new Point(bounds.Right, bounds.Bottom - c));
+            g.LineTo(new Point(bounds.Right - c, bounds.Bottom));
+            g.LineTo(new Point(bounds.Left + c, bounds.Bottom));
+            g.LineTo(new Point(bounds.Left, bounds.Bottom - c));
+            g.LineTo(new Point(bounds.Left, bounds.Top + c));
+            g.EndFigure(true);
+        }
+        context.DrawGeometry(fill, border, geometry);
     }
 
     private static FormattedText Text(string text, double size, FontWeight weight, IBrush brush) =>
