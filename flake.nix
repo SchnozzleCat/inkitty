@@ -64,6 +64,10 @@
         # NuGet packages, locked with hashes. After changing package versions, regenerate with
         # `nix build .#inkitty.fetch-deps && ./result deps.json`.
         nugetDeps = ./deps.json;
+        # ReadyToRun-compile for faster startup (see OptimizedPublish in Inkitty.Desktop.csproj). Set
+        # for every phase so restore fetches the crossgen2 pack. This build is framework-dependent,
+        # so it isn't trimmed.
+        dotnetFlags = ["-p:OptimizedPublish=true"];
 
         dotnet-sdk = pkgs.dotnetCorePackages.sdk_11_0;
         dotnet-runtime = pkgs.dotnetCorePackages.runtime_11_0;

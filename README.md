@@ -115,6 +115,10 @@ All tests use [TUnit](https://tunit.dev/):
 just publish linux-x64   # or win-x64, osx-arm64, osx-x64; writes artifacts/<rid>
 ```
 
+Published builds are ReadyToRun-compiled for faster startup and trimmed to keep them small
+(`-p:OptimizedPublish=true`, see `src/Inkitty.Desktop/Inkitty.Desktop.csproj`). On NixOS, the
+ReadyToRun compiler from NuGet doesn't run as-is; leave out `-p:OptimizedPublish=true` there.
+
 For a macOS `.app` bundle, put the published output in `Inkitty.app/Contents/MacOS/` and
 `src/Inkitty.Desktop/Info.plist` in `Inkitty.app/Contents/`. The plist registers `.ink` files so Finder
 can open them with Inkitty.

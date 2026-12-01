@@ -10,6 +10,24 @@
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
   </PropertyGroup>
 
+  <!--
+    Optimized publish (release builds, `just publish`): pass -p:OptimizedPublish=true. ReadyToRun
+    precompiles the code, so the app starts about 2.5x faster; trimming keeps the size close to an
+    untrimmed, non-ReadyToRun build. Don't trim without ReadyToRun: trimming drops the framework's
+    precompiled code, so startup gets slower than with neither. Dock's layout serializer and the ink
+    compiler use reflection, so only framework assemblies are trimmed (as in the browser build).
+    Set here, not on the command line, because the ink projects (netstandard) can't be trimmed.
+    Framework-dependent builds (the Nix package) can't be trimmed, so they only get ReadyToRun.
+  -->
+  <PropertyGroup Condition="'$(OptimizedPublish)' == 'true'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OptimizedPublish)' == 'true' And '$(SelfContained)' == 'true'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Wayland" />

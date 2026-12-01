@@ -33,13 +33,15 @@ jobs:
           global-json-file: global.json
 
       # One self-contained executable: no .NET install needed to run it. The tag (v0.1.0) is the
-      # version shown in the app (0.1.0).
+      # version shown in the app (0.1.0). OptimizedPublish turns on ReadyToRun and trimming (see
+      # Inkitty.Desktop.csproj).
       - name: Publish
         shell: bash
         run: >
           dotnet publish src/Inkitty.Desktop/Inkitty.Desktop.csproj
           -c Release -r ${{ matrix.rid }} --self-contained
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:OptimizedPublish=true
           -p:DebugType=none
           -p:Version=${GITHUB_REF_NAME#v}
           -o publish
