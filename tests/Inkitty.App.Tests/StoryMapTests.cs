@@ -423,22 +423,6 @@ public class StoryMapTests
     }
 
     [Test]
-    public async Task Tunnel_lines_explain_themselves()
-    {
-        await Assert
-            .That(StoryMapControl.TooltipFor(E("hub", "b", StoryEdgeKind.Tunnel, "a")))
-            .IsEqualTo("hub calls the tunnel b once a returns");
-        await Assert
-            .That(
-                StoryMapControl.TooltipFor(E("hub", "after", StoryEdgeKind.AfterTunnel, "a", "b"))
-            )
-            .IsEqualTo("hub carries on to after once a, then b return");
-        await Assert
-            .That(StoryMapControl.TooltipFor(E("b", "(end)", StoryEdgeKind.TunnelOnwards)))
-            .Contains("->->");
-    }
-
-    [Test]
     public async Task Tunnel_chains_are_grouped_per_line()
     {
         MapEdge[] edges =

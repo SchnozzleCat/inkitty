@@ -1154,12 +1154,6 @@ public sealed class StoryMapControl : Control
             _hover = hover;
             _hoverEdge = hoverEdge;
             Cursor = hover is null ? Cursor.Default : new Cursor(StandardCursorType.Hand);
-            ToolTip.SetTip(
-                this,
-                hover is not null ? TooltipFor(hover)
-                    : hoverEdge is not null ? TooltipFor(hoverEdge)
-                    : null
-            );
             RedrawMap();
         }
     }
@@ -1195,7 +1189,6 @@ public sealed class StoryMapControl : Control
         {
             _hover = null;
             _hoverEdge = null;
-            ToolTip.SetTip(this, null);
             RedrawMap();
         }
     }
@@ -1315,66 +1308,5 @@ public sealed class StoryMapControl : Control
         }
 
         return best;
-    }
-
-    private static string FlowName(string? flow) =>
-        flow is null or StoryGraph.StartId ? "the top of the story" : flow;
-
-    /// <summary>What a hovered tunnel line means (edges can't be clicked, so this is how they explain themselves); exposed for tests.</summary>
-    internal static string TooltipFor(MapEdge edge)
-    {
-        static string Name(string id) =>
-            id switch
-            {
-                StoryGraph.StartId => "the beginning",
-                StoryGraph.EndId => "END",
-                _ => id,
-            };
-        var after = edge.Via is { Count: > 0 } via
-            ? $" once {string.Join(", then ", via.Select(Name))} {(via.Count == 1 ? "returns" : "return")}"
-            : "";
-        var text = edge.Kind switch
-        {
-            StoryEdgeKind.Tunnel => $"{Name(edge.From)} calls the tunnel {Name(edge.To)}{after}",
-            StoryEdgeKind.TunnelOnwards =>
-                $"{Name(edge.From)} leaves its tunnel for {Name(edge.To)} (->->) instead of returning",
-            StoryEdgeKind.ExitTunnel =>
-                $"{Name(edge.From)} returns from the tunnel {Name(StoryGraph.TunnelOfExit(edge.To) ?? edge.To)} (->->) to its caller",
-            _ => $"{Name(edge.From)} carries on to {Name(edge.To)}{after}",
-        };
-        return edge.Condition is { } condition ? $"{text}\nIf {condition}" : text;
-    }
-
-    private string TooltipFor(string id)
-    {
-        var progress = Progress ?? StoryProgress.Empty;
-        var node = Graph?.Find(id);
-        var name = node switch
-        {
-            { Id: StoryGraph.StartId } => "Beginning of the story (top of the main file)",
-            { Id: StoryGraph.EndId } => "END",
-            { Kind: StoryNodeKind.Gather, Title: "", Parent: var flow } =>
-                $"Gather in {FlowName(flow)}",
-            { Kind: StoryNodeKind.Gather, Parent: var flow } =>
-                $"Gather {node.Title} in {FlowName(flow)}",
-            { Kind: StoryNodeKind.Choice, Parent: var flow } =>
-                $"Choice \"{node.Title}\" in {FlowName(flow)}",
-            { Kind: StoryNodeKind.TunnelExit, Parent: var tunnel } =>
-                $"Exit from the tunnel {tunnel} (->->): back to whoever called it",
-            _ => id,
-        };
-        var visits = progress.VisitCount(id);
-        var state =
-            progress.CurrentNode == id
-                ? "You are here"
-                : visits switch
-                {
-                    0 => "Not visited in this playthrough",
-                    1 => "Visited once",
-                    _ => $"Visited {visits} times",
-                };
-        return node?.Range is { } range
-            ? $"{name}\n{state}\n{range.File}:{range.Line} — click to open"
-            : $"{name}\n{state}";
     }
 }

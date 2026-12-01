@@ -34,8 +34,7 @@
         <map:StoryMapControl x:Name="Map"
                              Graph="{Binding Graph}"
                              Progress="{Binding Progress}"
-                             FollowCurrent="{Binding FollowCurrent}"
-                             ToolTip.ShowDelay="300" />
+                             FollowCurrent="{Binding FollowCurrent}" />
         <TextBlock Classes="placeholder" IsVisible="{Binding !HasProject}"
                    Text="{x:Static tools:Placeholders.NoProject}" />
       </Panel>
