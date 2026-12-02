@@ -100,8 +100,13 @@ repo["escape"] = {"match": r"\\.", "name": "constant.character.escape.ink"}
 
 repo["glue"] = {"match": r"<>", "name": "keyword.operator.glue.ink"}
 
-repo["tag"] = {"match": r"(#)\s*((?:(?!//)[^#\n])*)",
-               "captures": cap("punctuation.definition.tag.ink", "entity.name.tag.ink")}
+# A tag runs until the next tag, a divert, the end of a sequence branch/brace, a comment or the end of
+# the line. Glue and inline logic don't end it (`# {image}.jpg <>`).
+def tag(end_chars):
+    return {"begin": r"#", "end": r"(?=#|->|<-|[" + end_chars + r"]|//|/\*|$)", "contentName": "entity.name.tag.ink",
+            "beginCaptures": {"0": {"name": "punctuation.definition.tag.ink"}},
+            "patterns": [{"include": "#escape"}, {"include": "#glue"}, {"include": "#inline"}]}
+repo["tag"] = tag(r"|}")
 
 repo["divert"] = {"patterns": [
     {"match": r"->->", "name": "keyword.control.flow.tunnel-return.ink"},
@@ -113,8 +118,24 @@ repo["divert"] = {"patterns": [
      "captures": cap("keyword.control.flow.divert.ink", "constant.language.flow.ink", "entity.name.function.divert-target.ink")},
 ]}
 
-SEQ = r"stopping|cycle|shuffle(?:\s+(?:once|stopping))?|once"
+# Sequence type words and symbols can be combined in any order: `shuffle once`, `once shuffle`, `!~`.
+SEQ_WORD = r"(?:stopping|cycle|shuffle|once)\b"
+SEQ = SEQ_WORD + r"(?:\s+" + SEQ_WORD + r")*"
+SEQ_SYMBOLS = r"[&!~$](?:[&!~$\s]*[&!~$])?"
+SEQ_BODY = [{"match": r"\|", "name": "keyword.operator.branch.ink"}, {"include": "#content"}]
 repo["inline"] = {"patterns": [
+    # {once: a|b} {shuffle once: a} sequences with type words (ink tries these before conditionals)
+    {"name": "meta.sequence.inline.ink",
+     "begin": r"(\{)\s*(" + SEQ + r")\s*(:)", "end": r"\}",
+     "beginCaptures": cap("punctuation.section.embedded.begin.ink", "keyword.control.sequence.ink", "punctuation.separator.condition.ink"),
+     "endCaptures": {"0": {"name": "punctuation.section.embedded.end.ink"}},
+     "patterns": SEQ_BODY},
+    # {&a|b} {!a} {~a|b} sequences with type symbols, which need no pipe (and aren't negations)
+    {"name": "meta.sequence.inline.ink",
+     "begin": r"(\{)\s*(" + SEQ_SYMBOLS + r")", "end": r"\}",
+     "beginCaptures": cap("punctuation.section.embedded.begin.ink", "keyword.control.sequence.ink"),
+     "endCaptures": {"0": {"name": "punctuation.section.embedded.end.ink"}},
+     "patterns": SEQ_BODY},
     # {condition: a | b}
     {"name": "meta.conditional.inline.ink",
      "begin": r"(\{)([^{}:|\n]*)(:)", "end": r"\}",
@@ -123,12 +144,12 @@ repo["inline"] = {"patterns": [
                        "3": {"name": "punctuation.separator.condition.ink"}},
      "endCaptures": {"0": {"name": "punctuation.section.embedded.end.ink"}},
      "patterns": [{"match": r"\|", "name": "keyword.operator.branch.ink"}, {"include": "#content"}]},
-    # {&a|b} {!a|b} {~a|b} sequences with a type symbol, and {a|b}
+    # {a|b}
     {"name": "meta.sequence.inline.ink",
-     "begin": r"(\{)\s*([&!~$])?(?=[^{}]*\|)", "end": r"\}",
-     "beginCaptures": cap("punctuation.section.embedded.begin.ink", "keyword.control.sequence.ink"),
+     "begin": r"\{(?=[^{}]*\|)", "end": r"\}",
+     "beginCaptures": {"0": {"name": "punctuation.section.embedded.begin.ink"}},
      "endCaptures": {"0": {"name": "punctuation.section.embedded.end.ink"}},
-     "patterns": [{"match": r"\|", "name": "keyword.operator.branch.ink"}, {"include": "#content"}]},
+     "patterns": SEQ_BODY},
     # {expression}
     {"name": "meta.expression.inline.ink",
      "begin": r"\{", "end": r"\}",
@@ -148,6 +169,8 @@ repo["content"] = {"patterns": [
 ]}
 
 LABEL = r"(?:\s*(\()\s*(" + IDENT + r")\s*(\)))?"
+# In a choice line `[` and `]` end text, so they end tags too: * Go [#tag] there
+repo["choice-tag"] = tag(r"|}\[\]")
 repo["choice"] = {"name": "meta.choice.ink",
     "begin": r"^\s*((?:[*+]\s*)+)" + LABEL, "end": r"$",
     "beginCaptures": cap("keyword.control.choice.ink", "punctuation.definition.label.ink", "entity.name.function.label.ink", "punctuation.definition.label.ink"),
@@ -156,19 +179,25 @@ repo["choice"] = {"name": "meta.choice.ink",
          "beginCaptures": {"0": {"name": "punctuation.section.choice-only.begin.ink"}},
          "endCaptures": {"0": {"name": "punctuation.section.choice-only.end.ink"}},
          "contentName": "markup.italic.choice-only.ink",
-         "patterns": [{"include": "#content"}]},
+         "patterns": [{"include": "#choice-tag"}, {"include": "#content"}]},
+        {"include": "#choice-tag"},
         {"include": "#content"},
     ]}
+
+LOGIC = {"name": "meta.logic.ink", "end": r"$",
+         "beginCaptures": cap("keyword.control.logic.ink"),
+         "patterns": [{"include": "#expression"}]}
 
 repo["gather"] = {"name": "meta.gather.ink",
     "begin": r"^\s*((?:-(?!>)\s*)+)" + LABEL, "end": r"$",
     "beginCaptures": cap("keyword.control.gather.ink", "punctuation.definition.label.ink", "entity.name.function.label.ink", "punctuation.definition.label.ink"),
-    "patterns": [{"include": "#content"}]}
+    "patterns": [
+        # - ~ x += 1: a gather's line can be logic
+        dict(LOGIC, begin=r"\G\s*(~)"),
+        {"include": "#content"},
+    ]}
 
-repo["logic"] = {"name": "meta.logic.ink",
-    "begin": r"^\s*(~)", "end": r"$",
-    "beginCaptures": cap("keyword.control.logic.ink"),
-    "patterns": [{"include": "#expression"}]}
+repo["logic"] = dict(LOGIC, begin=r"^\s*(~)")
 
 repo["block"] = {"name": "meta.block.conditional.ink",
     "begin": r"^\s*(\{)(?=[^}]*$)", "end": r"\}",
@@ -177,9 +206,10 @@ repo["block"] = {"name": "meta.block.conditional.ink",
     "patterns": [
         # Header: { stopping:  /  { condition:
         {"match": r"\G\s*(" + SEQ + r")\s*(:)", "captures": cap("keyword.control.sequence.ink", "punctuation.separator.condition.ink")},
+        {"match": r"\G\s*(" + SEQ_SYMBOLS + r")\s*(?=$|//)", "captures": cap("keyword.control.sequence.ink")},
         {"match": r"\G([^:\n]*)(:)\s*(?=$|//)", "captures": {"1": {"patterns": [{"include": "#expression"}]}, "2": {"name": "punctuation.separator.condition.ink"}}},
         {"match": r"^\s*(-)\s*(else)\s*(:)", "captures": cap("keyword.control.gather.ink", "keyword.control.conditional.else.ink", "punctuation.separator.condition.ink")},
-        {"match": r"^\s*(-)(?!>)\s*([^:{}\n]+?)\s*(:)", "captures": {"1": {"name": "keyword.control.gather.ink"}, "2": {"patterns": [{"include": "#expression"}]}, "3": {"name": "punctuation.separator.condition.ink"}}},
+        {"match": r"^\s*(-)(?!>)\s*([^\s:{}~\n][^:{}\n]*?)\s*(:)", "captures": {"1": {"name": "keyword.control.gather.ink"}, "2": {"patterns": [{"include": "#expression"}]}, "3": {"name": "punctuation.separator.condition.ink"}}},
         {"include": "#line"},
     ]}
 

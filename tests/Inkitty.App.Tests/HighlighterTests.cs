@@ -86,6 +86,44 @@ public class HighlighterTests
             }
         });
 
+    /// <summary>The scopes of the token covering <paramref name="fragment"/> on the last line.</summary>
+    private static string ScopesAt(string text, string fragment)
+    {
+        var (highlighter, document) = Create(text);
+        var line = text.Split('\n')[^1];
+        var at = line.IndexOf(fragment, StringComparison.Ordinal);
+        var token = highlighter.TokensForLine(document.LineCount).Last(t => t.StartIndex <= at);
+        return string.Join(' ', token.Scopes);
+    }
+
+    [Test]
+    // Gathers can hold logic.
+    [Arguments("- ~my_thing += 1", "my_thing", "variable.other.ink")]
+    [Arguments("- ~my_thing += 1", "+=", "keyword.operator.ink")]
+    [Arguments("- - (label) ~ x = 1", "x", "variable.other.ink")]
+    [Arguments("{ a:\n- ~ x = 1", "~", "keyword.control.logic.ink")]
+    // Symbol sequences don't need a pipe.
+    [Arguments("A {!this} b", "!", "keyword.control.sequence.ink")]
+    [Arguments("A {!this} b", "this", "meta.sequence.inline.ink")]
+    [Arguments("A {this} b", "this", "variable.other.ink")]
+    [Arguments("A {~!a|b} b", "~!", "keyword.control.sequence.ink")]
+    // Sequence type words combine in any order, inline or in blocks.
+    [Arguments("{ shuffle once:", "shuffle once", "keyword.control.sequence.ink")]
+    [Arguments("{ once shuffle:", "once shuffle", "keyword.control.sequence.ink")]
+    [Arguments("A {shuffle once: a|b} c", "shuffle", "keyword.control.sequence.ink")]
+    [Arguments("A {cycle: a} c", " a", "meta.sequence.inline.ink")]
+    // Glue and logic don't end a tag, but the next tag and diverts do.
+    [Arguments("Lines <> with #tag <> more", "<> more", "keyword.operator.glue.ink")]
+    [Arguments("Lines #a {x}.jpg #b", "x", "variable.other.ink")]
+    [Arguments("Lines #a #b -> knot", "knot", "entity.name.function.divert-target.ink")]
+    [Arguments("Lines #a // note", "note", "comment.line")]
+    [Arguments("* Go [#a] there", "] there", "punctuation.section.choice-only.end.ink")]
+    [Arguments("* Go [#a] there", "a]", "entity.name.tag.ink")]
+    public async Task Highlights_lesser_known_syntax(string line, string fragment, string scope) =>
+        await HeadlessSession.Run(async () =>
+            await Assert.That(ScopesAt(line, fragment)).Contains(scope)
+        );
+
     [Test]
     public async Task Follows_document_replacement() =>
         await HeadlessSession.Run(async () =>

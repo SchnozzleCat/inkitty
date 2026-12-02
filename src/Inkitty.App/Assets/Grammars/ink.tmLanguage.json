@@ -352,15 +352,25 @@
       "name": "keyword.operator.glue.ink"
     },
     "tag": {
-      "match": "(#)\\s*((?:(?!//)[^#\\n])*)",
-      "captures": {
-        "1": {
+      "begin": "#",
+      "end": "(?=#|->|<-|[|}]|//|/\\*|$)",
+      "contentName": "entity.name.tag.ink",
+      "beginCaptures": {
+        "0": {
           "name": "punctuation.definition.tag.ink"
-        },
-        "2": {
-          "name": "entity.name.tag.ink"
         }
-      }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#glue"
+        },
+        {
+          "include": "#inline"
+        }
+      ]
     },
     "divert": {
       "patterns": [
@@ -412,6 +422,63 @@
     "inline": {
       "patterns": [
         {
+          "name": "meta.sequence.inline.ink",
+          "begin": "(\\{)\\s*((?:stopping|cycle|shuffle|once)\\b(?:\\s+(?:stopping|cycle|shuffle|once)\\b)*)\\s*(:)",
+          "end": "\\}",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.ink"
+            },
+            "2": {
+              "name": "keyword.control.sequence.ink"
+            },
+            "3": {
+              "name": "punctuation.separator.condition.ink"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.ink"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\|",
+              "name": "keyword.operator.branch.ink"
+            },
+            {
+              "include": "#content"
+            }
+          ]
+        },
+        {
+          "name": "meta.sequence.inline.ink",
+          "begin": "(\\{)\\s*([&!~$](?:[&!~$\\s]*[&!~$])?)",
+          "end": "\\}",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.ink"
+            },
+            "2": {
+              "name": "keyword.control.sequence.ink"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.ink"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\|",
+              "name": "keyword.operator.branch.ink"
+            },
+            {
+              "include": "#content"
+            }
+          ]
+        },
+        {
           "name": "meta.conditional.inline.ink",
           "begin": "(\\{)([^{}:|\\n]*)(:)",
           "end": "\\}",
@@ -447,14 +514,11 @@
         },
         {
           "name": "meta.sequence.inline.ink",
-          "begin": "(\\{)\\s*([&!~$])?(?=[^{}]*\\|)",
+          "begin": "\\{(?=[^{}]*\\|)",
           "end": "\\}",
           "beginCaptures": {
-            "1": {
+            "0": {
               "name": "punctuation.section.embedded.begin.ink"
-            },
-            "2": {
-              "name": "keyword.control.sequence.ink"
             }
           },
           "endCaptures": {
@@ -516,6 +580,27 @@
         }
       ]
     },
+    "choice-tag": {
+      "begin": "#",
+      "end": "(?=#|->|<-|[|}\\[\\]]|//|/\\*|$)",
+      "contentName": "entity.name.tag.ink",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.ink"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#glue"
+        },
+        {
+          "include": "#inline"
+        }
+      ]
+    },
     "choice": {
       "name": "meta.choice.ink",
       "begin": "^\\s*((?:[*+]\\s*)+)(?:\\s*(\\()\\s*([^\\W\\d]\\w*)\\s*(\\)))?",
@@ -552,9 +637,15 @@
           "contentName": "markup.italic.choice-only.ink",
           "patterns": [
             {
+              "include": "#choice-tag"
+            },
+            {
               "include": "#content"
             }
           ]
+        },
+        {
+          "include": "#choice-tag"
         },
         {
           "include": "#content"
@@ -581,13 +672,27 @@
       },
       "patterns": [
         {
+          "name": "meta.logic.ink",
+          "end": "$",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.logic.ink"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#expression"
+            }
+          ],
+          "begin": "\\G\\s*(~)"
+        },
+        {
           "include": "#content"
         }
       ]
     },
     "logic": {
       "name": "meta.logic.ink",
-      "begin": "^\\s*(~)",
       "end": "$",
       "beginCaptures": {
         "1": {
@@ -598,7 +703,8 @@
         {
           "include": "#expression"
         }
-      ]
+      ],
+      "begin": "^\\s*(~)"
     },
     "block": {
       "name": "meta.block.conditional.ink",
@@ -616,13 +722,21 @@
       },
       "patterns": [
         {
-          "match": "\\G\\s*(stopping|cycle|shuffle(?:\\s+(?:once|stopping))?|once)\\s*(:)",
+          "match": "\\G\\s*((?:stopping|cycle|shuffle|once)\\b(?:\\s+(?:stopping|cycle|shuffle|once)\\b)*)\\s*(:)",
           "captures": {
             "1": {
               "name": "keyword.control.sequence.ink"
             },
             "2": {
               "name": "punctuation.separator.condition.ink"
+            }
+          }
+        },
+        {
+          "match": "\\G\\s*([&!~$](?:[&!~$\\s]*[&!~$])?)\\s*(?=$|//)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.sequence.ink"
             }
           }
         },
@@ -656,7 +770,7 @@
           }
         },
         {
-          "match": "^\\s*(-)(?!>)\\s*([^:{}\\n]+?)\\s*(:)",
+          "match": "^\\s*(-)(?!>)\\s*([^\\s:{}~\\n][^:{}\\n]*?)\\s*(:)",
           "captures": {
             "1": {
               "name": "keyword.control.gather.ink"
