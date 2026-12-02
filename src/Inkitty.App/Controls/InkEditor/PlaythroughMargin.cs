@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
@@ -15,6 +16,9 @@ namespace Inkitty.App.Controls.InkEditor;
 public sealed class PlaythroughMargin : AbstractMargin, IBackgroundRenderer
 {
     private const double MarginWidth = 10;
+
+    /// <summary>Height of the middle of <c>*</c> / <c>+</c> above the baseline, in ems (JetBrains Mono).</summary>
+    private const double BulletHeight = 0.34;
     private FileProgress _progress = FileProgress.None;
 
     public FileProgress Progress
@@ -97,12 +101,27 @@ public sealed class PlaythroughMargin : AbstractMargin, IBackgroundRenderer
                 context.DrawEllipse(
                     null,
                     new Pen(choice, 1.5),
-                    new Point(MarginWidth / 2, middle),
+                    new Point(MarginWidth / 2, FirstRowMiddle(textView, line)),
                     3,
                     3
                 );
             }
         }
+    }
+
+    /// <summary>
+    /// Where the choice bullet (<c>*</c> / <c>+</c>) sits on the line's first row (a wrapped line has more):
+    /// a fixed fraction of the font size above the baseline. The baseline is rounded to a whole pixel, as the
+    /// text is drawn, and the result snapped to a pixel centre, so the dot sits the same against every line.
+    /// </summary>
+    private static double FirstRowMiddle(TextView textView, VisualLine line)
+    {
+        var baseline = Math.Round(
+            line.GetTextLineVisualYPosition(line.TextLines[0], VisualYPosition.Baseline)
+                - textView.VerticalOffset
+        );
+        var fontSize = textView.GetValue(TextElement.FontSizeProperty);
+        return Math.Floor(baseline - BulletHeight * fontSize) + 0.5;
     }
 
     /// <summary>Tints the current line and the lines of the choices on offer across the whole text area.</summary>
