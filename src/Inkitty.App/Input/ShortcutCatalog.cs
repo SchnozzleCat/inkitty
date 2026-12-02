@@ -120,7 +120,13 @@ public static class ShortcutCatalog
         new("view.outline", "View", "Show outline", vm => vm.ShowOutlineCommand, "Mod+Shift+O"),
         new("view.player", "View", "Show player", vm => vm.ShowPlayerCommand, "Mod+Shift+P"),
         new("view.issues", "View", "Show issues", vm => vm.ShowIssuesCommand, "Mod+Shift+I"),
-        new("view.references", "View", "Show references", vm => vm.ShowReferencesCommand),
+        new(
+            "view.references",
+            "View",
+            "Show references",
+            vm => vm.ShowReferencesCommand,
+            "Mod+Shift+R"
+        ),
         new(
             "view.variables",
             "View",
@@ -128,7 +134,13 @@ public static class ShortcutCatalog
             vm => vm.ShowVariablesCommand,
             "Mod+Shift+V"
         ),
-        new("view.breakpoints", "View", "Show breakpoints", vm => vm.ShowBreakpointsCommand),
+        new(
+            "view.breakpoints",
+            "View",
+            "Show breakpoints",
+            vm => vm.ShowBreakpointsCommand,
+            "Mod+Shift+B"
+        ),
         new("view.resetLayout", "View", "Reset layout", vm => vm.ResetLayoutCommand),
         new(
             "help.writingWithInk",
