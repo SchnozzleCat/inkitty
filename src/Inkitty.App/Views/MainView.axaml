@@ -59,7 +59,6 @@
             <MenuItem Header="Step _Back" Command="{Binding StepBackStoryCommand}" input:Shortcut.Id="story.stepBack" />
             <Separator />
             <MenuItem Header="Show _Current Line" Command="{Binding RevealStoryPositionCommand}" input:Shortcut.Id="story.showCurrentLine" />
-            <MenuItem Header="_Map" Command="{Binding ShowStoryMapCommand}" input:Shortcut.Id="story.map" />
           </MenuItem>
           <MenuItem Header="_View">
             <MenuItem Header="_Files" Command="{Binding ShowFilesCommand}" input:Shortcut.Id="view.files" />
