@@ -184,6 +184,7 @@ public sealed class InkEditor : UserControl
 
         _viewModel = viewModel;
         _editor.Document = viewModel?.Document ?? new TextDocument();
+        _editor.IsReadOnly = viewModel?.IsReadOnly == true;
         _markers.Attach(_editor.Document);
 
         if (viewModel is not null)

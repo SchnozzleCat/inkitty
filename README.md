@@ -95,6 +95,17 @@ installed, the script builds in the .NET SDK container with podman or
 docker. Release builds compile everything to WebAssembly ahead of time, so the first publish takes
 a few minutes.
 
+### Extending it from another program
+
+A program that references `src/Inkitty.App` can start Inkitty with its own `AppOptions`:
+
+- `ConfigureServices` adds services. Panes registered as `IHostTool` are docked and listed in the View menu.
+- `MainWindowViewModel.OpenGeneratedProjectAsync` opens a story whose main file is generated: it is only in
+  memory and read-only, while the files it includes are edited as usual.
+
+With Inkitty as a submodule, an `Inkitty.props` next to its folder can set `InkRoot` to build against another
+copy of ink.
+
 ### Tests
 
 ```sh

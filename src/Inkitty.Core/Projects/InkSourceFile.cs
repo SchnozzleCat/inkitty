@@ -33,6 +33,12 @@ public sealed class InkSourceFile
 
     public string FileName => Path.GetFileName(RelativePath);
 
+    /// <summary>
+    /// The text is generated and only in memory (see <see cref="InkProject.OpenGenerated"/>): it's never
+    /// edited, saved or read from disk.
+    /// </summary>
+    public bool IsReadOnly { get; internal init; }
+
     /// <summary>Current buffer contents, always with <c>\n</c> line endings.</summary>
     public string Text { get; private set; }
 
@@ -67,6 +73,18 @@ public sealed class InkSourceFile
         Version++;
         IsDirty = !string.Equals(normalized, _savedText, StringComparison.Ordinal);
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Replaces the text of a generated file (<see cref="IsReadOnly"/>).</summary>
+    public void SetGeneratedText(string text)
+    {
+        if (!IsReadOnly)
+        {
+            throw new InvalidOperationException($"{RelativePath} is not generated.");
+        }
+
+        _savedText = TextFileCodec.NormalizeNewlines(text);
+        SetText(_savedText);
     }
 
     /// <summary>Replaces the buffer with what is on disk (reload).</summary>

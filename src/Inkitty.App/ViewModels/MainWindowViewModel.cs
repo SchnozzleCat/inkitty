@@ -187,12 +187,22 @@ public sealed partial class MainWindowViewModel
     /// <summary>Raised when the view should quit the application.</summary>
     public event EventHandler? ExitRequested;
 
-    public async Task OpenProjectAsync(string mainFilePath)
+    public Task OpenProjectAsync(string mainFilePath) =>
+        OpenProjectAsync(() => InkProject.Open(mainFilePath));
+
+    /// <summary>
+    /// Opens a project whose main file is generated and only in memory (see <see cref="InkProject.OpenGenerated"/>).
+    /// <see cref="ProjectViewModel.SetGeneratedMain"/> changes it.
+    /// </summary>
+    public Task OpenGeneratedProjectAsync(string rootDirectory, string mainFile, string text) =>
+        OpenProjectAsync(() => InkProject.OpenGenerated(rootDirectory, mainFile, text));
+
+    private async Task OpenProjectAsync(Func<InkProject> open)
     {
         InkProject project;
         try
         {
-            project = InkProject.Open(mainFilePath);
+            project = open();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -246,7 +256,11 @@ public sealed partial class MainWindowViewModel
         Factory.ReferencesTool.Clear();
         Factory.ReferencesTool.HasProject = true;
         _autoSave.Attach(vm);
-        _settings.Update(s => s.WithRecentProject(project.Main.FullPath));
+        if (!project.Main.IsReadOnly)
+        {
+            _settings.Update(s => s.WithRecentProject(project.Main.FullPath));
+        }
+
         OnPropertyChanged(nameof(RecentProjects));
         OnPropertyChanged(nameof(HasRecentProjects));
 
@@ -417,6 +431,12 @@ public sealed partial class MainWindowViewModel
     {
         if (Project is not { } project || ActiveDocument is not { } doc)
         {
+            return;
+        }
+
+        if (doc.IsReadOnly)
+        {
+            ShowStatus($"{doc.RelativePath} is generated, so there is nothing to save");
             return;
         }
 
@@ -627,6 +647,20 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        if (
+            SymbolRename
+                .EditsFor(symbols, target)
+                .Select(e => project.Project.Find(e.Range.File))
+                .FirstOrDefault(f => f?.IsReadOnly == true) is
+            { } generated
+        )
+        {
+            ShowStatus(
+                $"Can't rename {target.Name}: {generated.RelativePath} uses it and is read-only"
+            );
+            return;
+        }
+
         var newName = (
             await _dialogs.AskTextAsync(
                 $"Rename {kind}",
@@ -702,6 +736,9 @@ public sealed partial class MainWindowViewModel
 
     [RelayCommand]
     private void ShowReferences() => Factory.ShowTool(Factory.ReferencesTool);
+
+    [RelayCommand]
+    private void ShowHostTool(IHostTool tool) => Factory.ShowTool(tool);
 
     /// <summary>Jumps the editor to the line the story is currently at.</summary>
     [RelayCommand(CanExecute = nameof(HasProject))]

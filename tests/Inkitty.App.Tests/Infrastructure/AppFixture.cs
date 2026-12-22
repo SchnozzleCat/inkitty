@@ -45,7 +45,8 @@ public sealed class AppFixture : IAsyncDisposable
         string? configDirectory = null,
         bool watchFiles = false,
         Action<ISettingsStore>? configure = null,
-        Func<Core.Projects.InkProject, string?>? projectNamer = null
+        Func<Core.Projects.InkProject, string?>? projectNamer = null,
+        Action<IServiceCollection>? configureServices = null
     )
     {
         configDirectory ??= Path.Join(
@@ -60,6 +61,7 @@ public sealed class AppFixture : IAsyncDisposable
                 WatchFiles = watchFiles,
                 Dialogs = new FakeDialogService(),
                 ProjectNamer = projectNamer,
+                ConfigureServices = configureServices,
             }
         );
         configure?.Invoke(services.GetRequiredService<ISettingsStore>());

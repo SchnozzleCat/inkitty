@@ -139,6 +139,24 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
     public EditorDocumentViewModel? FindDocument(string relativePath) =>
         Project.Find(relativePath) is { } file ? GetDocument(file) : null;
 
+    /// <summary>
+    /// Replaces the text of a generated main file (see <see cref="InkProject.OpenGenerated"/>) and compiles.
+    /// The player replays its choices as after any edit.
+    /// </summary>
+    public void SetGeneratedMain(string text)
+    {
+        var version = Project.Main.Version;
+        Project.Main.SetGeneratedText(text);
+        if (Project.Main.Version == version)
+        {
+            return;
+        }
+
+        CurrentSymbols = null;
+        OnEdited();
+        _scheduler.RequestNow();
+    }
+
     public void RequestCompile() => _scheduler.Request();
 
     public void RequestCompileNow() => _scheduler.RequestNow();
@@ -462,6 +480,11 @@ public sealed partial class ProjectViewModel : ViewModelBase, IAsyncDisposable
             if (file is null)
             {
                 anyChange = true; // a file was created/removed: may affect includes or the "not included" list
+                continue;
+            }
+
+            if (file.IsReadOnly)
+            {
                 continue;
             }
 

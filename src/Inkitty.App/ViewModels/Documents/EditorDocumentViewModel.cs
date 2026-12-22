@@ -47,8 +47,14 @@ public sealed partial class EditorDocumentViewModel : ViewModelBase, IDisposable
 
     public bool IsDirty => File.IsDirty;
 
-    /// <summary>Tab title including a dirty marker.</summary>
-    public string TabTitle => File.IsDirty ? $"{File.FileName} ●" : File.FileName;
+    /// <summary>The text is generated, so it can't be edited (see <see cref="InkSourceFile.IsReadOnly"/>).</summary>
+    public bool IsReadOnly => File.IsReadOnly;
+
+    /// <summary>Tab title including a dirty or read-only marker.</summary>
+    public string TabTitle =>
+        File.IsReadOnly ? $"{File.FileName} (read-only)"
+        : File.IsDirty ? $"{File.FileName} ●"
+        : File.FileName;
 
     /// <summary>Issues in this file from the latest compile (and the player).</summary>
     [ObservableProperty]
@@ -229,6 +235,10 @@ public sealed partial class EditorDocumentViewModel : ViewModelBase, IDisposable
             try
             {
                 Document.Replace(0, Document.TextLength, File.Text);
+                if (File.IsReadOnly)
+                {
+                    Document.UndoStack.ClearAll();
+                }
             }
             finally
             {

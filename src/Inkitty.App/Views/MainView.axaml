@@ -69,7 +69,7 @@
             <MenuItem Header="_Variables" Command="{Binding ShowVariablesCommand}" input:Shortcut.Id="view.variables" />
             <MenuItem Header="_Breakpoints" Command="{Binding ShowBreakpointsCommand}" input:Shortcut.Id="view.breakpoints" />
             <MenuItem Header="_References" Command="{Binding ShowReferencesCommand}" input:Shortcut.Id="view.references" />
-            <Separator />
+            <Separator x:Name="HostToolsEnd" />
             <MenuItem Header="_Reset Layout" Command="{Binding ResetLayoutCommand}" input:Shortcut.Id="view.resetLayout" />
           </MenuItem>
           <MenuItem Header="_Help">

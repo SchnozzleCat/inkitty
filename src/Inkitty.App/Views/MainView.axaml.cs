@@ -201,6 +201,25 @@ public partial class MainView : UserControl, IModalHost
             vm.KeyboardShortcutsRequested += (_, _) => _ = ShowKeyboardShortcutsAsync();
             vm.OpenUrlRequested += (_, url) => _ = OpenUrlAsync(url);
             RegisterShortcuts(vm);
+            AddHostTools(vm);
+        }
+    }
+
+    /// <summary>Lists the panes of the program that started Inkitty in the View menu, after the built-in ones.</summary>
+    private void AddHostTools(MainWindowViewModel vm)
+    {
+        var items = ((MenuItem)HostToolsEnd.Parent!).Items;
+        foreach (var tool in vm.Factory.HostTools)
+        {
+            items.Insert(
+                items.IndexOf(HostToolsEnd),
+                new MenuItem
+                {
+                    Header = tool.Title,
+                    Command = vm.ShowHostToolCommand,
+                    CommandParameter = tool,
+                }
+            );
         }
     }
 

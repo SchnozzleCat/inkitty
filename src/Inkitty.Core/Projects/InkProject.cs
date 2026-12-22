@@ -78,6 +78,34 @@ public sealed class InkProject
         return project;
     }
 
+    /// <summary>
+    /// Opens a project whose main file is generated: <paramref name="text"/> is only in memory and
+    /// read-only, while the files it includes are read from <paramref name="rootDirectory"/> as usual.
+    /// Change it with <see cref="InkSourceFile.SetGeneratedText"/>.
+    /// </summary>
+    public static InkProject OpenGenerated(
+        string rootDirectory,
+        string mainFile,
+        string text,
+        IFileSystem? fileSystem = null
+    )
+    {
+        var root = Path.GetFullPath(rootDirectory);
+        var project = new InkProject(root, mainFile, fileSystem ?? PhysicalFileSystem.Instance);
+        project._loaded[mainFile] = new InkSourceFile(
+            mainFile,
+            ProjectPaths.ToFullPath(root, mainFile),
+            TextFileCodec.NormalizeNewlines(text),
+            TextFormat.Default,
+            diskHash: null
+        )
+        {
+            IsReadOnly = true,
+        };
+        project.RefreshIncludes();
+        return project;
+    }
+
     /// <summary>Creates a new project with a template main file on disk.</summary>
     public static async Task<InkProject> CreateAsync(
         string mainFilePath,
@@ -247,9 +275,14 @@ public sealed class InkProject
     public ProjectSnapshot CreateSnapshot() =>
         new(RootDirectory, MainFile, _files.Select(f => (f.RelativePath, f.Text, f.Version)));
 
-    /// <summary>Saves one file atomically, preserving its line endings and BOM.</summary>
+    /// <summary>Saves one file atomically, preserving its line endings and BOM. Read-only files are left alone.</summary>
     public async Task SaveAsync(InkSourceFile file, CancellationToken cancellationToken = default)
     {
+        if (file.IsReadOnly)
+        {
+            return;
+        }
+
         var text = file.Text;
         var bytes = TextFileCodec.Encode(text, file.Format);
         await _fileSystem.WriteAllBytesAtomicAsync(file.FullPath, bytes, cancellationToken);

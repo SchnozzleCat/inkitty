@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Dock.Model.Core;
+using Inkitty.App.Docking;
 using Inkitty.App.ViewModels.Documents;
 using Inkitty.App.ViewModels.Tools;
 using Inkitty.App.Views.Documents;
@@ -23,6 +24,7 @@ public sealed class ViewLocator : IDataTemplate
             BreakpointsToolViewModel => new BreakpointsToolView(),
             OutlineToolViewModel => new OutlineToolView(),
             ReferencesToolViewModel => new ReferencesToolView(),
+            IHostTool tool => tool.CreateView(),
             _ => new TextBlock { Text = $"No view for {param?.GetType().Name}" },
         };
 

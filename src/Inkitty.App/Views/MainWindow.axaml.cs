@@ -32,6 +32,29 @@ public partial class MainWindow : Window
         {
             vm.ExitRequested += (_, _) => Close();
             RestoreBounds(vm.Settings.LastWindowBounds);
+            AddHostTools(vm);
+        }
+    }
+
+    /// <summary>The native menu's counterpart of the host tools in <see cref="MainView"/>'s View menu.</summary>
+    private void AddHostTools(MainWindowViewModel vm)
+    {
+        var items = NativeMenu
+            .GetMenu(this)!
+            .Items.OfType<NativeMenuItem>()
+            .Single(m => m.Header == "View")
+            .Menu!.Items;
+        var end = items.OfType<NativeMenuItemSeparator>().Last();
+        foreach (var tool in vm.Factory.HostTools)
+        {
+            items.Insert(
+                items.IndexOf(end),
+                new NativeMenuItem(tool.Title)
+                {
+                    Command = vm.ShowHostToolCommand,
+                    CommandParameter = tool,
+                }
+            );
         }
     }
 

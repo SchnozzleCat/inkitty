@@ -178,11 +178,12 @@ public partial class App : Application
             ProjectNamer = options.ProjectNamer,
         });
         services.AddTransient<SettingsViewModel>();
+        options.ConfigureServices?.Invoke(services);
         return services.BuildServiceProvider();
     }
 }
 
-/// <summary>Startup options (mainly for tests).</summary>
+/// <summary>Startup options, set by the program that starts the app (and by tests).</summary>
 public sealed record AppOptions
 {
     public string? ConfigDirectory { get; init; }
@@ -192,6 +193,9 @@ public sealed record AppOptions
     public IDialogService? Dialogs { get; init; }
 
     public TimeProvider? TimeProvider { get; init; }
+
+    /// <summary>Adds services, e.g. panes (<see cref="IHostTool"/>).</summary>
+    public Action<IServiceCollection>? ConfigureServices { get; init; }
 
     /// <summary>Names opened projects; null (or a null result) uses the main file's name.</summary>
     public Func<Inkitty.Core.Projects.InkProject, string?>? ProjectNamer { get; init; }

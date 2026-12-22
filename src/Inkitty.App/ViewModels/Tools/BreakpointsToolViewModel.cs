@@ -117,11 +117,13 @@ public sealed partial class BreakpointsToolViewModel : Tool
     public void Attach(ProjectViewModel? project)
     {
         _project = project;
-        _store = project is null
-            ? null
-            : new BreakpointStore(
-                BreakpointStore.PathFor(project.Project.RootDirectory, project.Project.MainFile)
-            );
+        // Breakpoints of a generated story aren't saved: its text only lasts as long as the session.
+        _store =
+            project is null || project.Project.Main.IsReadOnly
+                ? null
+                : new BreakpointStore(
+                    BreakpointStore.PathFor(project.Project.RootDirectory, project.Project.MainFile)
+                );
         HasProject = project is not null;
         Items.Clear();
         if (_store is not null)

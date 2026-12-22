@@ -21,7 +21,8 @@ public sealed class InkittyDockFactory(
     VariablesToolViewModel variables,
     BreakpointsToolViewModel breakpoints,
     OutlineToolViewModel outline,
-    ReferencesToolViewModel references
+    ReferencesToolViewModel references,
+    IEnumerable<IHostTool> hostTools
 ) : Factory, IDockOperationObserver
 {
     private IRootDock? _root;
@@ -43,6 +44,9 @@ public sealed class InkittyDockFactory(
 
     public ReferencesToolViewModel ReferencesTool { get; } = references;
 
+    /// <summary>The panes added by the program that started Inkitty.</summary>
+    public IReadOnlyList<IHostTool> HostTools { get; } = [.. hostTools];
+
     public IDocumentDock? DocumentDock => _documents;
 
     public IRootDock? Root => _root;
@@ -57,6 +61,7 @@ public sealed class InkittyDockFactory(
             BreakpointsTool,
             OutlineTool,
             ReferencesTool,
+            .. HostTools,
         ];
 
     public override IRootDock CreateLayout()
@@ -207,6 +212,10 @@ public sealed class InkittyDockFactory(
             [DockIds.Outline] = () => OutlineTool,
             [DockIds.References] = () => ReferencesTool,
         };
+        foreach (var tool in HostTools)
+        {
+            DockableLocator[tool.Id] = () => tool;
+        }
 
         HostWindowLocator = new Dictionary<string, Func<IHostWindow?>>
         {
@@ -225,8 +234,9 @@ public sealed class InkittyDockFactory(
     }
 
     /// <summary>
-    /// Tools new since the layout was saved aren't in it: put each in the dock it has in the default
-    /// layout (e.g. Breakpoints next to Variables), or with the hidden ones if that dock is gone.
+    /// Tools new since the layout was saved aren't in it, and host tools aren't in the default one either:
+    /// put each in its default dock (e.g. Breakpoints next to Variables), or with the hidden ones if that
+    /// dock is gone.
     /// </summary>
     private void AddMissingTools()
     {
@@ -262,6 +272,7 @@ public sealed class InkittyDockFactory(
             _ when ReferenceEquals(tool, OutlineTool) => DockIds.OutlineDock,
             _ when ReferenceEquals(tool, PlayerTool) => DockIds.RightDock,
             _ when ReferenceEquals(tool, StoryMapTool) => DockIds.MapDock,
+            IHostTool host => host.DefaultDock,
             _ => DockIds.BottomDock,
         };
 
