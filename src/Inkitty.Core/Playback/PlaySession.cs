@@ -51,6 +51,7 @@ public sealed class PlaySession : IDisposable
         _snapshot = snapshot;
         _time = time ?? TimeProvider.System;
         _story.ResetState(); // always play from the beginning, even when reusing a compiled story
+        _story.allowExternalFunctionFallbacks = true; // EXTERNAL functions have no game to bind them here
         if (seed is { } value)
         {
             _story.state.storySeed = value;

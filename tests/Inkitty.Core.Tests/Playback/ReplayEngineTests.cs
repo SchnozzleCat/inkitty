@@ -50,6 +50,22 @@ public class ReplayEngineTests
     }
 
     [Test]
+    public async Task External_functions_use_their_ink_fallback()
+    {
+        const string ink = """
+            EXTERNAL double(x)
+            Twice two is {double(2)}.
+            -> END
+            === function double(x) ===
+            ~ return x * 2
+            """;
+
+        var events = Session(ink).ContinueUntilChoice(PlaybackBudget.Default);
+
+        await Assert.That(Texts(events)).IsEquivalentTo(["Twice two is 4.", "END"]);
+    }
+
+    [Test]
     public async Task Plays_until_choices()
     {
         var events = Session(Story).ContinueUntilChoice(PlaybackBudget.Default);

@@ -590,6 +590,7 @@ public static class PathFinder
         private Ink.Runtime.Story Fresh()
         {
             var story = PlaySession.CopyOf(compiled);
+            story.allowExternalFunctionFallbacks = true; // EXTERNAL functions have no game to bind them here
             story.onError += OnError;
             return story;
         }

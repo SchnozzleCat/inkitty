@@ -89,6 +89,28 @@ public class PathFinderTests
     }
 
     [Test]
+    public async Task Searches_stories_whose_external_functions_have_an_ink_fallback()
+    {
+        var (compiled, graph) = Compile(
+            """
+            EXTERNAL hasKey()
+            A door.
+            * {hasKey()} [Open] -> vault
+            * [Leave] -> END
+            === vault ===
+            Gold. -> END
+            === function hasKey() ===
+            ~ return true
+            """
+        );
+
+        var result = PathFinder.Find(compiled.Story, 1, ChoiceHistory.Empty, graph, "vault");
+
+        await Assert.That(result.Found).IsTrue();
+        await Assert.That(Visits(compiled, result.History!, "vault")).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task Continues_from_the_playthrough_so_far()
     {
         var (compiled, _) = Compile(Story);
