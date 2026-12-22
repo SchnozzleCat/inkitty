@@ -1,5 +1,10 @@
 <Project>
+  <!-- A repository with Inkitty as a submodule can put its build settings (e.g. InkRoot) next to it. -->
+  <Import Project="$(MSBuildThisFileDirectory)../Inkitty.props" Condition="Exists('$(MSBuildThisFileDirectory)../Inkitty.props')" />
+
   <PropertyGroup>
+    <!-- The ink sources to build against. -->
+    <InkRoot Condition="'$(InkRoot)' == ''">$(MSBuildThisFileDirectory)external/ink</InkRoot>
     <IsExternal Condition="$(MSBuildProjectDirectory.Replace('\', '/').Contains('/external/'))">true</IsExternal>
   </PropertyGroup>
 
