@@ -486,6 +486,32 @@ public class StoryGraphBuilderTests
     }
 
     [Test]
+    public async Task Titles_leave_out_tags_and_mark_logic_without_text()
+    {
+        var graph = Turns(
+            """
+            VAR name = "Ann"
+            * [Greet {name} #polite] Hello.
+            * Wave #friendly
+            * [Ask {who("guard")} #a #b] Who?
+            * [{name}] Name.
+            * [{name == "Ann":Run}, now] Go.
+            - Later {name} left. #late
+            -> END
+            === function who(role)
+            ~ return role
+            """
+        );
+
+        await Assert
+            .That(graph.Nodes.Where(n => n.Kind == StoryNodeKind.Choice).Select(n => n.Title))
+            .IsEquivalentTo(["Greet …", "Wave", "Ask …", "…", "Run, now"]);
+        await Assert
+            .That(graph.Nodes.Single(n => n.Kind == StoryNodeKind.Gather).Title)
+            .IsEqualTo("Later … left.");
+    }
+
+    [Test]
     public async Task Turns_run_on_into_gathers_without_choices_before_them()
     {
         var graph = Turns(

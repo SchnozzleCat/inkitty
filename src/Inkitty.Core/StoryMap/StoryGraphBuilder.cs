@@ -619,27 +619,58 @@ public static class StoryGraphBuilder
             return "(fallback)";
         }
 
-        var text = new StringBuilder();
+        var text = new TitleText();
         foreach (
             var part in (IEnumerable<ContentList?>)[choice.startContent, choice.choiceOnlyContent]
         )
         {
-            foreach (var piece in part?.FindAll<Text>() ?? [])
+            if (part is not null)
             {
-                text.Append(piece.text);
+                text.Append(part);
             }
         }
 
-        var label = string.Join(
-            ' ',
-            text.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-        );
-        return label.Length switch
+        var label = Shorten(text.ToString());
+        return label.Length > 0 ? label : null;
+    }
+
+    /// <summary>
+    /// Collects the text of a title from the parsed content. Tags are left out, and values that are only
+    /// known while playing (<c>{name}</c>, <c>{who("guard")}</c>) are shown as "…".
+    /// </summary>
+    private sealed class TitleText
+    {
+        private readonly StringBuilder _text = new();
+        private bool _inTag;
+
+        public void Append(Ink.Parsed.Object obj)
         {
-            0 => null,
-            > MaxLabelLength => label[..(MaxLabelLength - 1)].TrimEnd() + "…",
-            _ => label,
-        };
+            switch (obj)
+            {
+                case Tag tag:
+                    _inTag = tag.isStart;
+                    break;
+                case Text text when !_inTag:
+                    _text.Append(text.text);
+                    break;
+                case Expression expression:
+                    if (expression.outputWhenComplete && !_inTag)
+                    {
+                        _text.Append('…');
+                    }
+
+                    break; // text inside an expression is a string literal, not part of the title
+                default:
+                    foreach (var child in obj.content ?? [])
+                    {
+                        Append(child);
+                    }
+
+                    break;
+            }
+        }
+
+        public override string ToString() => _text.ToString();
     }
 
     /// <summary>Whether a statement leaves its section for good (a divert or <c>->-></c>, not a tunnel/thread/function call).</summary>
@@ -824,7 +855,7 @@ public static class StoryGraphBuilder
 
             var gather = (Gather)point;
             // The first line of the gather's own text.
-            var text = new StringBuilder();
+            var text = new TitleText();
             foreach (var obj in BodyOf(gather))
             {
                 if (obj is Weave)
@@ -832,21 +863,19 @@ public static class StoryGraphBuilder
                     break;
                 }
 
-                if (obj is not (Text or ContentList))
+                if (obj is not (Text or ContentList or Tag or Expression))
                 {
                     continue;
                 }
 
-                var piece = string.Concat(obj.FindAll<Text>().Select(t => t.text));
-                var newline = piece.IndexOf('\n', StringComparison.Ordinal);
-                text.Append(newline < 0 ? piece : piece[..newline]);
-                if (newline >= 0)
+                text.Append(obj);
+                if (text.ToString().Contains('\n', StringComparison.Ordinal))
                 {
                     break;
                 }
             }
 
-            var line = Shorten(text.ToString());
+            var line = Shorten(text.ToString().Split('\n')[0]);
             // A gather with no text or label of its own has no title: it's drawn as an empty box.
             return line.Length > 0 ? line
                 : gather.name is { Length: > 0 } label ? $"({label})"
