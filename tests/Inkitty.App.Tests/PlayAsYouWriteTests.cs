@@ -1,3 +1,6 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Inkitty.App.Tests.Infrastructure;
 using Inkitty.App.ViewModels.Tools;
 using Inkitty.Core.Compilation;
@@ -113,6 +116,77 @@ public class PlayAsYouWriteTests
             player.RestartCommand.Execute(null);
             await UiTestHelpers.WaitUntil(() => !player.IsBusy && player.ChoiceCount == 0);
             await Assert.That(player.Items.OfType<PlayerChoiceEcho>()).IsEmpty();
+        });
+
+    [Test]
+    public async Task Choices_show_their_tags() =>
+        await HeadlessSession.Run(async () =>
+        {
+            var main = TestProjects.WriteMultiFile();
+            File.WriteAllText(main, "Before.\n* Go # mood: brave # loud\n-> END\n* Stay\n-> END\n");
+            await using var app = AppFixture.Create();
+            await app.OpenAsync(main);
+            var player = app.Shell.Factory.PlayerTool;
+            await UiTestHelpers.WaitUntil(() => !player.IsBusy && player.Choices.Count == 2);
+
+            List<string> ShownTags(string choice) =>
+                [
+                    .. app
+                        .Window.GetVisualDescendants()
+                        .OfType<Button>()
+                        .Where(b => b.DataContext is PlayerChoice c && c.Text == choice)
+                        .SelectMany(b => b.GetVisualDescendants().OfType<Border>())
+                        .Where(b => b.Classes.Contains("tag") && b.IsEffectivelyVisible)
+                        .Select(b => (b.Child as TextBlock)?.Text ?? string.Empty),
+                ];
+
+            await Assert
+                .That(await UiTestHelpers.WaitUntil(() => ShownTags("Go").Count == 2))
+                .IsTrue();
+            await Assert.That(ShownTags("Go")).IsEquivalentTo(["mood: brave", "loud"]);
+            await Assert.That(ShownTags("Stay")).IsEmpty();
+
+            // On the same line as the text, at the right edge of the button.
+            var button = app
+                .Window.GetVisualDescendants()
+                .OfType<Button>()
+                .Single(b => b.DataContext is PlayerChoice { Text: "Go" });
+            var label = button.GetVisualDescendants().OfType<TextBlock>().First();
+            var lastTag = button
+                .GetVisualDescendants()
+                .OfType<Border>()
+                .Last(b => b.Classes.Contains("tag"));
+            var labelTop = label.TranslatePoint(default, button)!.Value.Y;
+            var tagTopLeft = lastTag.TranslatePoint(default, button)!.Value;
+            await Assert.That(tagTopLeft.Y).IsLessThan(labelTop + label.Bounds.Height);
+            await Assert
+                .That(tagTopLeft.X + lastTag.Bounds.Width)
+                .IsEqualTo(button.Bounds.Width - button.Padding.Right)
+                .Within(1);
+
+            List<string> EchoTags() =>
+                [
+                    .. app
+                        .Window.GetVisualDescendants()
+                        .OfType<Grid>()
+                        .Where(g => g.Classes.Contains("echo-row"))
+                        .SelectMany(g => g.GetVisualDescendants().OfType<Border>())
+                        .Where(b => b.Classes.Contains("tag") && b.IsEffectivelyVisible)
+                        .Select(b => (b.Child as TextBlock)?.Text ?? string.Empty),
+                ];
+
+            player.ChooseCommand.Execute(player.Choices[0]);
+            await UiTestHelpers.WaitUntil(() => !player.IsBusy && player.ChoiceCount == 1);
+            await UiTestHelpers.WaitUntil(() => EchoTags().Count == 2);
+            await Assert.That(EchoTags()).IsEquivalentTo(["mood: brave", "loud"]);
+
+            // Replaying after an edit keeps them.
+            await app.WaitForCompileAfter(() =>
+                app.Shell.ActiveDocument!.Document.Text =
+                    "Before.\n* Go # mood: bold # loud\n-> END\n* Stay\n-> END\n"
+            );
+            await UiTestHelpers.WaitUntil(() => EchoTags().Contains("mood: bold"));
+            await Assert.That(EchoTags()).IsEquivalentTo(["mood: bold", "loud"]);
         });
 
     [Test]

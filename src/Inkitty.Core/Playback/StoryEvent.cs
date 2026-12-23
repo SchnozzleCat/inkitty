@@ -21,7 +21,12 @@ public sealed record ChoiceOption(
 public sealed record ChoicesOffered(IReadOnlyList<ChoiceOption> Choices);
 
 /// <summary>Echo of the choice the player (or replay) picked.</summary>
-public sealed record ChoiceTaken(int Index, string Text, StoryLocation? Source = null);
+public sealed record ChoiceTaken(
+    int Index,
+    string Text,
+    IReadOnlyList<string> Tags,
+    StoryLocation? Source = null
+);
 
 /// <summary>The story reached its end (no more content and no choices).</summary>
 public sealed record StoryEnded;

@@ -900,6 +900,21 @@
   <Style Selector="Border.tag TextBlock">
     <Setter Property="FontSize" Value="11" />
   </Style>
+  <!-- Right-aligned next to a choice's text. The width is capped so many tags wrap instead of squeezing the text. -->
+  <Style Selector="ItemsControl.tags.beside">
+    <Setter Property="MaxWidth" Value="180" />
+    <Setter Property="Margin" Value="8,0,0,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="ItemsControl.tags.beside WrapPanel">
+    <Setter Property="ItemsAlignment" Value="End" />
+  </Style>
+  <Style Selector="ItemsControl.tags.beside Border.tag">
+    <Setter Property="Margin" Value="4,1,0,1" />
+  </Style>
+  <Style Selector="ItemsControl.tags.beside Border.tag TextBlock">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
   <Style Selector="Border.runtime-error">
     <Setter Property="BorderBrush" Value="{StaticResource InkittyError}" />
     <Setter Property="BorderThickness" Value="3,0,0,0" />
@@ -913,7 +928,7 @@
   </Style>
   <Style Selector="Button.choice">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Background" Value="{DynamicResource InkittyChoiceBackground}" />
     <Setter Property="Margin" Value="0,3" />
     <Setter Property="Padding" Value="12,7" />

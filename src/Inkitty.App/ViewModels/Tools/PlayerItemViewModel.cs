@@ -31,8 +31,14 @@ public sealed record PlayerParagraph(
         Source is { File: { } file, Line: var line } ? $"{file}:{line}" : string.Empty;
 }
 
-public sealed record PlayerChoiceEcho(string Text, StoryLocation? Source = null) : PlayerItem
+public sealed record PlayerChoiceEcho(
+    string Text,
+    IReadOnlyList<string> Tags,
+    StoryLocation? Source = null
+) : PlayerItem
 {
+    public bool HasTags => Tags.Count > 0;
+
     public bool HasSource => Source?.File is not null;
 
     public string SourceText =>
@@ -46,7 +52,10 @@ public sealed record PlayerEnd : PlayerItem;
 public sealed record PlayerError(string Message, bool IsWarning) : PlayerItem;
 
 /// <summary>A choice button.</summary>
-public sealed record PlayerChoice(int Index, string Text);
+public sealed record PlayerChoice(int Index, string Text, IReadOnlyList<string> Tags)
+{
+    public bool HasTags => Tags.Count > 0;
+}
 
 internal static class PlayerItemMapper
 {
@@ -70,11 +79,16 @@ internal static class PlayerItemMapper
                     );
                     break;
                 case ChoiceTaken taken:
-                    items.Add(new PlayerChoiceEcho(taken.Text, taken.Source) { IsNew = isNew });
+                    items.Add(
+                        new PlayerChoiceEcho(taken.Text, taken.Tags, taken.Source) { IsNew = isNew }
+                    );
                     items.Add(new PlayerTurnDivider { IsNew = isNew });
                     break;
                 case ChoicesOffered offered:
-                    choices = [.. offered.Choices.Select(c => new PlayerChoice(c.Index, c.Text))];
+                    choices =
+                    [
+                        .. offered.Choices.Select(c => new PlayerChoice(c.Index, c.Text, c.Tags)),
+                    ];
                     break;
                 case StoryEnded:
                     items.Add(new PlayerEnd { IsNew = isNew });

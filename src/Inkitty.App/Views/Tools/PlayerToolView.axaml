@@ -4,6 +4,22 @@
              xmlns:controls="using:Inkitty.App.Controls"
              x:Class="Inkitty.App.Views.Tools.PlayerToolView"
              x:DataType="tools:PlayerToolViewModel">
+  <UserControl.Styles>
+    <Style Selector="ItemsControl.tags">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <WrapPanel />
+        </ItemsPanelTemplate>
+      </Setter>
+      <Setter Property="ItemTemplate">
+        <DataTemplate DataType="x:String">
+          <Border Classes="tag">
+            <TextBlock Text="{Binding}" />
+          </Border>
+        </DataTemplate>
+      </Setter>
+    </Style>
+  </UserControl.Styles>
   <Panel>
     <DockPanel>
       <controls:PaneGrip DockPanel.Dock="Top" Dockable="{Binding}" />
@@ -53,29 +69,17 @@
                       <TextBlock Text="↗" />
                     </Button>
                   </Grid>
-                  <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <WrapPanel />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate DataType="x:String">
-                        <Border Classes="tag">
-                          <TextBlock Text="{Binding}" />
-                        </Border>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+                  <ItemsControl Classes="tags" ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}" />
                 </StackPanel>
                 </Border>
               </DataTemplate>
               <DataTemplate DataType="tools:PlayerChoiceEcho">
-                <Grid Classes="echo-row" ColumnDefinitions="*,Auto">
+                <Grid Classes="echo-row" ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Classes="echo" Classes.new="{Binding IsNew}" TextWrapping="Wrap">
                     <Run Classes="choice-arrow" Text="↝ " /><Run Classes="choice-text" Text="{Binding Text}" />
                   </TextBlock>
-                  <Button Grid.Column="1" Classes="reveal" IsVisible="{Binding HasSource}"
+                  <ItemsControl Grid.Column="1" Classes="tags beside" ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}" />
+                  <Button Grid.Column="2" Classes="reveal" IsVisible="{Binding HasSource}"
                           Command="{Binding $parent[UserControl].((tools:PlayerToolViewModel)DataContext).RevealCommand}"
                           CommandParameter="{Binding Source}"
                           ToolTip.Tip="{Binding SourceText, StringFormat='Show in editor ({0})'}">
@@ -102,7 +106,10 @@
                 <Button Classes="choice"
                         Command="{Binding $parent[UserControl].((tools:PlayerToolViewModel)DataContext).ChooseCommand}"
                         CommandParameter="{Binding}">
-                  <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                    <ItemsControl Grid.Column="1" Classes="tags beside" ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}" />
+                  </Grid>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

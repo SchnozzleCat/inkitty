@@ -199,7 +199,7 @@ public sealed class PlaySession : IDisposable
             new RecordedChoice(index, RecordedChoice.Fingerprint(choice.text ?? string.Empty))
         );
         _story.ChooseChoiceIndex(index);
-        return new ChoiceTaken(index, choice.text ?? string.Empty, source);
+        return new ChoiceTaken(index, choice.text ?? string.Empty, choice.tags ?? [], source);
     }
 
     internal void Continue(
